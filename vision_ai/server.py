@@ -18,6 +18,7 @@ import io
 import json
 import queue
 import re
+import threading
 import time
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
@@ -30,6 +31,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from vision_ai import models as model_registry
 from vision_ai.auth import (
+    MIN_LOGIN_LENGTH,
     LoginThrottle,
     dummy_verify,
     has_role,
@@ -52,6 +54,7 @@ from vision_ai.source import check_source
 STATIC = Path(__file__).resolve().parent / "static"
 COOKIE = "vai_session"
 CSRF_HEADER = "x-visionai"
+LOCAL_CLIENTS = {"127.0.0.1", "::1", "localhost"}
 VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v"}
 MAX_VIDEO_BYTES = 2 * 1024**3
 
@@ -91,6 +94,11 @@ class SourceTestBody(BaseModel):
     source: str = Field(min_length=1, max_length=500)
 
 
+class SetupBody(BaseModel):
+    username: str = Field(pattern=r"^[A-Za-z0-9_.-]{3,32}$")
+    password: str = Field(min_length=MIN_LOGIN_LENGTH, max_length=256)
+
+
 class UserBody(BaseModel):
     username: str = Field(pattern=r"^[A-Za-z0-9_.-]{3,32}$")
     password: str | None = Field(None, max_length=256)
@@ -109,6 +117,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     throttle = LoginThrottle()
     monitor = SystemMonitor(Path(data_dir))
     usage_cache = {"at": 0.0, "bytes": 0}
+    setup_lock = threading.Lock()
     app = FastAPI(
         title="VISION AI", version="0.2.0", docs_url=None, redoc_url=None, openapi_url=None
     )
@@ -165,6 +174,20 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     @app.get("/api/health")
     def health() -> dict:
         return {"ok": True, "users_configured": db.count_users() > 0}
+
+    @app.post("/api/setup")
+    def first_admin(body: SetupBody, request: Request, response: Response) -> dict:
+        """Create the first administrator from the dashboard. Only while no account exists, and
+        only from this PC, so nobody on the network can claim the system first."""
+        # Both checks: a reverse proxy on this PC would make every client look local.
+        if client_of(request) not in LOCAL_CLIENTS or request.url.hostname not in LOCAL_CLIENTS:
+            raise HTTPException(403, "The first account can only be created on the gate PC itself.")
+        with setup_lock:
+            if db.count_users() > 0:
+                raise HTTPException(409, "An account already exists. Sign in instead.")
+            db.upsert_user(body.username, hash_password(body.password), "admin")
+        db.audit(body.username, "first_admin_created", {}, client_of(request))
+        return login(LoginBody(username=body.username, password=body.password), request, response)
 
     @app.post("/api/login")
     def login(body: LoginBody, request: Request, response: Response) -> dict:

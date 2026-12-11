@@ -265,6 +265,13 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
       <div class="result bad" id="loginErr" role="alert"></div>
       <button class="btn primary" type="submit">Sign in</button>
     </form>
+    <form id="setupForm" class="dlg" style="padding:14px 0 0" hidden>
+      <div class="field"><label for="su">Administrator name</label><input id="su" type="text" value="admin" autocomplete="username" pattern="[A-Za-z0-9_.\-]{3,32}" required></div>
+      <div class="field"><label for="sp">Password</label><input id="sp" type="password" autocomplete="new-password" minlength="10" required aria-describedby="spHint"><p class="hint" id="spHint">At least 10 characters. You need it every time you sign in.</p></div>
+      <div class="field"><label for="sp2">Repeat password</label><input id="sp2" type="password" autocomplete="new-password" minlength="10" required></div>
+      <div class="result bad" id="setupErr" role="alert"></div>
+      <button class="btn primary" type="submit">Create account and sign in</button>
+    </form>
   </section>
 
   <!-- live -->
@@ -450,13 +457,27 @@ function showLogin(){
   me = null; $("#tabs").hidden = true; $("#band").hidden = true; $("#logout").hidden = true; $("#who").textContent = "";
   $$("main > section").forEach((s) => s.hidden = true); $("#loginView").hidden = false;
   if (es){ es.close(); es = null; } clearInterval(statusTimer); $("#video").removeAttribute("src");
-  api("/api/health").then((hl) => { if (!hl.users_configured) $("#loginHint").textContent = "No accounts exist yet. On the gate PC run: python -m vision_ai user add admin --role admin"; }).catch(() => {});
+  $("#loginForm").hidden = false; $("#setupForm").hidden = true;
+  $("#loginView h2").textContent = "Sign in"; $("#loginHint").textContent = "Gate console for security staff, operators and administrators.";
+  api("/api/health").then((hl) => {
+    if (hl.users_configured) return;
+    $("#loginForm").hidden = true; $("#setupForm").hidden = false;
+    $("#loginView h2").textContent = "Welcome to VISION AI";
+    $("#loginHint").textContent = "First, create the administrator account. You can add guards and operators later under Settings → Users.";
+    setTimeout(() => $("#sp").focus(), 50);
+  }).catch(() => {});
   setTimeout(() => $("#lu").focus(), 50);
 }
 $("#loginForm").onsubmit = async (ev) => {
   ev.preventDefault(); $("#loginErr").textContent = "";
   try { await api("/api/login", {method: "POST", body: {username: $("#lu").value.trim(), password: $("#lp").value}}); $("#lp").value = ""; start(); }
   catch (e){ $("#loginErr").textContent = e.message; }
+};
+$("#setupForm").onsubmit = async (ev) => {
+  ev.preventDefault(); $("#setupErr").textContent = "";
+  if ($("#sp").value !== $("#sp2").value){ $("#setupErr").textContent = "The two passwords are different."; return; }
+  try { await api("/api/setup", {method: "POST", body: {username: $("#su").value.trim(), password: $("#sp").value}}); $("#sp").value = $("#sp2").value = ""; start(); }
+  catch (e){ $("#setupErr").textContent = e.message; }
 };
 $("#logout").onclick = async () => { await api("/api/logout", {method: "POST"}).catch(() => {}); showLogin(); };
 

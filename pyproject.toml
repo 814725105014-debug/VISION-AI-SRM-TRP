@@ -45,6 +45,7 @@ vision-ai = "vision_ai.__main__:main"
 
 [project.optional-dependencies]
 dashboard = ["fastapi>=0.110", "uvicorn>=0.30", "psutil>=5.9"]
+desktop = ["pystray>=0.19.5", "pillow>=10.0"]
 onnx = ["onnxruntime>=1.19.2"]
 onnx-gpu = ["onnxruntime-gpu>=1.19.2"]
 onnx-openvino = ["onnxruntime-openvino>=1.19.2"]

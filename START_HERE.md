@@ -1,20 +1,25 @@
-# VISION AI: install and test in 15 minutes
+# VISION AI: install and test in 10 minutes
 
 ## 1. Install (once)
 
-**Windows 10/11**
-1. Install **Python 3.12** from <https://www.python.org/downloads/windows/>. On the first screen tick
-   **Add python.exe to PATH**.
-2. Download this project (green **Code** button → **Download ZIP**, then unzip), or `git clone` it.
-3. Double-click **`install.bat`**. It takes a few minutes and needs internet only this once.
-4. At the end it asks for an **administrator password** (at least 10 characters). Remember it.
+**Windows 10/11:** double-click **`VISION-AI-Setup-<version>.exe`** and click **Next** until
+**Finish**. It contains everything (Python, libraries, AI models): no internet, no administrator
+rights, nothing else to install. Windows may show *"Windows protected your PC"* because the setup
+file is not signed: click **More info → Run anyway**.
 
-**Linux:** `./install.sh`
+To build the setup file yourself (on Linux): `installer/build_windows.sh` → `dist/`.
+
+*Without the setup file* (developers): `install.bat` then `start.bat` on Windows, or `./install.sh`
+then `./start.sh` on Linux.
 
 ## 2. Start
 
-Double-click **`start.bat`** (Linux: `./start.sh`). The dashboard opens at <http://127.0.0.1:8000>.
-Sign in as `admin` with your password. Keep the black window open while the system runs.
+Open **VISION AI** from the desktop or the Start menu. The dashboard opens in your browser at
+<http://127.0.0.1:8000> and a VISION AI icon appears next to the clock (right-click: *Open
+dashboard*, *Stop VISION AI*).
+
+The first time, the dashboard asks you to **create the administrator account**. After that, sign in
+with it.
 
 ## 3. Test it, in any order
 
@@ -43,10 +48,11 @@ line), or *Entry lane* / *Exit lane* for a camera that only sees one direction.
 
 | Problem | Fix |
 |---|---|
-| `install.bat` says Python was not found | Install Python 3.12 with **Add python.exe to PATH** ticked, then run it again. |
 | Phone camera test fails | Open `http://PHONE-IP:8080` in the PC's browser. If that fails too, the phone and PC are not on the same Wi-Fi (guest Wi-Fi often blocks this). |
 | Webcam test fails | Close other apps using the camera (Zoom, Teams, Camera app), or try Camera 1. |
-| Forgot the admin password | In the project folder: `.venv\Scripts\python.exe -m vision_ai user passwd admin` |
+| Forgot the admin password | Open a Command Prompt and run: `"%LOCALAPPDATA%\Programs\VISION AI\python\python.exe" -m vision_ai --data-dir "%LOCALAPPDATA%\VISION AI\data" user passwd admin` |
+| VISION AI does not start | The reason is in `%LOCALAPPDATA%\VISION AI\data\vision_ai.log`. |
+| Where is my data? | `%LOCALAPPDATA%\VISION AI\data` (database and photos). Uninstalling asks before deleting it. |
 | Slow | **Settings → System health** shows the speed of each step. See `docs/vision-ai-setup.md`, section 7. |
 
 Everything runs on this PC. No data leaves it. Full documentation: `docs/vision-ai-setup.md`,

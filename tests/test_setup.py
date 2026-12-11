@@ -1,0 +1,76 @@
+"""First-run setup from the dashboard: only with no accounts, only on the gate PC itself."""
+# pylint: disable=redefined-outer-name  # pytest fixtures
+
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from vision_ai.auth import hash_password
+from vision_ai.db import Database
+from vision_ai.engine import Engine
+from vision_ai.evidence import EvidenceStore
+from vision_ai.server import create_app
+
+H = {"X-VisionAI": "1"}
+GOOD = {"username": "admin", "password": "long-enough-pass"}
+
+
+@pytest.fixture
+def app_db(tmp_path, gate_scene):
+    scene_cls, _, make_bundle = gate_scene
+    db = Database(tmp_path / "v.db")
+    engine = Engine(db, EvidenceStore(tmp_path / "evidence"), bundle=make_bundle(scene_cls([])))
+    yield create_app(engine, data_dir=tmp_path), db
+    engine.stop()
+
+
+def local(app) -> TestClient:
+    return TestClient(app, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000))
+
+
+def test_first_admin_is_created_and_signed_in(app_db):
+    app, db = app_db
+    c = local(app)
+    assert c.get("/api/health").json()["users_configured"] is False
+    r = c.post("/api/setup", json=GOOD, headers=H)
+    assert r.status_code == 200, r.text
+    assert r.json() == {"username": "admin", "role": "admin"}
+    assert c.get("/api/me").json()["role"] == "admin"  # the session cookie was set
+    assert db.get_user("admin")["role"] == "admin"
+
+
+def test_setup_refused_once_an_account_exists(app_db):
+    app, db = app_db
+    db.upsert_user("someone", hash_password("another-long-pass"), "security")
+    assert local(app).post("/api/setup", json=GOOD, headers=H).status_code == 409
+    assert db.get_user("admin") is None
+
+
+def test_setup_refused_from_another_computer(app_db):
+    app, db = app_db
+    remote = TestClient(app, base_url="http://192.168.1.50:8000", client=("192.168.1.80", 50000))
+    assert remote.post("/api/setup", json=GOOD, headers=H).status_code == 403
+    # a reverse proxy on the PC makes the client look local, but the address the browser used is not
+    proxied = TestClient(app, base_url="http://gate.college.local", client=("127.0.0.1", 50000))
+    assert proxied.post("/api/setup", json=GOOD, headers=H).status_code == 403
+    assert db.count_users() == 0
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"username": "admin", "password": "short"},
+        {"username": "a", "password": "long-enough-pass"},
+        {"username": "bad name", "password": "long-enough-pass"},
+    ],
+)
+def test_setup_validates_input(app_db, body):
+    app, db = app_db
+    assert local(app).post("/api/setup", json=body, headers=H).status_code == 422
+    assert db.count_users() == 0
+
+
+def test_setup_needs_csrf_header(app_db):
+    app, _ = app_db
+    assert local(app).post("/api/setup", json=GOOD).status_code == 403

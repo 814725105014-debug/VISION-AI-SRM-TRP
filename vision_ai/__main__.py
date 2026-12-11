@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+RUNNING: list = []  # the uvicorn server of a `run` in progress, for vision_ai.desktop
 
 
 def _paths(args) -> tuple[Path, Path]:
@@ -163,8 +164,8 @@ def _run(args, data_dir, models_dir) -> int:
     app = create_app(
         engine, data_dir=data_dir, secure_cookies=bool(args.ssl_certfile), retention=retention
     )
-    try:
-        uvicorn.run(
+    server = uvicorn.Server(
+        uvicorn.Config(
             app,
             host=host,
             port=args.port,
@@ -172,7 +173,15 @@ def _run(args, data_dir, models_dir) -> int:
             ssl_certfile=args.ssl_certfile,
             ssl_keyfile=args.ssl_keyfile,
         )
+    )
+    RUNNING.append(server)  # lets the desktop launcher stop it from its tray menu
+    try:
+        server.run()
+        if not server.started:
+            print(f"Could not start the dashboard on port {args.port}: is it already in use?")
+            return 3
     finally:
+        RUNNING.remove(server)
         retention.stop()
         engine.stop()
         db.close()

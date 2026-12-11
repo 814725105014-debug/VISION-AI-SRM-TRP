@@ -1,0 +1,94 @@
+name: Windows installer
+on:
+  push:
+    branches: [ main, phase-1.5-validation ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build installer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "latest"
+
+      - name: Install NSIS
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+
+      - name: Build
+        run: installer/build_windows.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VISION-AI-Setup
+          path: dist/VISION-AI-Setup-*.exe*
+          retention-days: 30
+
+  test:
+    name: Install and run on Windows
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: VISION-AI-Setup
+
+      - name: Silent install
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem VISION-AI-Setup-*.exe | Select-Object -First 1
+          Start-Process -Wait -FilePath $setup.FullName -ArgumentList '/S'
+          $app = "$env:LOCALAPPDATA\Programs\VISION AI"
+          foreach ($f in 'python\VISION AI.exe', 'python\python.exe', 'models\manifest.json', 'Uninstall VISION AI.exe') {
+            if (-not (Test-Path "$app\$f")) { throw "missing $f" }
+          }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\VISION AI\VISION AI.lnk")) { throw "no Start menu shortcut" }
+
+      - name: Libraries load
+        shell: pwsh
+        run: |
+          & "$env:LOCALAPPDATA\Programs\VISION AI\python\python.exe" -c "import onnxruntime, cv2, pystray, vision_ai.desktop; print(onnxruntime.get_available_providers(), cv2.__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "import failed" }
+
+      - name: Start, create admin, read a photo
+        shell: pwsh
+        run: |
+          $py = "$env:LOCALAPPDATA\Programs\VISION AI\python\VISION AI.exe"
+          Start-Process -FilePath $py -ArgumentList '-m', 'vision_ai.desktop', '--no-browser'
+          $up = $false
+          for ($i = 0; $i -lt 90; $i++) {
+            try { $h = Invoke-RestMethod http://127.0.0.1:8000/api/health; $up = $true; break } catch { Start-Sleep 2 }
+          }
+          if (-not $up) { Get-Content "$env:LOCALAPPDATA\VISION AI\data\vision_ai.log" -ErrorAction SilentlyContinue; throw "server did not start" }
+          if ($h.users_configured) { throw "expected a fresh install" }
+          $s = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+          $hdr = @{ 'X-VisionAI' = '1' }
+          $body = '{"username":"admin","password":"ci-test-password"}'
+          Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/setup -WebSession $s -Headers $hdr -ContentType 'application/json' -Body $body | Out-Null
+          $status = $null
+          for ($i = 0; $i -lt 60; $i++) {
+            $status = Invoke-RestMethod http://127.0.0.1:8000/api/status -WebSession $s
+            if ($status.models.loaded) { break }
+            Start-Sleep 2
+          }
+          if (-not $status.models.loaded) { throw "models not loaded: $($status.models.error)" }
+          $r = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/test/photo -WebSession $s -Headers $hdr -ContentType 'application/octet-stream' -InFile assets\test_image.png
+          "Photo: $($r.width)x$($r.height), vehicles: $($r.vehicles.Count), plates: $(($r.plates | ForEach-Object { $_.plate }) -join ', ')"
+          if ($r.plates.Count -lt 1) { throw "no plate read from the sample photo" }
+
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          Stop-Process -Name 'VISION AI' -Force -ErrorAction SilentlyContinue
+          Start-Process -Wait -FilePath "$env:LOCALAPPDATA\Programs\VISION AI\Uninstall VISION AI.exe" -ArgumentList '/S'
+          for ($i = 0; $i -lt 30 -and (Test-Path "$env:LOCALAPPDATA\Programs\VISION AI\python"); $i++) { Start-Sleep 2 }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\VISION AI\python") { throw "program files left behind" }
+          if (-not (Test-Path "$env:LOCALAPPDATA\VISION AI\data")) { throw "recorded data should be kept by a silent uninstall" }
