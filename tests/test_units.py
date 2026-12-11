@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 
 from vision_ai import models
@@ -189,7 +191,16 @@ def test_allowed_sources(tmp_path, src):
         ("http://example.com/cam", "not allowed"),
         ("file:///etc/passwd", "not allowed"),
         ("ftp://192.168.1.2/x", "not allowed"),
-        ("C:\\Windows\\win.ini", "inside"),
+        pytest.param(
+            "C:\\Windows\\win.ini",
+            "inside",
+            marks=pytest.mark.skipif(sys.platform != "win32", reason="Windows absolute path"),
+        ),
+        pytest.param(
+            "/etc/passwd",
+            "inside",
+            marks=pytest.mark.skipif(sys.platform == "win32", reason="POSIX absolute path"),
+        ),
         ("../../secret.mp4", "inside"),
         ("12", "0-9"),
         ("", "Enter"),

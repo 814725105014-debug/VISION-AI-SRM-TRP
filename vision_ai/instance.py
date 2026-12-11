@@ -26,7 +26,7 @@ class InstanceLock:
         fh = open(self.path, "a+", encoding="utf-8")  # noqa: SIM115  # pylint: disable=consider-using-with
         try:
             if sys.platform == "win32":
-                import msvcrt  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+                import msvcrt  # noqa: PLC0415  # pylint: disable=import-outside-toplevel,import-error
 
                 fh.seek(0)
                 msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
@@ -46,7 +46,7 @@ class InstanceLock:
             return
         try:
             if sys.platform == "win32":
-                import msvcrt  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
+                import msvcrt  # noqa: PLC0415  # pylint: disable=import-outside-toplevel,import-error
 
                 self._fh.seek(0)
                 msvcrt.locking(self._fh.fileno(), msvcrt.LK_UNLCK, 1)

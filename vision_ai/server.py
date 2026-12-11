@@ -137,9 +137,9 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
 
         return dep
 
-    Security = Annotated[dict, Depends(need("security"))]  # noqa: N806 (type aliases)
-    Operator = Annotated[dict, Depends(need("operator"))]  # noqa: N806
-    Admin = Annotated[dict, Depends(need("admin"))]  # noqa: N806
+    Security = Annotated[dict, Depends(need("security"))]  # noqa: N806  # pylint: disable=invalid-name
+    Operator = Annotated[dict, Depends(need("operator"))]  # noqa: N806  # pylint: disable=invalid-name
+    Admin = Annotated[dict, Depends(need("admin"))]  # noqa: N806  # pylint: disable=invalid-name
 
     def audit(user: dict, action: str, request: Request, **detail) -> None:
         db.audit(user["username"], action, detail, client_of(request))
@@ -238,7 +238,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
             plate[:16], start, end, direction, vehicle_type, status, camera_id, limit, offset
         )
 
-    Q = Annotated[EventQuery, Depends(event_query)]  # noqa: N806
+    Q = Annotated[EventQuery, Depends(event_query)]  # noqa: N806  # pylint: disable=invalid-name
 
     @app.get("/api/events")
     def list_events(q: Q, _: Security) -> dict:
