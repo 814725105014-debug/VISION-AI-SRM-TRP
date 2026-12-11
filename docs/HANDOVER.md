@@ -18,7 +18,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 pip install -e ".[dashboard]" pytest
 python -m vision_ai models download          # all five models, offline afterwards
-python -m pytest -q                          # expect 149 passed
+python -m pytest -q                          # expect 153 passed (a few skipped, platform-specific)
 ```
 
 (If `uv` is available, `uv sync --all-extras` also works; `uv.lock` is up to date.)
@@ -38,30 +38,29 @@ original MIT library: keep it unchanged with its licence.
 
 ## State at hand-over
 
-- Done in Phase 1.5: admin account creation fixed (first `user add` becomes admin); long waits at the
-  barrier no longer dropped; two-row (motorcycle) plates read via an extended crop; default OCR
-  `cct-s-v2-global`; minimum plate width 60 px. 149 tests pass; ruff, mypy, pylint clean.
+- Phase 1.5 fixes done: admin creation; long waits at the barrier; two-row plates; `cct-s-v2-global`
+  default OCR; 60 px minimum width; #5 one-sided vehicles logged as UNKNOWN; #9 evidence frame follows
+  the growing plate; #10 orphan evidence sweep; #11 storage-cap loop; #12 `load_models(str)`;
+  #7 blurry and too-small read counts in System health; #8 vehicle type shown as "detected", editable in review.
+- CI: format, ruff, yamllint, pylint, mypy and tests pass on Linux as well as Windows.
+- Dashboard redesigned around the last vehicle; a barrier-stripe band appears only when no plates are
+  being read. Decisions in `docs/vision-ai-architecture.md` (ADR-003 accepted; ADR-004 and ADR-005 proposed).
 - Scripted scenes: 15/15 pass. Two-row plates: 100 % clean, 93 % low light, 63 % at 45 px (synthetic).
 - No real gate footage or real Tamil Nadu plate photos exist yet. **No field accuracy has been measured.**
 - Development PC: 2-core AMD A4, 3.5 GB RAM, no GPU. One camera runs at about 92 % CPU.
 
-## Remaining work (Phase 1.5 fix list, in priority order)
+## Remaining work (in priority order)
 
-1. #5: a vehicle seen only on one side of the line (dropout covering the crossing, track ending near
-   the line) is silently dropped. Log it as UNKNOWN with a reason, for review, when it ended near the
-   line or during a camera gap. Add a test.
-2. #9: keep updating the evidence frame (without extra OCR) while the plate grows, so the stored photo
-   is the closest view.
-3. #10: evidence files are written before the event row; a crash in between leaves orphan JPEGs. Insert
-   the row first, or sweep files with no row during retention.
-4. #11: storage-cap retention handles only 500 events per run; loop until under the limit.
-5. #12: `load_models()` should accept `str` as well as `Path`.
-6. #7 and #8: show the share of blurry reads in System health; show vehicle type as "detected type",
-   editable in review.
-7. When real footage is available: follow `docs/vision-ai-dataset.md` (split by day, frozen test set,
+1. On the gate PC: create the admin account (`python -m vision_ai user add admin`; the first account
+   becomes admin), add the camera, draw the line.
+2. Record real gate footage. Follow `docs/vision-ai-dataset.md` (split by day, frozen test set,
    human-verified labels only), run `replay` + `evaluate events`, and re-check the two-row crop
    proportions (1.4x height, 30 % side padding, 0.6x width rule) and the 60 px minimum on real plates.
-8. Re-measure live performance on the gate PC with `tools/validation/live_perf.py`.
+3. Re-measure live performance on the gate PC with `tools/validation/live_perf.py`, with one and then two
+   cameras (ADR-004).
+4. Owner decisions: Phase 2 sync option (ADR-005); the secret-scanning check flags a deliberate fake
+   password in the first commit's tests, which can only be cleared by rewriting history (not allowed) or
+   by excluding that commit from the scan.
 
 ## Rules (must follow)
 
@@ -80,4 +79,4 @@ original MIT library: keep it unchanged with its licence.
 - No face recognition or unrelated personal surveillance.
 - Do not start Firebase integration or Phase 2 without my explicit approval.
 
-Start by running the tests, then summarise the open items and propose the change for #5 before editing.
+Start by running the tests, then summarise the open items and ask which one to take next.
