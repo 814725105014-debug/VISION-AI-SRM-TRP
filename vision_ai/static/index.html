@@ -7,23 +7,24 @@
 <meta name="color-scheme" content="light dark">
 <style>
 :root{
-  --bg:#edf0f2; --surface:#fff; --surface-2:#f5f7f8; --ink:#101b24; --muted:#56666f; --line:#d5dbe0;
-  --blue:#1b4b9b; --blue-ink:#fff; --green:#17794c; --green-bg:#e3f4ea; --amber:#9a5300; --amber-bg:#fdf0dc;
-  --red:#b3261e; --red-bg:#fbe4e2; --focus:#1b4b9b; --shadow:0 1px 2px rgba(16,27,36,.06), 0 4px 14px rgba(16,27,36,.05);
-  --in:#17794c; --out:#1b4b9b; --unk:#9a5300;
+  --bg:#e8ecef; --surface:#fff; --surface-2:#f3f5f7; --ink:#0e1a2b; --muted:#506070; --line:#d2d9e0;
+  --blue:#1b4b9b; --blue-ink:#fff; --green:#17794c; --green-bg:#e3f4ea; --amber:#8f4f00; --amber-bg:#fdf0dc;
+  --red:#b3261e; --red-bg:#fbe4e2; --focus:#1b4b9b; --shadow:0 1px 2px rgba(14,26,43,.06);
+  --in:#17794c; --out:#1b4b9b; --unk:#8f4f00;
+  --barrier:#f2b705; --barrier-ink:#0e1a2b;
   --plate-bg:#fff; --plate-ink:#111; --plate-edge:#111;
   --display:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
   --r:10px;
 }
 :root[data-theme="dark"]{
-  --bg:#0b1117; --surface:#131c25; --surface-2:#192430; --ink:#e8eef2; --muted:#93a4b1; --line:#243342;
+  --bg:#0a1422; --surface:#101e30; --surface-2:#16273d; --ink:#e8eef4; --muted:#9aabbd; --line:#22364f;
   --blue:#7aa8ff; --blue-ink:#07101f; --green:#53c98f; --green-bg:#12301f; --amber:#f2a84e; --amber-bg:#33240f;
   --red:#ff8a80; --red-bg:#3a1714; --focus:#9dc0ff; --shadow:none; --in:#53c98f; --out:#7aa8ff; --unk:#f2a84e;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0b1117; --surface:#131c25; --surface-2:#192430; --ink:#e8eef2; --muted:#93a4b1; --line:#243342;
+    --bg:#0a1422; --surface:#101e30; --surface-2:#16273d; --ink:#e8eef4; --muted:#9aabbd; --line:#22364f;
     --blue:#7aa8ff; --blue-ink:#07101f; --green:#53c98f; --green-bg:#12301f; --amber:#f2a84e; --amber-bg:#33240f;
     --red:#ff8a80; --red-bg:#3a1714; --focus:#9dc0ff; --shadow:none; --in:#53c98f; --out:#7aa8ff; --unk:#f2a84e;
   }
@@ -40,8 +41,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* top bar */
 .top{display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
 .brand{display:flex;align-items:baseline;gap:12px;min-width:0}
-.brand h1{white-space:nowrap;margin:0;font:700 22px/1 var(--display);letter-spacing:.04em}
-.brand h1 b{color:var(--blue);font-weight:700}
+.brand h1{margin:0;font-size:19px}
+.brand h1 .plate .txt{letter-spacing:.12em}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
 .tab{min-height:40px;padding:0 14px;border-radius:var(--r);border:1px solid transparent;background:none;cursor:pointer;font-weight:600;color:var(--muted)}
 .tab[aria-selected="true"]{color:var(--ink);background:var(--surface-2);border-color:var(--line)}
@@ -69,6 +70,28 @@ main{padding:18px clamp(14px,3vw,28px) 40px;max-width:1560px;margin:0 auto}
 .grid{display:grid;gap:18px}
 .live{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr)}
 .two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+
+/* barrier band: shown only when the camera or AI is down, so the stripe always means "not reading plates" */
+.band{display:flex;align-items:center;gap:12px;padding:10px clamp(14px,3vw,28px);font-weight:700;color:var(--barrier-ink);
+  background:repeating-linear-gradient(-45deg,var(--barrier) 0 22px,#ffd34d 22px 44px);border-bottom:1px solid rgba(0,0,0,.15)}
+.band span{background:var(--barrier);padding:2px 8px;border-radius:4px;white-space:nowrap}
+.band small{font-weight:500}
+
+/* last vehicle: the one thing a guard needs at a glance */
+.lastv{display:grid;grid-template-columns:minmax(0,1fr) 150px;grid-template-areas:"plate plate" "info photo";gap:12px 14px;padding:14px 16px 16px;cursor:pointer;border-left:6px solid var(--muted)}
+.lastv[data-dir="IN"]{border-left-color:var(--in)}.lastv[data-dir="OUT"]{border-left-color:var(--out)}.lastv[data-dir="UNKNOWN"]{border-left-color:var(--unk)}
+.lastv>.plate{grid-area:plate;justify-self:start;font-size:clamp(28px,2.9vw,46px)}
+.lastv .info{grid-area:info;min-width:0}
+.lastv .photo{grid-area:photo}
+.lastv .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lastv .row+.row{margin-top:10px}
+.lastv .dir{height:30px;min-width:64px;font-size:15px}
+.lastv .when{font:700 22px/1 var(--display);font-variant-numeric:tabular-nums}
+.lastv .photo{width:150px;height:100px;border-radius:8px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line)}
+.lastv .photo img{width:100%;height:100%;object-fit:cover;display:block}
+.lastv.new{animation:rowin 1.8s ease-out}
+.listhead{display:flex;align-items:center;gap:10px;padding:10px 16px 0;border-top:1px solid var(--line)}
+.listhead h3{margin:0;font:600 14px var(--display);color:var(--muted)}
 
 /* feed */
 .camtabs{display:flex;gap:6px;flex-wrap:wrap}
@@ -104,7 +127,7 @@ main{padding:18px clamp(14px,3vw,28px) 40px;max-width:1560px;margin:0 auto}
 .card.new{animation:rowin 1.8s ease-out}
 @keyframes rowin{0%{background:var(--green-bg)}100%{background:transparent}}
 .thumb{width:96px;height:64px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;display:block}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block;background:#05080b}
 .card .meta{display:flex;flex-direction:column;gap:6px;min-width:0}
 .line1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .muted{color:var(--muted);font-size:13px}
@@ -112,7 +135,9 @@ main{padding:18px clamp(14px,3vw,28px) 40px;max-width:1560px;margin:0 auto}
 
 /* stats */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.kpi{padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.kpi{padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:4px}
+.kpi.in{border-left-color:var(--in)}.kpi.out{border-left-color:var(--out)}.kpi.warn{border-left-color:var(--barrier)}
+button.kpi{text-align:left;cursor:pointer;font:inherit;color:inherit}button.kpi:hover{background:var(--surface-2)}
 .kpi b{display:block;font:700 30px/1.1 var(--display);font-variant-numeric:tabular-nums}
 .kpi span{color:var(--muted);font-size:13px}
 .kpi.approx b::before{content:"≈ ";color:var(--muted);font-weight:400}
@@ -148,7 +173,7 @@ tbody tr:hover{background:var(--surface-2)}
 .kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:14px}
 .kv dt{color:var(--muted)}.kv dd{margin:0;word-break:break-word}
 .evidence{display:grid;grid-template-columns:2fr 1fr;gap:10px}
-.evidence a{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2);min-height:60px}
+.evidence a{display:block;align-self:start;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface-2);min-height:60px}
 .evidence img{width:100%;display:block}
 .evidence .side{display:flex;flex-direction:column;gap:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -161,6 +186,7 @@ tbody tr:hover{background:var(--surface-2)}
 
 /* settings */
 .settings-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.settings-nav .btn[aria-pressed="true"]{background:var(--blue);color:var(--blue-ink);border-color:var(--blue)}
 .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .linebox{position:relative;background:#05080b;border-radius:10px;overflow:hidden;aspect-ratio:16/9;cursor:crosshair}
 .linebox img,.linebox canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -177,6 +203,14 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:20;max-width:90vw}
 
 @media (max-width:1020px){ .live{grid-template-columns:minmax(0,1fr)} .rv{grid-template-columns:1fr} }
+@media (max-width:720px){
+  .top{position:static;gap:8px 10px}
+  .tabs{order:5;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .tab{flex:none}
+  .user{display:none}
+  #view-live>[aria-label="Vehicles at the gate"]{order:-1}
+  .lastv{grid-template-columns:1fr;grid-template-areas:"plate" "info" "photo"}.lastv .photo{width:100%;height:auto;aspect-ratio:3/2}
+}
 @media (max-width:560px){ .evidence{grid-template-columns:1fr} .card{grid-template-columns:72px 1fr} .thumb{width:72px;height:50px} .rv .grid2{grid-template-columns:1fr} }
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important} }
 </style>
@@ -189,7 +223,7 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
 </svg>
 
 <header class="top">
-  <div class="brand"><h1>VISION <b>AI</b></h1></div>
+  <div class="brand"><h1><span class="plate" aria-label="VISION AI"><span class="ind" aria-hidden="true">IND</span><span class="txt" aria-hidden="true">VISION AI</span></span></h1></div>
   <nav class="tabs" role="tablist" id="tabs" hidden>
     <button class="tab" role="tab" data-tab="live" aria-selected="true">Live</button>
     <button class="tab" role="tab" data-tab="history" aria-selected="false">History</button>
@@ -203,6 +237,8 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
   <button class="btn" id="logout" type="button" hidden>Sign out</button>
   <button class="btn icon" id="theme" type="button" aria-label="Switch colour theme"><svg class="i"><use id="themeIcon" href="#i-moon"/></svg></button>
 </header>
+
+<div class="band" id="band" role="alert" hidden><span id="bandTitle">Not reading plates</span><small id="bandBody"></small></div>
 
 <main>
   <!-- sign in -->
@@ -230,9 +266,11 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
       </section>
       <section class="kpis" id="liveKpis"></section>
     </div>
-    <section class="panel" aria-label="Latest vehicles">
-      <header><h2>Latest vehicles</h2><span class="sub">Newest first. Click for details.</span></header>
-      <ul class="cards" id="latest" style="margin-top:10px"></ul>
+    <section class="panel" aria-label="Vehicles at the gate">
+      <header><h2>Last vehicle</h2><span class="spacer"></span><span class="sub" id="lastAgo" aria-live="off"></span></header>
+      <div id="lastVehicle"></div>
+      <div class="listhead"><h3>Earlier</h3><span class="sub">Newest first. Select one for photos and details.</span></div>
+      <ul class="cards" id="latest" style="margin-top:6px"></ul>
     </section>
   </section>
 
@@ -350,7 +388,7 @@ function plateEl(e, size = "s"){
 }
 const STATUS_TEXT = {accepted: "Auto-accepted", confirmed: "Confirmed", corrected: "Corrected", pending: "Needs review", rejected: "Rejected"};
 const badge = (s) => h("span", {class: `badge ${s}`, text: STATUS_TEXT[s] || s});
-const dirEl = (d) => h("span", {class: `dir ${d}`, text: d === "UNKNOWN" ? "?" : d, title: d});
+const dirEl = (d, long) => h("span", {class: `dir ${d}`, text: d === "UNKNOWN" ? (long ? "UNKNOWN" : "?") : d, title: d === "UNKNOWN" ? "Direction unknown" : d});
 const typeName = (t) => (t || "unknown").replace("_", "-");
 const pct = (x) => x == null ? "—" : `${Math.round(x * 100)}%`;
 function when(ts){
@@ -359,11 +397,15 @@ function when(ts){
   return d.toDateString() === now.toDateString() ? t : `${d.toLocaleDateString([], {day: "numeric", month: "short"})} ${t}`;
 }
 const img = (e, kind) => `/api/events/${encodeURIComponent(e.id)}/image/${kind}`;
+function band(msg){
+  const b = $("#band"); b.hidden = !msg || !me;
+  if (msg && $("#bandTitle").textContent + $("#bandBody").textContent !== msg.join("")){ $("#bandTitle").textContent = msg[0]; $("#bandBody").textContent = msg[1]; }
+}
 function setConn(state, text){ $("#conn").dataset.state = state; $("#connText").textContent = text; }
 
 /* ---------- auth ---------- */
 function showLogin(){
-  me = null; $("#tabs").hidden = true; $("#logout").hidden = true; $("#who").textContent = "";
+  me = null; $("#tabs").hidden = true; $("#band").hidden = true; $("#logout").hidden = true; $("#who").textContent = "";
   $$("main > section").forEach((s) => s.hidden = true); $("#loginView").hidden = false;
   if (es){ es.close(); es = null; } clearInterval(statusTimer); $("#video").removeAttribute("src");
   api("/api/health").then((hl) => { if (!hl.users_configured) $("#loginHint").textContent = "No accounts exist yet. On the gate PC run: python -m vision_ai user add admin --role admin"; }).catch(() => {});
@@ -392,12 +434,20 @@ async function start(){
 function showTab(name){
   const tab = $(`#tabs .tab[data-tab="${name}"]`);
   if (!tab || tab.hidden) name = "live";
-  $$("#tabs .tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+  $$("#tabs .tab").forEach((t) => { t.setAttribute("aria-selected", String(t.dataset.tab === name)); t.tabIndex = t.dataset.tab === name ? 0 : -1; });
   $$("main > section").forEach((s) => s.hidden = s.id !== `view-${name}`);
   tryLS(() => sessionStorage.setItem("vai-tab", name));
   ({live: loadLive, history: loadHistory, analytics: loadAnalytics, review: loadReview, settings: () => showSettings("cameras")})[name]?.();
 }
 $$("#tabs .tab").forEach((t) => t.onclick = () => showTab(t.dataset.tab));
+$("#tabs").addEventListener("keydown", (k) => {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(k.key)) return;
+  const tabs = $$("#tabs .tab").filter((t) => !t.hidden), i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  k.preventDefault();
+  const n = k.key === "Home" ? 0 : k.key === "End" ? tabs.length - 1 : (i + (k.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+  tabs[n].focus(); showTab(tabs[n].dataset.tab);
+});
 
 /* ---------- live ---------- */
 async function loadCameras(){
@@ -423,24 +473,47 @@ async function loadLive(){
 }
 function eventCard(e, isNew){
   const th = h("span", {class: "thumb"});
-  if (e.has_plate_image || e.has_vehicle_image) th.append(h("img", {alt: "", loading: "lazy", src: img(e, e.has_plate_image ? "plate" : "vehicle")}));
+  const kind = e.has_vehicle_image ? "vehicle" : e.has_frame_image ? "frame" : e.has_plate_image ? "plate" : null;
+  if (kind) th.append(h("img", {alt: "", loading: "lazy", src: img(e, kind)}));
   return h("li", {class: `card${isNew ? " new" : ""}`, tabindex: "0", onclick: () => openDetail(e.id), onkeydown: (k) => { if (k.key === "Enter") openDetail(e.id); }},
     th, h("div", {class: "meta"},
       h("div", {class: "line1"}, dirEl(e.direction), plateEl(e, "s")),
       h("div", {class: "line1"}, badge(e.status), h("span", {class: "muted", text: `${typeName(e.vehicle_type)} · ${when(e.ts)} · OCR ${pct(e.ocr_confidence)}`}))));
 }
-function renderLatest(newId){
-  const ul = $("#latest");
-  ul.replaceChildren(...(latest.length ? latest.map((e) => eventCard(e, e.id === newId)) :
-    [h("li", {class: "empty"}, h("strong", {text: "No vehicles yet"}), "Vehicles appear here when they pass the gate.")]));
+function lastCard(e, isNew){
+  const photo = h("span", {class: "photo"});
+  if (e.has_vehicle_image || e.has_frame_image) photo.append(h("img", {alt: "", src: img(e, e.has_vehicle_image ? "vehicle" : "frame")}));
+  return h("div", {class: `lastv${isNew ? " new" : ""}`, "data-dir": e.direction, tabindex: "0", role: "button",
+    "aria-label": `Last vehicle: ${e.direction}, ${fmtPlate(e.plate || e.plate_candidate) || "no plate read"}, ${when(e.ts)}. Open details.`,
+    onclick: () => openDetail(e.id), onkeydown: (k) => { if (k.key === "Enter" || k.key === " "){ k.preventDefault(); openDetail(e.id); } }},
+    plateEl(e, "l"),
+    h("div", {class: "info"},
+      h("div", {class: "row"}, dirEl(e.direction, true), h("span", {class: "when", text: when(e.ts)}), badge(e.status)),
+      h("div", {class: "row muted", text: `${typeName(e.vehicle_type)} (detected) · OCR ${pct(e.ocr_confidence)} · ${e.camera_id}`})),
+    photo);
 }
+function ago(ts){
+  const s = Math.max(0, Math.round(Date.now() / 1000 - ts));
+  return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : "over a day ago";
+}
+function renderLatest(newId){
+  const [first, ...rest] = latest;
+  $("#lastVehicle").replaceChildren(first ? lastCard(first, first.id === newId) :
+    h("div", {class: "empty"}, h("strong", {text: "No vehicles yet"}), "The last vehicle through the gate shows here."));
+  $("#lastAgo").textContent = first ? ago(first.ts) : "";
+  $("#latest").replaceChildren(...(rest.length ? rest.map((e) => eventCard(e, false)) :
+    [h("li", {class: "empty", text: first ? "Earlier vehicles appear here." : ""})]));
+}
+setInterval(() => { if (latest[0]) $("#lastAgo").textContent = ago(latest[0].ts); }, 5000);
 async function loadLiveKpis(){
   const a = await api("/api/analytics?days=1").catch(() => null);
   if (!a) return;
-  $("#liveKpis").replaceChildren(kpi(a.entries_today, "Entries today"), kpi(a.exits_today, "Exits today"),
-    kpi(a.on_campus_estimate.count, "On campus (approx.)", true), kpi(a.unverified_today, "Need review"));
+  const review = can("operator") ? h("button", {class: "kpi warn", type: "button", onclick: () => showTab("review")}, h("b", {text: a.unverified_today}), h("span", {text: "Need review: open queue"}))
+    : kpi(a.unverified_today, "Need review", false, "warn");
+  $("#liveKpis").replaceChildren(kpi(a.entries_today, "Entries today", false, "in"), kpi(a.exits_today, "Exits today", false, "out"),
+    kpi(a.on_campus_estimate.count, "On campus (approx.)", true), review);
 }
-const kpi = (v, label, approx) => h("div", {class: `kpi${approx ? " approx" : ""}`}, h("b", {text: v}), h("span", {text: label}));
+const kpi = (v, label, approx, tone) => h("div", {class: `kpi${approx ? " approx" : ""}${tone ? ` ${tone}` : ""}`}, h("b", {text: v}), h("span", {text: label}));
 function hud(cam){
   const p = cam.pipeline || {}, st = p.stages_ms || {};
   const ms = (k) => st[k]?.p50 != null ? `${Math.round(st[k].p50)} ms` : "—";
@@ -467,7 +540,11 @@ async function pollStatus(){
     else if (err) setConn("down", err.length > 40 ? "AI not ready" : err);
     else setConn("live", "Camera live · AI running");
     $("#conn").title = err || "";
-  } catch { setConn("down", "Server not reachable"); }
+    const down = !cam ? (cameras.length ? ["Camera stopped", "No plates are being read. An administrator can enable it under Settings → Cameras."] : null)
+      : !cam.connected ? ["Camera offline", `No plates are being read. ${cam.camera_error || "Trying to reconnect…"}`]
+      : err ? ["AI not ready", `No plates are being read. ${err}`] : null;
+    band(down);
+  } catch { setConn("down", "Server not reachable"); band(["Server not reachable", "This page cannot reach the gate PC. Check that VISION AI is running."]); }
 }
 function listen(){
   if (es) es.close();
@@ -637,7 +714,7 @@ function reviewItem(e){
 /* ---------- settings ---------- */
 $$("#setNav .btn").forEach((b) => b.onclick = () => showSettings(b.dataset.set));
 async function showSettings(which){
-  $$("#setNav .btn").forEach((b) => b.classList.toggle("primary", b.dataset.set === which));
+  $$("#setNav .btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === which)));
   const body = $("#setBody"); body.replaceChildren(h("p", {class: "hint", text: "Loading…"}));
   try { await ({cameras: setCameras, recognition: setRecognition, storage: setStorage, users: setUsers, system: setSystem, audit: setAudit})[which](body); }
   catch (e){ body.replaceChildren(h("p", {class: "result bad", text: e.message})); }
