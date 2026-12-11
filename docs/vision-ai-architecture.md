@@ -1,5 +1,201 @@
 # VISION AI architecture
 
+Decisions are recorded newest first. Proposed records need the project owner's sign-off before any work.
+
+## ADR-005: Keep inference and data on the gate PC; Phase 2 sync options
+
+**Status:** Proposed (Phase 2 is not approved; nothing here is implemented)  **Date:** 2026-12-11
+**Deciders:** Project owner (SRM TRP ANPR team), campus IT for any network change
+
+### Context
+
+Phase 1 runs entirely on the gate PC: models are downloaded once and verified by SHA-256, the API listens
+on localhost unless `--allow-lan` is given, binding to a public IP is refused, and there are no external
+services. The data is sensitive (who enters and leaves campus, with photos). Phase 2 has been mentioned
+with Firebase as a possible backend for a central view. This record fixes the boundary that holds today and
+lays out the options so the Phase 2 decision can be made deliberately.
+
+### Decision
+
+Today: inference, database and evidence stay on the gate PC. Nothing leaves it.
+For Phase 2, the recommendation is option B below, subject to approval.
+
+### Options considered
+
+#### Option A: Stay local-only (status quo)
+| Dimension | Assessment |
+|---|---|
+| Complexity | Low |
+| Cost | None |
+| Scalability | One gate PC per gate; no combined view |
+| Privacy | Best: data never leaves campus hardware |
+
+**Pros:** nothing new to secure; works when the network is down. **Cons:** each gate is an island; the
+"on campus now" estimate cannot combine gates; backups are manual.
+
+#### Option B: Gate PCs push trusted events to a campus server (one-way, outbound only)
+| Dimension | Assessment |
+|---|---|
+| Complexity | Medium: an outbox table, retry, a small receiving service |
+| Cost | A campus VM or spare PC |
+| Scalability | Many gates; the gate keeps working offline and catches up |
+| Privacy | Data stays on campus infrastructure |
+
+**Pros:** gates stay independent (no inbound ports); a combined view and backups become possible; only
+accepted/confirmed/corrected events need to be sent, photos optionally. **Cons:** a second system to run
+and patch; needs campus IT for TLS and accounts.
+
+#### Option C: Firebase (Firestore + Storage) as the central store
+| Dimension | Assessment |
+|---|---|
+| Complexity | Medium: SDK, security rules, service account on each gate PC |
+| Cost | Usage-based; photos dominate |
+| Scalability | High |
+| Privacy | Vehicle movements and photos held by a third-party cloud; needs an institutional data decision |
+
+**Pros:** managed, quick to stand up, web/mobile clients easy. **Cons:** a service-account secret on every
+gate PC; data residency and consent questions; vendor lock-in; contradicts the current "no cloud" rule.
+
+### Trade-off analysis
+
+The deciding forces are privacy and offline operation. B keeps both while giving a combined view; C trades
+privacy and a stored secret for less setup work. A is enough while there is one gate.
+
+### Consequences
+
+- Any sync must be outbound from the gate PC and must never send pending or rejected readings as registrations.
+- The outbox pattern (insert event and outbox row in one SQLite transaction) keeps the gate correct when the link is down.
+- Revisit when a second gate is installed or the college asks for a central view.
+
+### Action items
+
+1. [ ] Owner decides A, B or C (and whether photos leave the gate PC at all).
+2. [ ] If B or C: write the data-sharing note for campus IT, then an implementation ADR.
+
+---
+
+## ADR-004: Running more than one camera on the gate PC
+
+**Status:** Proposed (needs measurement on the gate PC)  **Date:** 2026-12-11
+**Deciders:** Project owner
+
+### Context
+
+Each enabled camera gets its own `CameraWorker` with a full pipeline (vehicle detector, plate detector, OCR).
+On the development PC (2-core AMD A4, 3.5 GB RAM, no GPU) one camera uses about 92 % CPU. A typical gate
+has an entry lane and an exit lane, so two cameras is the realistic target.
+
+### Decision
+
+Proposed: keep one pipeline per camera, and reach two cameras by lowering work per frame (motion gate
+already on, `max_fps` 4–5, `yolox-nano`, OCR stops once a plate has settled) before considering a shared
+detector. Decide after `tools/validation/live_perf.py` has been run on the real gate PC with two cameras.
+
+### Options considered
+
+#### Option A: One pipeline per camera (current)
+| Dimension | Assessment |
+|---|---|
+| Complexity | Low (exists) |
+| Cost | CPU scales linearly per camera |
+| Scalability | 1 camera on the dev PC; likely 2 on a 4-core PC |
+| Team familiarity | High |
+
+**Pros:** cameras are isolated; a stalled camera cannot block another; the engine already shares one
+model bundle between workers. **Cons:** inference calls are not batched, so workers compete for the same cores.
+
+#### Option B: Shared inference worker with batching across cameras
+| Dimension | Assessment |
+|---|---|
+| Complexity | High: a queue, batching, back-pressure, per-camera fairness |
+| Cost | Better CPU/GPU use when several frames are ready at once |
+| Scalability | Better for 3+ cameras or with a GPU |
+| Team familiarity | Low |
+
+**Pros:** batched ONNX calls. **Cons:** a slow camera can delay others; harder to test.
+
+#### Option C: Better hardware (4+ cores or a small NVIDIA/Intel GPU via CUDA/DirectML/OpenVINO)
+| Dimension | Assessment |
+|---|---|
+| Complexity | Low (providers already supported) |
+| Cost | Hardware purchase |
+| Scalability | Highest per rupee of engineering time |
+
+### Trade-off analysis
+
+Option B costs the most engineering and helps most only beyond two cameras. For one gate, tuning (A) plus,
+if needed, modest hardware (C) is cheaper and keeps camera isolation.
+
+### Consequences
+
+- The System health page already shows p50/p95 per stage and CPU; use it to decide.
+- Revisit B only if a site needs three or more cameras on one PC.
+
+### Action items
+
+1. [ ] Run `live_perf.py` on the gate PC with one, then two cameras; record CPU and AI FPS.
+2. [ ] If AI FPS < 3 per camera with two cameras, apply option C before writing option B.
+
+---
+
+## ADR-003: Dashboard stays a single HTML file without a build step
+
+**Status:** Accepted  **Date:** 2026-12-11  **Deciders:** Project owner
+
+### Context
+
+The dashboard is used by guards and operators on the gate PC (and optionally on the campus LAN). It must
+work fully offline, be easy to audit for security, and be maintainable by a small student team. It was
+redesigned on 2026-12-11 around the "last vehicle" view, with a barrier-stripe band that appears only when
+no plates are being read.
+
+### Decision
+
+Keep `vision_ai/static/index.html` as one file of vanilla HTML, CSS and JavaScript: no framework, no npm,
+no external fonts or CDNs. Fonts are system fonts (Bahnschrift on Windows, the DIN road-sign face).
+DOM is built with `textContent` (no HTML injection from data); the only `innerHTML` writes numbers and fixed
+labels into the chart SVG.
+
+### Options considered
+
+#### Option A: Single file, vanilla JS (current)
+| Dimension | Assessment |
+|---|---|
+| Complexity | Low; about 920 lines |
+| Cost | None |
+| Scalability | Fine for 5 views; harder past ~2,000 lines |
+| Team familiarity | High (plain web platform) |
+
+**Pros:** no supply chain, works offline, served straight from FastAPI, easy to review. **Cons:** no
+components or types; tests cover the API, not the page.
+
+#### Option B: React/Vite single-page app
+| Dimension | Assessment |
+|---|---|
+| Complexity | Medium: Node toolchain, build artefacts in the repo or release |
+| Cost | npm dependency tree to audit and update |
+| Scalability | Better for a large multi-site console |
+| Team familiarity | Mixed |
+
+**Pros:** components, typed props, ecosystem. **Cons:** a build step on an offline PC, hundreds of
+transitive packages, larger attack surface for a security product.
+
+### Trade-off analysis
+
+The console is small and security-sensitive; a dependency tree buys little. If Phase 2 adds a central
+multi-gate console (ADR-005 option B), that separate app can use a framework without changing the gate PC.
+
+### Consequences
+
+- Browser checks use Playwright against a running server with synthetic data (screenshots), not unit tests.
+- Revisit if the file passes ~2,000 lines or a second UI (central console) is approved.
+
+### Action items
+
+1. [ ] Add a Playwright smoke test (login, live, review) when the CI budget allows.
+
+---
+
 ## ADR-002: Phase 1 gate system (supersedes the single-camera prototype design in ADR-001)
 
 **Status:** Accepted  **Date:** 2026-12-11
