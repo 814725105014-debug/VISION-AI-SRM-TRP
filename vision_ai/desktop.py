@@ -67,21 +67,12 @@ def wait_until_up(port: int, seconds: float, server_thread: threading.Thread) ->
 
 
 def _tray_image():
-    from PIL import (  # type: ignore[import-not-found]  # noqa: PLC0415  # pylint: disable=import-error
-        Image,
-        ImageDraw,
-    )
+    """The VISION AI badge from the dashboard's static folder, sized for the tray."""
+    # pylint: disable-next=import-error
+    from PIL import Image  # type: ignore[import-not-found]  # noqa: PLC0415
 
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle(
-        (2, 10, 62, 54), radius=8, fill=(255, 255, 255), outline=(14, 26, 43), width=4
-    )
-    d.rectangle((6, 14, 20, 50), fill=(27, 75, 155))
-    d.polygon(
-        [(26, 20), (34, 20), (41, 40), (48, 20), (56, 20), (45, 48), (37, 48)], fill=(14, 26, 43)
-    )
-    return img
+    logo = Path(__file__).resolve().parent / "static" / "vision-ai-logo.png"
+    return Image.open(logo).convert("RGBA").resize((64, 64), Image.LANCZOS)
 
 
 def run_tray(url: str, stop) -> None:

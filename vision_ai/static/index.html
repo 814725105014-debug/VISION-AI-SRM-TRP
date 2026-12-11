@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VISION AI · Gate console</title>
 <meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" href="/static/favicon.png">
 <style>
 :root{
   --bg:#e8ecef; --surface:#fff; --surface-2:#f3f5f7; --ink:#0e1a2b; --muted:#506070; --line:#d2d9e0;
@@ -40,7 +41,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 /* top bar */
 .top{display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
-.brand{display:flex;align-items:baseline;gap:12px;min-width:0}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand .badge{width:46px;height:46px;flex:none}
+/* the college logo has navy lettering, so it always sits on a white chip (readable in dark mode) */
+.srm{display:block;background:#fff;border-radius:8px;padding:4px 8px;box-sizing:content-box}
+.brand .crest{width:40px;height:40px;flex:none;border-radius:50%}
+:root[data-theme="dark"] .brand .crest{background:#fff;padding:3px}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .brand .crest{background:#fff;padding:3px} }
 .brand h1{margin:0;font-size:19px}
 .brand h1 .plate .txt{letter-spacing:.12em}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
@@ -177,6 +184,26 @@ tbody tr:hover{background:var(--surface-2)}
 .evidence img{width:100%;display:block}
 .evidence .side{display:flex;flex-direction:column;gap:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+/* registered-vehicle categories */
+.cat{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:6px;font-size:12.5px;font-weight:700;white-space:nowrap;border:1px solid transparent;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.cat.staff{background:#e3ecfb;color:#1b4b9b}.cat.student{background:var(--green-bg);color:var(--green)}
+.cat.college_bus{background:var(--barrier);color:var(--barrier-ink)}.cat.visitor,.cat.service{background:var(--surface-2);color:var(--ink);border-color:var(--line)}
+.cat.blocked{background:#b3261e;color:#fff}
+.cat.possible{background:transparent;color:var(--amber);border:1.5px dashed var(--amber)}
+:root[data-theme="dark"] .cat.staff{background:#16294a;color:#9dc0ff}
+.cat .who{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+button.chip{cursor:pointer;font:inherit;font-size:13px;color:inherit}
+button.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.alarm{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px clamp(14px,3vw,28px);background:#b3261e;color:#fff;font-weight:700}
+.vehfilters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto}
+@media (max-width:560px){ .vehfilters{grid-template-columns:1fr} }
+@media (max-width:1560px){ .user{display:none} }
+.alarm.possible{background:var(--amber-bg);color:var(--amber);border-bottom:2px dashed var(--amber)}
+.alarm .plate{font-size:22px}
+.alarm .txt2{display:flex;flex-direction:column;line-height:1.3}.alarm .txt2 small{font-weight:500}
+.alarm .btn{background:rgba(255,255,255,.95);color:#111;border-color:transparent}
+.alarm:not(.possible){animation:flash 1s ease-in-out 3}
+@keyframes flash{50%{filter:brightness(1.35)}}
 .chip{padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:13px;background:var(--surface-2)}
 
 /* review */
@@ -207,7 +234,10 @@ tbody tr:hover{background:var(--surface-2)}
 pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;background:var(--surface-2);padding:10px;border-radius:8px;margin:0}
 
 /* login + dialog */
-.login{max-width:380px;margin:12vh auto;padding:26px}
+.login{max-width:400px;margin:7vh auto;padding:26px}
+.login .logos{display:grid;justify-items:center;gap:14px;margin:0 0 18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.login .logos .badge{width:132px;height:132px}
+.login .logos .srm{width:min(300px,100%);height:auto}
 .login h2{font:700 24px var(--display);margin:0 0 4px}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:0;width:min(980px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:0 24px 70px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(5,10,15,.55)}
@@ -236,11 +266,12 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
 </svg>
 
 <header class="top">
-  <div class="brand"><h1><span class="plate" aria-label="VISION AI"><span class="ind" aria-hidden="true">IND</span><span class="txt" aria-hidden="true">VISION AI</span></span></h1></div>
+  <div class="brand"><img class="badge" src="/static/vision-ai-logo.png" alt="" width="46" height="46"><h1><span class="plate" aria-label="VISION AI"><span class="ind" aria-hidden="true">IND</span><span class="txt" aria-hidden="true">VISION AI</span></span></h1><img class="crest" src="/static/srm-crest.png" alt="SRM TRP Engineering College" title="SRM TRP Engineering College, Tiruchirappalli" width="38" height="38"></div>
   <nav class="tabs" role="tablist" id="tabs" hidden>
     <button class="tab" role="tab" data-tab="live" aria-selected="true">Live</button>
     <button class="tab" role="tab" data-tab="history" aria-selected="false">History</button>
     <button class="tab" role="tab" data-tab="analytics" aria-selected="false">Analytics</button>
+    <button class="tab" role="tab" data-tab="vehicles" aria-selected="false">Vehicles</button>
     <button class="tab" role="tab" data-tab="review" aria-selected="false" data-role="operator">Review<span class="count" id="reviewCount" hidden></span></button>
     <button class="tab" role="tab" data-tab="test" aria-selected="false" data-role="operator">Test</button>
     <button class="tab" role="tab" data-tab="settings" aria-selected="false" data-role="admin">Settings</button>
@@ -253,10 +284,15 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
 </header>
 
 <div class="band" id="band" role="alert" hidden><span id="bandTitle">Not reading plates</span><small id="bandBody"></small></div>
+<div class="alarm" id="alarm" role="alert" hidden></div>
 
 <main>
   <!-- sign in -->
   <section class="panel login" id="loginView" hidden>
+    <div class="logos">
+      <img class="badge" src="/static/vision-ai-logo.png" alt="VISION AI" width="132" height="132">
+      <img class="srm" src="/static/srm-logo.png" alt="SRM TRP Engineering College, Tiruchirappalli" width="300" height="87">
+    </div>
     <h2>Sign in</h2>
     <p class="hint" id="loginHint">Gate console for security staff, operators and administrators.</p>
     <form id="loginForm" class="dlg" style="padding:14px 0 0">
@@ -367,6 +403,27 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
     </section>
   </section>
 
+  <!-- registered vehicles -->
+  <section id="view-vehicles" hidden>
+    <section class="panel">
+      <header><h2>Registered vehicles</h2><span class="sub" id="vehCount"></span><span class="spacer"></span>
+        <a class="btn" href="/api/vehicles.csv" download data-role="operator"><svg class="i"><use href="#i-down"/></svg>Export CSV</a>
+        <label class="btn" for="vehImport" data-role="admin">Import CSV<input type="file" id="vehImport" accept=".csv,text/csv" class="sr"></label>
+        <button class="btn primary" type="button" id="vehAdd" data-role="admin">Add vehicle</button></header>
+      <div class="body grid">
+        <p class="hint">Staff, student and college-bus plates are shown with their owner when they pass the gate. A <b>blocked</b> plate sounds an alarm on the Live screen. Only a confirmed reading counts as a match; an unconfirmed reading that looks like a listed plate is shown as "check the plate".</p>
+        <form class="filters vehfilters" id="vehForm">
+          <div class="field"><label for="vehQ">Plate or owner</label><input id="vehQ" type="search" placeholder="e.g. TN45 or Kumar" autocomplete="off" maxlength="80"></div>
+          <div class="field"><label for="vehCat">Category</label><select id="vehCat"></select></div>
+          <div class="actions"><button class="btn primary" type="submit">Search</button></div>
+        </form>
+        <div class="chips" id="vehCounts"></div>
+        <div class="result" id="vehMsg" role="status"></div>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th>Plate</th><th>Owner</th><th>Category</th><th>Note</th><th>Updated</th></tr></thead><tbody id="vehBody"></tbody></table></div>
+    </section>
+  </section>
+
   <!-- settings -->
   <section id="view-settings" hidden>
     <nav class="settings-nav" id="setNav">
@@ -379,6 +436,15 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
 </main>
 
 <dialog id="detail" aria-labelledby="dTitle"><div class="dlg" id="detailBody"></div></dialog>
+<dialog id="vehDlg" aria-labelledby="vehTitle" style="width:min(520px,calc(100vw - 24px))"><form class="dlg" id="vehEdit" method="dialog">
+  <h2 id="vehTitle">Add vehicle</h2>
+  <div class="field"><label for="vPlate">Plate</label><input id="vPlate" type="text" required maxlength="24" autocomplete="off" placeholder="TN 45 AB 1234" style="text-transform:uppercase"></div>
+  <div class="field"><label for="vOwner">Owner or label</label><input id="vOwner" type="text" maxlength="80" placeholder="Dr. S. Kumar, ECE"></div>
+  <div class="field"><label for="vCat">Category</label><select id="vCat" required></select></div>
+  <div class="field"><label for="vNote">Note</label><input id="vNote" type="text" maxlength="200" placeholder="Shown to the guard, e.g. why it is blocked"></div>
+  <div class="result bad" id="vErr" role="alert"></div>
+  <div class="actions"><button class="btn danger" type="button" id="vDel" hidden>Delete</button><span class="spacer"></span><button class="btn" type="button" id="vCancel">Cancel</button><button class="btn primary" type="submit">Save</button></div>
+</form></dialog>
 <div class="sr" aria-live="polite" id="announce"></div>
 
 <script>
@@ -437,6 +503,16 @@ function plateEl(e, size = "s"){
 }
 const STATUS_TEXT = {accepted: "Auto-accepted", confirmed: "Confirmed", corrected: "Corrected", pending: "Needs review", rejected: "Rejected"};
 const badge = (s) => h("span", {class: `badge ${s}`, text: STATUS_TEXT[s] || s});
+const CATS = {staff: "Staff", student: "Student", college_bus: "College bus", visitor: "Visitor", service: "Service / delivery", blocked: "Blocked"};
+const catEl = (c) => h("span", {class: `cat ${c}`, text: CATS[c] || c});
+function vehEl(e){
+  const v = e.vehicle;
+  if (!v) return null;
+  if (v.match === "possible") return h("span", {class: "cat possible", title: "The reading is not confirmed. Compare the plate photo before acting."},
+    `Check plate: may be ${CATS[v.category] || v.category}`);
+  return h("span", {class: `cat ${v.category}`, title: [v.owner, v.note].filter(Boolean).join(" · ") || CATS[v.category]},
+    CATS[v.category] || v.category, v.owner ? h("span", {class: "who", text: v.owner}) : null);
+}
 const dirEl = (d, long) => h("span", {class: `dir ${d}`, text: d === "UNKNOWN" ? (long ? "UNKNOWN" : "?") : d, title: d === "UNKNOWN" ? "Direction unknown" : d});
 const typeName = (t) => (t || "unknown").replace("_", "-");
 const pct = (x) => x == null ? "—" : `${Math.round(x * 100)}%`;
@@ -454,7 +530,7 @@ function setConn(state, text){ $("#conn").dataset.state = state; $("#connText").
 
 /* ---------- auth ---------- */
 function showLogin(){
-  me = null; $("#tabs").hidden = true; $("#band").hidden = true; $("#logout").hidden = true; $("#who").textContent = "";
+  me = null; $("#tabs").hidden = true; $("#band").hidden = true; $("#alarm").hidden = true; $("#logout").hidden = true; $("#who").textContent = "";
   $$("main > section").forEach((s) => s.hidden = true); $("#loginView").hidden = false;
   if (es){ es.close(); es = null; } clearInterval(statusTimer); $("#video").removeAttribute("src");
   $("#loginForm").hidden = false; $("#setupForm").hidden = true;
@@ -484,7 +560,7 @@ $("#logout").onclick = async () => { await api("/api/logout", {method: "POST"}).
 async function start(){
   try { me = await api("/api/me"); } catch { return; }
   $("#loginView").hidden = true; $("#tabs").hidden = false; $("#logout").hidden = false;
-  $("#who").textContent = `${me.username} · ${me.role}`;
+  $("#who").textContent = `${me.username} · ${me.role}`; $("#logout").title = `Signed in as ${me.username} (${me.role})`;
   $$("#tabs .tab").forEach((t) => t.hidden = t.dataset.role ? !can(t.dataset.role) : false);
   $$("main [data-role]").forEach((el) => { el.hidden = !can(el.dataset.role); });
   $("#fType").replaceChildren(h("option", {value: ""}, "All"), ...TYPES.map((t) => h("option", {value: t}, typeName(t))));
@@ -501,7 +577,7 @@ function showTab(name){
   $$("#tabs .tab").forEach((t) => { t.setAttribute("aria-selected", String(t.dataset.tab === name)); t.tabIndex = t.dataset.tab === name ? 0 : -1; });
   $$("main > section").forEach((s) => s.hidden = s.id !== `view-${name}`);
   tryLS(() => sessionStorage.setItem("vai-tab", name));
-  ({live: loadLive, history: loadHistory, analytics: loadAnalytics, review: loadReview, test: loadTest, settings: () => showSettings("cameras")})[name]?.();
+  ({live: loadLive, history: loadHistory, analytics: loadAnalytics, vehicles: loadVehicles, review: loadReview, test: loadTest, settings: () => showSettings("cameras")})[name]?.();
 }
 $$("#tabs .tab").forEach((t) => t.onclick = () => showTab(t.dataset.tab));
 $("#tabs").addEventListener("keydown", (k) => {
@@ -541,7 +617,7 @@ function eventCard(e, isNew){
   if (kind) th.append(h("img", {alt: "", loading: "lazy", src: img(e, kind)}));
   return h("li", {class: `card${isNew ? " new" : ""}`, tabindex: "0", onclick: () => openDetail(e.id), onkeydown: (k) => { if (k.key === "Enter") openDetail(e.id); }},
     th, h("div", {class: "meta"},
-      h("div", {class: "line1"}, dirEl(e.direction), plateEl(e, "s")),
+      h("div", {class: "line1"}, dirEl(e.direction), plateEl(e, "s"), vehEl(e)),
       h("div", {class: "line1"}, badge(e.status), h("span", {class: "muted", text: `${typeName(e.vehicle_type)} · ${when(e.ts)} · OCR ${pct(e.ocr_confidence)}`}))));
 }
 function lastCard(e, isNew){
@@ -553,6 +629,7 @@ function lastCard(e, isNew){
     plateEl(e, "l"),
     h("div", {class: "info"},
       h("div", {class: "row"}, dirEl(e.direction, true), h("span", {class: "when", text: when(e.ts)}), badge(e.status)),
+      e.vehicle ? h("div", {class: "row"}, vehEl(e), e.vehicle.note ? h("span", {class: "muted", text: e.vehicle.note}) : null) : null,
       h("div", {class: "row muted", text: `${typeName(e.vehicle_type)} (detected) · OCR ${pct(e.ocr_confidence)} · ${e.camera_id}`})),
     photo);
 }
@@ -619,11 +696,102 @@ function listen(){
       latest = [ev.event, ...latest.filter((e) => e.id !== ev.event.id)].slice(0, 15);
       renderLatest(ev.event.id); loadLiveKpis(); refreshReviewCount();
       $("#announce").textContent = `${ev.event.direction} ${fmtPlate(ev.event.plate || ev.event.plate_candidate) || "vehicle without readable plate"}`;
+      alarm(ev.event);
     } else if (ev.type === "event_updated"){
-      latest = latest.map((e) => e.id === ev.event.id ? ev.event : e); renderLatest(); refreshReviewCount();
+      latest = latest.map((e) => e.id === ev.event.id ? ev.event : e); renderLatest(); refreshReviewCount(); alarm(ev.event);
     } else if (ev.type === "cameras"){ loadCameras(); }
   };
 }
+/* ---------- blocked-vehicle alarm ---------- */
+const alerted = new Map();
+let audioCtx = null;
+function beep(times){
+  if (tryLS(() => localStorage.getItem("vai-mute")) === "1") return;
+  try {
+    audioCtx = audioCtx || new AudioContext();
+    for (let i = 0; i < times; i++){
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + i * .45;
+      o.type = "square"; o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.25, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .3);
+      o.start(t); o.stop(t + .32);
+    }
+  } catch { /* no sound available */ }
+}
+function alarm(e){
+  const v = e.vehicle;
+  if (!v || v.category !== "blocked" || alerted.get(e.id) === "exact" || alerted.get(e.id) === v.match) return;
+  alerted.set(e.id, v.match);
+  const sure = v.match === "exact", box = $("#alarm");
+  const muted = () => tryLS(() => localStorage.getItem("vai-mute")) === "1";
+  const mute = h("button", {class: "btn", type: "button", onclick: () => { tryLS(() => localStorage.setItem("vai-mute", muted() ? "0" : "1")); mute.textContent = muted() ? "Sound off" : "Sound on"; }}, muted() ? "Sound off" : "Sound on");
+  box.className = `alarm${sure ? "" : " possible"}`;
+  box.replaceChildren(plateEl(e, "m"),
+    h("div", {class: "txt2"}, sure ? "Blocked vehicle at the gate" : "Possible blocked vehicle: check the plate",
+      h("small", {text: [e.direction === "UNKNOWN" ? "" : e.direction, when(e.ts), v.owner, v.note].filter(Boolean).join(" · ")})),
+    h("span", {class: "spacer"}),
+    h("button", {class: "btn", type: "button", onclick: () => openDetail(e.id)}, "Show photos"), mute,
+    h("button", {class: "btn", type: "button", onclick: () => { box.hidden = true; }}, "Dismiss"));
+  box.hidden = false;
+  beep(sure ? 3 : 1);
+}
+
+/* ---------- registered vehicles ---------- */
+$("#vehCat").replaceChildren(h("option", {value: ""}, "All"), ...Object.entries(CATS).map(([k, v]) => h("option", {value: k}, v)));
+$("#vCat").replaceChildren(...Object.entries(CATS).map(([k, v]) => h("option", {value: k}, v)));
+async function loadVehicles(){
+  const p = new URLSearchParams({limit: 1000});
+  if ($("#vehQ").value.trim()) p.set("q", $("#vehQ").value.trim());
+  if ($("#vehCat").value) p.set("category", $("#vehCat").value);
+  const r = await api(`/api/vehicles?${p}`).catch((e) => { toast(e.message); return {items: [], total: 0, counts: {}}; });
+  const all = Object.values(r.counts).reduce((a, b) => a + b, 0);
+  $("#vehCount").textContent = `${all} on the list`;
+  $("#vehCounts").replaceChildren(...[["", "All", all], ...Object.entries(CATS).map(([k, v]) => [k, v, r.counts[k] || 0])].map(([k, label, n]) =>
+    h("button", {class: "chip", type: "button", "aria-pressed": String($("#vehCat").value === k), onclick: () => { $("#vehCat").value = k; loadVehicles(); }}, `${label} ${n}`)));
+  $("#vehBody").replaceChildren(...(r.items.length ? r.items.map((v) => h("tr", can("admin") ? {tabindex: "0", onclick: () => vehForm(v), onkeydown: (k) => { if (k.key === "Enter") vehForm(v); }} : {},
+    h("td", {}, plateEl({plate: v.plate}, "s")), h("td", {text: v.owner || "—"}), h("td", {}, catEl(v.category)), h("td", {text: v.note || ""}),
+    h("td", {class: "num", text: `${when(v.updated_at)}${v.updated_by ? ` · ${v.updated_by}` : ""}`})))
+    : [h("tr", {}, h("td", {colspan: 5, class: "empty"}, h("strong", {text: all ? "No matching vehicles" : "No vehicles registered yet"}),
+      all ? "Try fewer characters or another category." : can("admin") ? "Add them one by one, or import a CSV file with the columns plate, owner, category, note." : "An administrator can add them."))]));
+}
+$("#vehForm").onsubmit = (ev) => { ev.preventDefault(); loadVehicles(); };
+$("#vehCat").onchange = loadVehicles;
+function vehForm(v){
+  const isNew = !v; v = v || {plate: "", owner: "", category: "staff", note: ""};
+  $("#vehTitle").textContent = isNew ? "Add vehicle" : `Edit ${fmtPlate(v.plate)}`;
+  $("#vPlate").value = v.plate; $("#vPlate").readOnly = !isNew; $("#vOwner").value = v.owner; $("#vCat").value = v.category; $("#vNote").value = v.note;
+  $("#vErr").textContent = ""; $("#vDel").hidden = isNew;
+  $("#vDel").onclick = async () => {
+    if (!confirm(`Remove ${fmtPlate(v.plate)} from the list?`)) return;
+    try { await api(`/api/vehicles/${encodeURIComponent(v.plate)}`, {method: "DELETE"}); $("#vehDlg").close(); toast("Vehicle removed"); loadVehicles(); }
+    catch (e){ $("#vErr").textContent = e.message; }
+  };
+  $("#vehDlg").showModal(); setTimeout(() => (isNew ? $("#vPlate") : $("#vOwner")).focus(), 30);
+}
+$("#vehAdd").onclick = () => vehForm(null);
+$("#vCancel").onclick = () => $("#vehDlg").close();
+$("#vehEdit").onsubmit = async (ev) => {
+  ev.preventDefault(); $("#vErr").textContent = "";
+  try {
+    const r = await api("/api/vehicles", {method: "POST", body: {plate: $("#vPlate").value, owner: $("#vOwner").value, category: $("#vCat").value, note: $("#vNote").value}});
+    $("#vehDlg").close(); toast(`${fmtPlate(r.vehicle.plate)} ${r.added ? "added" : "saved"}`); loadVehicles();
+  } catch (e){ $("#vErr").textContent = e.message; }
+};
+$("#vehImport").onchange = async () => {
+  const file = $("#vehImport").files[0], msg = $("#vehMsg");
+  $("#vehImport").value = "";
+  if (!file) return;
+  msg.className = "result"; msg.textContent = `Importing ${file.name}…`;
+  try {
+    const r = await fetch("/api/vehicles/import", {method: "POST", credentials: "same-origin", headers: {"X-VisionAI": "1", "Content-Type": "text/csv"}, body: file});
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401){ showLogin(); return; }
+    if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : r.statusText);
+    msg.className = d.skipped ? "result bad" : "result ok";
+    msg.textContent = `${d.added} added, ${d.updated} updated${d.skipped ? `, ${d.skipped} row${d.skipped === 1 ? "" : "s"} skipped: ${d.problems.slice(0, 5).map((p) => `line ${p.line}: ${p.reason}`).join("; ")}${d.skipped > 5 ? "…" : ""}` : "."}`;
+    loadVehicles();
+  } catch (e){ msg.className = "result bad"; msg.textContent = e.message; }
+};
+
 async function refreshReviewCount(){
   if (!can("operator")) return;
   const r = await api("/api/review?limit=1").catch(() => null);
@@ -638,7 +806,8 @@ async function openDetail(id){
   const pic = (kind, label) => (e[`has_${kind}_image`] ? h("a", {href: img(e, kind), target: "_blank", rel: "noopener", "aria-label": `Open ${label}`}, h("img", {src: img(e, kind), alt: label})) : h("div", {class: "empty", text: `No ${label}`}));
   const kv = [["Time", new Date(e.ts * 1000).toLocaleString()], ["Direction", `${e.direction} (${e.direction_reason || "—"})`],
     ["Vehicle", `${typeName(e.vehicle_type)} (${pct(e.vehicle_confidence)})`], ["Trusted plate", e.plate || "— (not confirmed)"],
-    ["Best candidate", e.plate_candidate || "—"], ["Raw OCR", e.plate_raw || "—"], ["Status", `${STATUS_TEXT[e.status]}: ${e.status_reason}`],
+    ["Best candidate", e.plate_candidate || "—"],
+    ["Registered vehicle", !e.vehicle ? "Not on the list" : `${e.vehicle.match === "possible" ? "Possible match (reading not confirmed): " : ""}${CATS[e.vehicle.category]}${e.vehicle.owner ? ` · ${e.vehicle.owner}` : ""}${e.vehicle.note ? ` · ${e.vehicle.note}` : ""}`], ["Raw OCR", e.plate_raw || "—"], ["Status", `${STATUS_TEXT[e.status]}: ${e.status_reason}`],
     ["OCR confidence", `${pct(e.ocr_confidence)} (weakest character ${pct(e.min_char_confidence)})`],
     ["Per character", (e.char_confidences || []).map((c) => Math.round(c * 100)).join(" · ") || "—"],
     ["Plate detector", pct(e.det_confidence)], ["Readings", `${e.reads} (agreement ${pct(e.agreement)})`],
@@ -679,7 +848,7 @@ async function loadHistory(){
   const r = await api(`/api/events?${p}`).catch((e) => { toast(e.message); return {items: [], total: 0}; });
   const tb = $("#histBody");
   tb.replaceChildren(...(r.items.length ? r.items.map((e) => h("tr", {tabindex: "0", onclick: () => openDetail(e.id), onkeydown: (k) => { if (k.key === "Enter") openDetail(e.id); }},
-    h("td", {class: "num", text: when(e.ts)}), h("td", {}, dirEl(e.direction)), h("td", {}, plateEl(e, "s")),
+    h("td", {class: "num", text: when(e.ts)}), h("td", {}, dirEl(e.direction)), h("td", {}, h("div", {class: "line1"}, plateEl(e, "s"), vehEl(e))),
     h("td", {text: typeName(e.vehicle_type)}), h("td", {}, badge(e.status)), h("td", {class: "num", text: pct(e.ocr_confidence)}),
     h("td", {text: e.camera_id}), h("td", {text: [e.has_frame_image && "frame", e.has_plate_image && "plate"].filter(Boolean).join(", ") || "—"})))
     : [h("tr", {}, h("td", {colspan: 8, class: "empty"}, h("strong", {text: "No matching events"}), "Try a wider date range or fewer characters."))]));

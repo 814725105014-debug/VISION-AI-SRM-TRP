@@ -63,8 +63,8 @@ uv run -q python -m vision_ai --models-dir "$MODELS" models download >/dev/null
 uv run -q python -m vision_ai --models-dir "$MODELS" models verify
 cp -r "$MODELS" "$PAYLOAD/models"
 
-echo "==> Icon, licence"
-uv run -q --no-project --with pillow python installer/make_icon.py "$BUILD/vision_ai.ico" >/dev/null
+echo "==> Icon, wizard pictures, licence"
+uv run -q --no-project --with pillow python installer/make_icon.py "$BUILD" >/dev/null
 cp "$ROOT/LICENSE" "$BUILD/LICENSE.txt"
 cp "$ROOT/LICENSE" "$PAYLOAD/LICENSE.txt"
 cp installer/vision_ai.nsi "$BUILD/"

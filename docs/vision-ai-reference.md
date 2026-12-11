@@ -14,6 +14,7 @@ Open <http://127.0.0.1:8000> and sign in. Tabs depend on your role.
 | **Live** | Camera video with vehicle and plate boxes, the virtual line, timings (camera fps, AI fps, time per stage, reconnects), the latest vehicles as they are logged, today's counts. Choose the camera at the top when there are several. |
 | **History** | Search by plate (partial, e.g. `TN45`), date and time, direction, vehicle type, recognition status, camera. Click a row for the evidence (full frame, vehicle, plate crop), per-character OCR confidence, OCR candidates, review history and *All visits of this plate*. **Export CSV** exports every matching row (no row limit). |
 | **Analytics** | Entries, exits, unknown direction, unique trusted plates, traffic by hour (stacked IN/OUT/unknown), last 7 days, vehicle types, recognition outcomes, frequent vehicles, and the **approximate** on-campus count. |
+| **Vehicles** | The list of registered vehicles: plate, owner or label, category (staff, student, college bus, visitor, service / delivery, blocked) and a note. Everyone can search it; admins add, edit, delete and **Import CSV** (columns `plate,owner,category,note`; `name` is accepted for `owner`); operators and admins **Export CSV**. See [registered vehicles](#registered-vehicles). |
 | **Review** (operator, admin) | Readings the system was not sure about. See [review workflow](#review-workflow). |
 | **Settings** (admin) | Cameras (add, test, draw line), detection and recognition thresholds, storage and security, users, system health, activity log. |
 
@@ -24,6 +25,24 @@ plate anywhere. *no plate read* means the vehicle passed but no plate could be r
 **On campus (approx.)** is the number of trusted plates whose latest event today is IN. A missed or
 misread exit leaves a vehicle "on campus", and vehicles without a readable plate are not counted. Use it
 as a guide only.
+
+## Registered vehicles
+
+Events show the category and owner of a listed plate next to the plate (Live, History, the event
+details). The list is checked when an event is shown, so a change applies at once, also to older events.
+
+- Only a **trusted** plate (auto-accepted, confirmed or corrected) gives a match. When a reading is not
+  trusted but its best guess equals a listed plate, the dashboard shows a dashed *Check plate: may be …*
+  label instead. That is never shown or counted as a confirmed registration.
+- A **blocked** plate raises a red alarm bar with three beeps on every open dashboard, on any tab, with
+  *Show photos*, *Sound on/off* and *Dismiss*. An unconfirmed match with a blocked plate raises an amber
+  *Possible blocked vehicle: check the plate* bar with one beep. A reviewer who confirms that reading turns
+  it into the red alarm.
+- Plates are stored normalised (`TN 45 AB-1234` → `TN45AB1234`); 4 to 12 letters and digits.
+- CSV import adds new plates and updates existing ones in one transaction. A plate listed twice keeps its
+  last row; rows with an unreadable plate or unknown category are skipped and reported by line (up to 50).
+  Category names are forgiving: `College Bus`, `bus`, `faculty` (staff), `blacklisted` (blocked)… Files
+  saved by Excel on Windows (cp1252) are accepted. Limit 2 MB / 20 000 rows.
 
 ## How a vehicle becomes an event
 
@@ -82,6 +101,7 @@ migration runs in one transaction, so a failed upgrade leaves the old schema int
 | `cameras` | Camera configuration (JSON). Addresses may contain credentials: protect the file. |
 | `users`, `sessions` | Accounts (scrypt password hashes) and sign-in sessions (only a SHA-256 of each session token is stored). |
 | `audit_log` | Sign-ins, failed sign-ins, reviews, exports, deletions and configuration changes. |
+| `vehicles` | Registered vehicles: `plate` (normalised, key), `owner`, `category`, `note`, `created_at`, `updated_at`, `updated_by`. |
 | `schema_migrations` | Applied migrations. |
 
 ### Inspecting records
@@ -145,6 +165,10 @@ session cookie; every request that changes something must also send the header `
 | `POST /api/cameras/test` `{source}`, `POST /api/cameras/{id}/test` | admin | Try to open a camera |
 | `GET/POST /api/users`, `DELETE /api/users/{name}` | admin | Accounts (the last admin cannot be removed or demoted) |
 | `GET /api/audit`, `POST /api/retention/run` | admin | Activity log / apply retention now |
+| `GET /api/vehicles?q=&category=&limit=&offset=` | security+ | Registered vehicles (search by plate or owner) and counts per category |
+| `POST /api/vehicles` `{plate, owner, category, note}`, `DELETE /api/vehicles/{plate}` | admin | Add or update one vehicle; remove one |
+| `POST /api/vehicles/import` (raw CSV body, ≤ 2 MB) | admin | Bulk add/update; returns `added`, `updated`, `skipped`, `problems` |
+| `GET /api/vehicles.csv` | operator+ | The whole list as CSV (spreadsheet formulas neutralised) |
 | `POST /api/setup` `{username, password}` | nobody signed in | Create the first administrator; only while no account exists, and only from the gate PC itself (`127.0.0.1`) |
 | `POST /api/test/photo` (raw image body) | operator | Read the plates in one photo; returns plates and an annotated JPEG. Nothing is saved |
 | `GET /api/videos`, `POST /api/videos?name=` (raw body, ≤ 2 GB), `DELETE /api/videos/{name}` | admin | Test videos in `data/videos`; a video used by a camera cannot be deleted |

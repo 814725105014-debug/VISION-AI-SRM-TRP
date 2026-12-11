@@ -42,6 +42,9 @@ line), or *Entry lane* / *Exit lane* for a camera that only sees one direction.
   are *not* being read (camera offline or AI not ready) and says why.
 - **Review**: readings the system was not sure about. Confirm, correct or reject them.
 - **History**: search by plate, date, direction; export CSV.
+- **Vehicles**: the campus list of staff, student and college-bus plates, and **blocked** plates.
+  Add them one by one or **Import CSV** (a spreadsheet saved as CSV with the columns
+  `plate, owner, category, note`). A blocked plate at the gate turns the top of the screen red and beeps.
 - **Settings → Users**: add guards (*security*: view only) and operators (can review).
 
 ## If something goes wrong

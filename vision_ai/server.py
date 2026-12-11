@@ -27,6 +27,7 @@ from typing import Annotated, Literal
 import cv2
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
 from vision_ai import models as model_registry
@@ -42,7 +43,7 @@ from vision_ai.auth import (
 )
 from vision_ai.cameras import CameraSourceError, redact, validate_source
 from vision_ai.config import CameraConfig, LineConfig
-from vision_ai.db import DIRECTIONS, EventQuery, start_of_day
+from vision_ai.db import DIRECTIONS, VEHICLE_CATEGORIES, EventQuery, start_of_day
 from vision_ai.detectors import VEHICLE_TYPES
 from vision_ai.engine import Engine, public_event
 from vision_ai.evidence import KINDS, RetentionWorker
@@ -50,6 +51,16 @@ from vision_ai.metrics import SystemMonitor
 from vision_ai.photo import MAX_PHOTO_BYTES, PhotoError, annotate, decode_photo, read_photo
 from vision_ai.plates import normalize
 from vision_ai.source import check_source
+from vision_ai.vehicles import (
+    MAX_CSV_BYTES,
+    MAX_NOTE,
+    MAX_OWNER,
+    clean_plate,
+    clean_text,
+    parse_csv,
+    to_csv_rows,
+    with_vehicles,
+)
 
 STATIC = Path(__file__).resolve().parent / "static"
 COOKIE = "vai_session"
@@ -99,6 +110,13 @@ class SetupBody(BaseModel):
     password: str = Field(min_length=MIN_LOGIN_LENGTH, max_length=256)
 
 
+class VehicleBody(BaseModel):
+    plate: str = Field(min_length=1, max_length=24)
+    owner: str = Field("", max_length=MAX_OWNER)
+    category: Literal[VEHICLE_CATEGORIES]  # type: ignore[valid-type]
+    note: str = Field("", max_length=MAX_NOTE)
+
+
 class UserBody(BaseModel):
     username: str = Field(pattern=r"^[A-Za-z0-9_.-]{3,32}$")
     password: str | None = Field(None, max_length=256)
@@ -121,6 +139,8 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     app = FastAPI(
         title="VISION AI", version="0.2.0", docs_url=None, redoc_url=None, openapi_url=None
     )
+    # Logos and favicon; public on purpose (the sign-in page shows them).
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -278,7 +298,8 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
 
     @app.get("/api/events")
     def list_events(q: Q, _: Security) -> dict:
-        return {"items": [public_event(e) for e in db.list_events(q)], "total": db.count_events(q)}
+        items = with_vehicles(db, [public_event(e) for e in db.list_events(q)])
+        return {"items": items, "total": db.count_events(q)}
 
     @app.get("/api/events.csv")
     def export_csv(q: Q, user: Security, request: Request) -> StreamingResponse:
@@ -331,7 +352,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         e = db.get_event(event_id)
         if not e:
             raise HTTPException(404, "Event not found")
-        out = public_event(e)
+        out = with_vehicles(db, [public_event(e)])[0]
         out["reviews"] = db.reviews_for(event_id)
         return out
 
@@ -350,7 +371,8 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     @app.get("/api/plates/{plate}/history")
     def plate_history(plate: str, _: Security) -> dict:
         p = normalize(plate)[:16]
-        return {"plate": p, "items": [public_event(e) for e in db.plate_history(p)]}
+        items = with_vehicles(db, [public_event(e) for e in db.plate_history(p)])
+        return {"plate": p, "items": items, "vehicle": db.get_vehicle(p)}
 
     @app.delete("/api/events/{event_id}")
     def delete_event(event_id: str, user: Admin, request: Request) -> dict:
@@ -377,7 +399,8 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         offset: int = Query(0, ge=0),
     ) -> dict:
         q = EventQuery(status=status, limit=limit, offset=offset)
-        return {"items": [public_event(e) for e in db.list_events(q)], "total": db.count_events(q)}
+        items = with_vehicles(db, [public_event(e) for e in db.list_events(q)])
+        return {"items": items, "total": db.count_events(q)}
 
     @app.post("/api/events/{event_id}/review")
     def review(event_id: str, body: ReviewBody, user: Operator, request: Request) -> dict:
@@ -605,11 +628,81 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
                             yield ": ping\n\n"
                         continue
                     idle = 0
+                    if isinstance(event.get("event"), dict):  # copy: subscribers share the dict
+                        event = {**event, "event": with_vehicles(db, [dict(event["event"])])[0]}
                     yield f"data: {json.dumps(event, default=str)}\n\n"
             finally:
                 engine.unsubscribe(q)
 
         return StreamingResponse(stream(), media_type="text/event-stream")
+
+    # ---- registered vehicles ----------------------------------------------------------------
+    @app.get("/api/vehicles")
+    def list_vehicles(
+        _: Security,
+        q: str = Query("", max_length=80),
+        category: str | None = Query(None),
+        limit: int = Query(200, ge=1, le=1000),
+        offset: int = Query(0, ge=0),
+    ) -> dict:
+        if category and category not in VEHICLE_CATEGORIES:
+            raise HTTPException(422, f"category must be one of {VEHICLE_CATEGORIES}")
+        items, total = db.list_vehicles(q.strip(), category, limit, offset)
+        return {"items": items, "total": total, "counts": db.vehicle_counts()}
+
+    @app.post("/api/vehicles")
+    def save_vehicle(body: VehicleBody, user: Admin, request: Request) -> dict:
+        plate = clean_plate(body.plate)
+        if plate is None:
+            raise HTTPException(422, "A plate has 4 to 12 letters and digits.")
+        vehicle = {
+            "plate": plate,
+            "owner": clean_text(body.owner, MAX_OWNER),
+            "category": body.category,
+            "note": clean_text(body.note, MAX_NOTE),
+        }
+        result = db.save_vehicles([vehicle], user["username"])
+        audit(user, "vehicle_saved", request, plate=plate, category=body.category)
+        return {**result, "vehicle": db.get_vehicle(plate)}
+
+    @app.delete("/api/vehicles/{plate}")
+    def delete_vehicle(plate: str, user: Admin, request: Request) -> dict:
+        p = normalize(plate)[:16]
+        if not db.delete_vehicle(p):
+            raise HTTPException(404, "Vehicle not found")
+        audit(user, "vehicle_deleted", request, plate=p)
+        return {"ok": True}
+
+    @app.post("/api/vehicles/import")
+    async def import_vehicles(request: Request, user: Admin) -> dict:
+        data = b""
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > MAX_CSV_BYTES:
+                raise HTTPException(413, "The file is larger than 2 MB.")
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = data.decode("cp1252", errors="replace")  # Excel's "CSV" on Windows
+        vehicles, problems = parse_csv(text)
+        result = {"added": 0, "updated": 0}
+        if vehicles:
+            result = db.save_vehicles(vehicles, user["username"])
+        audit(user, "vehicles_imported", request, **result, skipped=len(problems))
+        return {**result, "skipped": len(problems), "problems": problems[:50]}
+
+    @app.get("/api/vehicles.csv")
+    def export_vehicles(user: Operator, request: Request) -> StreamingResponse:
+        items, _ = db.list_vehicles(limit=1_000_000)
+        audit(user, "vehicles_exported", request, count=len(items))
+        buf = io.StringIO()
+        csv.writer(buf).writerows([[_csv_safe(c) for c in r] for r in to_csv_rows(items)])
+        name = f"vision-ai-vehicles-{time.strftime('%Y%m%d')}.csv"
+        return StreamingResponse(
+            iter([buf.getvalue()]),
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        )
 
     # ---- users and audit --------------------------------------------------------------------
     # ---- trying the system with a photo or a video ------------------------------------------

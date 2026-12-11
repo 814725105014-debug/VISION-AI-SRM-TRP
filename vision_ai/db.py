@@ -25,6 +25,8 @@ from vision_ai.config import CameraConfig, Settings
 STATUSES = ("accepted", "pending", "rejected", "confirmed", "corrected")
 DIRECTIONS = ("IN", "OUT", "UNKNOWN")
 ROLES = ("admin", "operator", "security")
+# Registered-vehicle categories. "blocked" raises an alert at the gate; the rest are labels.
+VEHICLE_CATEGORIES = ("staff", "student", "college_bus", "visitor", "service", "blocked")
 
 MIGRATIONS: list[tuple[int, str, str]] = [
     (
@@ -159,6 +161,22 @@ MIGRATIONS: list[tuple[int, str, str]] = [
                valid, CASE WHEN valid = 1 THEN 'accepted' ELSE 'pending' END,
                'imported from prototype log', NULL, ts, ts
         FROM entries;
+        """,
+    ),
+    (
+        3,
+        "registered vehicles",
+        """
+        CREATE TABLE vehicles (
+            plate TEXT PRIMARY KEY,
+            owner TEXT NOT NULL DEFAULT '',
+            category TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            created_at REAL NOT NULL,
+            updated_at REAL NOT NULL,
+            updated_by TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX idx_vehicles_category ON vehicles(category);
         """,
     ),
 ]
@@ -360,6 +378,70 @@ class Database:
     def delete_camera(self, camera_id: str) -> bool:
         with self.tx() as db:
             return db.execute("DELETE FROM cameras WHERE id = ?", (camera_id,)).rowcount > 0
+
+    # ---- registered vehicles -----------------------------------------------------------------
+    def list_vehicles(
+        self, search: str = "", category: str | None = None, limit: int = 500, offset: int = 0
+    ) -> tuple[list[dict], int]:
+        where, args = [], []
+        if search:
+            where.append("(plate LIKE ? ESCAPE '\\' OR owner LIKE ? ESCAPE '\\')")
+            like = "%" + search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            args += [like, like]
+        if category:
+            where.append("category = ?")
+            args.append(category)
+        clause = (" WHERE " + " AND ".join(where)) if where else ""
+        total = int(self.query(f"SELECT COUNT(*) FROM vehicles{clause}", args)[0][0])
+        rows = self.query(
+            f"SELECT * FROM vehicles{clause} ORDER BY plate LIMIT ? OFFSET ?",
+            [*args, limit, offset],
+        )
+        return [dict(r) for r in rows], total
+
+    def get_vehicle(self, plate: str) -> dict | None:
+        rows = self.query("SELECT * FROM vehicles WHERE plate = ?", (plate,))
+        return dict(rows[0]) if rows else None
+
+    def lookup_vehicles(self, plates: Iterable[str]) -> dict[str, dict]:
+        """Registered vehicles for these (normalised) plates, keyed by plate."""
+        wanted = sorted({p for p in plates if p})
+        if not wanted:
+            return {}
+        marks = ",".join("?" * len(wanted))
+        rows = self.query(f"SELECT * FROM vehicles WHERE plate IN ({marks})", wanted)
+        return {r["plate"]: dict(r) for r in rows}
+
+    def save_vehicles(self, vehicles: list[dict], user: str) -> dict:
+        """Add or update vehicles in one transaction; returns {"added": n, "updated": n}."""
+        now, added, updated = time.time(), 0, 0
+        with self.tx() as db:
+            for v in vehicles:
+                if v["category"] not in VEHICLE_CATEGORIES:
+                    raise ValueError(f"category must be one of {VEHICLE_CATEGORIES}")
+                cur = db.execute(
+                    "UPDATE vehicles SET owner = ?, category = ?, note = ?, updated_at = ?, "
+                    "updated_by = ? WHERE plate = ?",
+                    (v["owner"], v["category"], v["note"], now, user, v["plate"]),
+                )
+                if cur.rowcount:
+                    updated += 1
+                    continue
+                db.execute(
+                    "INSERT INTO vehicles (plate, owner, category, note, created_at, updated_at, "
+                    "updated_by) VALUES (?,?,?,?,?,?,?)",
+                    (v["plate"], v["owner"], v["category"], v["note"], now, now, user),
+                )
+                added += 1
+        return {"added": added, "updated": updated}
+
+    def delete_vehicle(self, plate: str) -> bool:
+        with self.tx() as db:
+            return db.execute("DELETE FROM vehicles WHERE plate = ?", (plate,)).rowcount > 0
+
+    def vehicle_counts(self) -> dict[str, int]:
+        rows = self.query("SELECT category, COUNT(*) AS n FROM vehicles GROUP BY category")
+        return {r["category"]: int(r["n"]) for r in rows}
 
     # ---- users and sessions ------------------------------------------------------------------
     def get_user(self, username: str) -> dict | None:

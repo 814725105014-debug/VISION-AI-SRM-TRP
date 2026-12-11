@@ -74,3 +74,13 @@ def test_setup_validates_input(app_db, body):
 def test_setup_needs_csrf_header(app_db):
     app, _ = app_db
     assert local(app).post("/api/setup", json=GOOD).status_code == 403
+
+
+def test_logos_are_served_without_login(app_db):
+    app, _ = app_db
+    c = local(app)
+    for name in ("vision-ai-logo.png", "srm-logo.png", "srm-crest.png", "favicon.png"):
+        r = c.get(f"/static/{name}")
+        assert r.status_code == 200, name
+        assert r.headers["content-type"] == "image/png"
+    assert c.get("/static/../server.py").status_code == 404
