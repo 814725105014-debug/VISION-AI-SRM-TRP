@@ -190,7 +190,9 @@ tbody tr:hover{background:var(--surface-2)}
 .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .linebox{position:relative;background:#05080b;border-radius:10px;overflow:hidden;aspect-ratio:16/9;cursor:crosshair}
 .linebox img,.linebox canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.sysgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.sysgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
+.sysgrid .wide{grid-column:span 2}
+@media (max-width:700px){ .sysgrid .wide{grid-column:auto} }
 pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;background:var(--surface-2);padding:10px;border-radius:8px;margin:0}
 
 /* login + dialog */
@@ -882,15 +884,22 @@ async function setUsers(body){
 async function setSystem(body){
   const s = await api("/api/status");
   const gb = (b) => `${(b / 1024 ** 3).toFixed(2)} GB`;
-  const card = (title, rows) => h("section", {class: "panel"}, h("header", {}, h("h2", {text: title})), h("div", {class: "body"}, h("dl", {class: "kv"}, rows.flatMap(([k, v]) => [h("dt", {text: k}), h("dd", {text: v ?? "—"})]))));
+  const card = (title, rows, wide) => h("section", {class: `panel${wide ? " wide" : ""}`}, h("header", {}, h("h2", {text: title})), h("div", {class: "body"}, h("dl", {class: "kv"}, rows.flatMap(([k, v]) => [h("dt", {text: k}), h("dd", {text: v ?? "—"})]))));
   const sys = s.system;
+  const share = (ct, part, whole) => {
+    if (!ct) return "—";
+    const n = ct[whole] || 0, k = ct[part] || 0;
+    return n ? `${k} of ${n} reads (${Math.round(k / n * 100)}%)` : "no plate reads yet";
+  };
   const cams = s.cameras.map((c) => { const st = c.pipeline?.stages_ms || {}; const f = (k) => st[k]?.p50 != null ? `${st[k].p50} / ${st[k].p95} ms` : "—";
     return card(`Camera ${c.name}`, [["Connected", c.connected ? "yes" : `no (${c.camera_error || ""})`], ["Camera FPS", c.camera_fps], ["AI FPS", c.processing_fps],
       ["Reconnects", c.reconnects], ["Vehicle detection p50/p95", f("vehicle_detection")], ["Plate detection p50/p95", f("plate_detection")], ["OCR p50/p95", f("ocr")],
       ["Frame total p50/p95", f("frame_total")], ["Capture → result p50", c.capture_to_result_ms?.p50 != null ? `${c.capture_to_result_ms.p50} ms` : "—"],
       ["Vehicle gone → event p50", c.pipeline?.event_latency_ms?.p50 != null ? `${c.pipeline.event_latency_ms.p50} ms` : "—"],
+      ["Blurry plate reads", share(c.pipeline?.counters, "ocr_skipped_blur", "ocr_reads")],
+      ["Plates too small to read", c.pipeline ? `${c.pipeline.counters.ocr_skipped_small ?? 0} (below Minimum plate width)` : "—"],
       ["Counters", c.pipeline ? Object.entries(c.pipeline.counters).filter(([k]) => k !== "last_error").map(([k, v]) => `${k}=${v}`).join(", ") : "—"],
-      ["Last error", c.error || c.pipeline?.counters?.last_error || "none"]]); });
+      ["Last error", c.error || c.pipeline?.counters?.last_error || "none"]], true); });
   body.replaceChildren(h("div", {class: "sysgrid"},
     card("AI models", [["Loaded", s.models.loaded ? "yes" : "no"], ["Version", s.models.version], ["Error", s.models.error || "none"]]),
     card("Computer", [["CPU", sys.cpu_percent != null ? `${sys.cpu_percent}% of ${sys.cpu_count} cores` : "—"], ["This program CPU", sys.process_cpu_percent != null ? `${sys.process_cpu_percent}%` : "—"],
