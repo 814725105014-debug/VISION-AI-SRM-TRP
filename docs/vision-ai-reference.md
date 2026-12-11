@@ -145,6 +145,8 @@ session cookie; every request that changes something must also send the header `
 | `POST /api/cameras/test` `{source}`, `POST /api/cameras/{id}/test` | admin | Try to open a camera |
 | `GET/POST /api/users`, `DELETE /api/users/{name}` | admin | Accounts (the last admin cannot be removed or demoted) |
 | `GET /api/audit`, `POST /api/retention/run` | admin | Activity log / apply retention now |
+| `POST /api/test/photo` (raw image body) | operator | Read the plates in one photo; returns plates and an annotated JPEG. Nothing is saved |
+| `GET /api/videos`, `POST /api/videos?name=` (raw body, ≤ 2 GB), `DELETE /api/videos/{name}` | admin | Test videos in `data/videos`; a video used by a camera cannot be deleted |
 | `GET /api/entries?q=&limit=` | security | Prototype-compatible event list (newest first) |
 
 ## Security

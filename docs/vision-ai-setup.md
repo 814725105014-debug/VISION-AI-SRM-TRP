@@ -3,6 +3,9 @@
 Everything runs on the gate PC. No cloud service, account or internet connection is needed after the
 models are downloaded once.
 
+**Fastest way:** on Windows double-click `install.bat`, then `start.bat` (Linux: `./install.sh`, `./start.sh`).
+They run steps 2 to 5 below. See [START_HERE.md](../START_HERE.md) for testing with a photo, video, webcam or phone.
+
 ## 1. Requirements
 
 | | Minimum that was tested | Notes |

@@ -12,10 +12,12 @@ Security model (see docs/vision-ai-security.md):
 # pylint: disable=import-outside-toplevel  # heavy/optional modules load only when needed
 
 import asyncio
+import base64
 import csv
 import io
 import json
 import queue
+import re
 import time
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
@@ -43,12 +45,23 @@ from vision_ai.detectors import VEHICLE_TYPES
 from vision_ai.engine import Engine, public_event
 from vision_ai.evidence import KINDS, RetentionWorker
 from vision_ai.metrics import SystemMonitor
+from vision_ai.photo import MAX_PHOTO_BYTES, PhotoError, annotate, decode_photo, read_photo
 from vision_ai.plates import normalize
 from vision_ai.source import check_source
 
 STATIC = Path(__file__).resolve().parent / "static"
 COOKIE = "vai_session"
 CSRF_HEADER = "x-visionai"
+VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v"}
+MAX_VIDEO_BYTES = 2 * 1024**3
+
+
+def safe_video_name(name: str) -> str | None:
+    """A plain file name for an uploaded video, or None if the extension is not a video."""
+    base = re.sub(r"[^A-Za-z0-9._-]+", "-", Path(name.replace("\\", "/")).name).strip(".-")[:80]
+    if not base or Path(base).suffix.lower() not in VIDEO_EXTS or not Path(base).stem:
+        return None
+    return base
 
 
 # ---- request bodies ------------------------------------------------------------------------
@@ -576,6 +589,110 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         return StreamingResponse(stream(), media_type="text/event-stream")
 
     # ---- users and audit --------------------------------------------------------------------
+    # ---- trying the system with a photo or a video ------------------------------------------
+    def videos_dir() -> Path:
+        d = Path(data_dir) / "videos"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    @app.post("/api/test/photo")
+    async def test_photo(request: Request, user: Operator) -> dict:
+        bundle = engine.bundle
+        if bundle is None:
+            raise HTTPException(503, "The AI models are not loaded yet. See System health.")
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > MAX_PHOTO_BYTES:
+                raise HTTPException(413, "The photo is larger than 25 MB.")
+        try:
+            img = decode_photo(bytes(data))
+        except PhotoError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+        def work():
+            found, summary, vehicles = read_photo(img, bundle, engine.settings)
+            return found, summary, annotate(img, vehicles, found)
+
+        found, summary, jpeg = await asyncio.to_thread(work)
+        audit(user, "photo_tested", request, plates=len(found))
+        return {
+            **summary,
+            "plates": [f.__dict__ for f in found],
+            "image": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode("ascii"),
+        }
+
+    @app.get("/api/videos")
+    def list_videos(_: Admin) -> list[dict]:
+        used = {c.source for c in db.list_cameras()}
+        out = []
+        for f in sorted(videos_dir().iterdir(), key=lambda x: x.stat().st_mtime, reverse=True):
+            if f.is_file() and f.suffix.lower() in VIDEO_EXTS:
+                st = f.stat()
+                out.append(
+                    {
+                        "name": f.name,
+                        "bytes": st.st_size,
+                        "modified": st.st_mtime,
+                        "in_use": any(u.endswith(f.name) for u in used),
+                    }
+                )
+        return out
+
+    @app.post("/api/videos")
+    async def upload_video(request: Request, user: Admin, name: str = Query(..., max_length=120)):
+        clean = safe_video_name(name)
+        if clean is None:
+            raise HTTPException(
+                422, "Use a video file ending in " + ", ".join(sorted(VIDEO_EXTS)) + "."
+            )
+        folder = videos_dir()
+        target = folder / clean
+        n = 1
+        while target.exists():
+            target = folder / f"{Path(clean).stem}-{n}{Path(clean).suffix}"
+            n += 1
+        part = target.with_name(target.name + ".part")
+        size = 0
+        try:
+            with open(part, "wb") as fh:
+                async for chunk in request.stream():
+                    size += len(chunk)
+                    if size > MAX_VIDEO_BYTES:
+                        raise HTTPException(413, "The video is larger than 2 GB.")
+                    fh.write(chunk)
+            if size == 0:
+                raise HTTPException(422, "The file is empty.")
+            part.replace(target)  # check under the real extension: some decoders go by it
+            info = await asyncio.to_thread(check_source, str(target), 10)
+            if not info.get("ok"):
+                target.unlink(missing_ok=True)
+                raise HTTPException(422, "This file could not be opened as a video.")
+        finally:
+            part.unlink(missing_ok=True)
+        audit(user, "video_uploaded", request, name=target.name, bytes=size)
+        return {
+            "name": target.name,
+            "bytes": size,
+            "width": info.get("width"),
+            "height": info.get("height"),
+            "fps": info.get("fps"),
+        }
+
+    @app.delete("/api/videos/{name}")
+    def delete_video(name: str, user: Admin, request: Request) -> dict:
+        clean = safe_video_name(name)
+        target = videos_dir() / clean if clean == name else None
+        if target is None or not target.is_file():
+            raise HTTPException(404, "Video not found")
+        if any(c.source.endswith(target.name) for c in db.list_cameras()):
+            raise HTTPException(
+                409, "A camera uses this video. Remove or change that camera first."
+            )
+        target.unlink()
+        audit(user, "video_deleted", request, name=target.name)
+        return {"ok": True}
+
     @app.get("/api/users")
     def users(_: Admin) -> list[dict]:
         return db.list_users()

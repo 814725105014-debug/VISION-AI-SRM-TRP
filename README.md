@@ -26,6 +26,8 @@ model of your choice.
 
 ## 📹 VISION AI: campus gate system
 
+**To install and test quickly, read [START_HERE.md](START_HERE.md)** (Windows: double-click `install.bat`, then `start.bat`).
+
 `fast-alpr` itself only reads images. The `vision_ai` package turns it into a local gate system: vehicle
 detection and tracking, plate reading voted over each vehicle's passage, IN/OUT direction, one event per
 vehicle with photo evidence, a review queue for uncertain readings, and a signed-in dashboard. Everything
