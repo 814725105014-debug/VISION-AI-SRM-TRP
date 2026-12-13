@@ -380,7 +380,7 @@ def test_extended_plate_crop_covers_the_area_below_the_box():
 def test_ocr_defaults_follow_validation():
     o = Settings().ocr
     # pylint: disable-next=no-member  # pydantic field defaults confuse pylint's inference
-    assert (o.ocr_model, o.min_plate_width_px, o.two_row_extend) == ("cct-s-v2-global", 60, True)
+    assert (o.ocr_model, o.min_plate_width_px, o.two_row_extend) == ("cct-xs-in", 60, True)
 
 
 def test_partial_top_row_reads_do_not_outvote_the_full_plate():
@@ -406,3 +406,42 @@ def test_one_sided_reason_only_for_tracks_ending_or_starting_at_the_line():
     assert "moving away" in j.one_sided_reason([(320, 250), (320, 400)])
     assert j.one_sided_reason([(320, 100), (320, 150)]) is None  # stopped far from the line
     assert j.one_sided_reason([(320, 236), (320, 238)]) is None  # standing on it, no travel
+
+
+def test_vehicle_type_refinement():
+    from vision_ai.detectors import refine_vehicle_type
+
+    assert refine_vehicle_type("truck", {"auto": 0.9, "none": 0.0}) == ("auto_rickshaw", False)
+    assert refine_vehicle_type("bus", {"auto": 0.2, "none": 0.1}) == ("bus", False)
+    assert refine_vehicle_type("truck", {"auto": 0.0, "none": 0.9}) == ("truck", True)
+    assert refine_vehicle_type("car", None) == ("car", False)
+
+
+def test_bundled_models_ship_with_the_program_and_verify():
+    for name in ("cct-xs-in", "vehicle-type-in"):
+        assert models.REGISTRY[name].bundled
+        paths = models.resolve(name)  # never needs the models folder or the internet
+        assert all(p.is_file() for p in paths.values())
+        assert not models.verify(name)
+        assert models.version_tag(name) != name  # tagged with the file hash
+
+
+def test_tracker_keeps_a_fast_close_vehicle_as_one_track():
+    t = Tracker(min_hits=1)
+    t.update([TrackInput((300, 150, 360, 200), 0.9, "car")], 0.0)
+    # Next processed frame: much bigger and lower; IoU with the prediction is tiny.
+    active, _ = t.update([TrackInput((305, 175, 395, 255), 0.9, "car")], 0.3)
+    assert len(active) == 1
+
+
+def test_tracker_does_not_merge_a_different_sized_neighbour():
+    t = Tracker(min_hits=1)
+    t.update([TrackInput((300, 150, 360, 200), 0.9, "car")], 0.0)
+    active, _ = t.update(
+        [
+            TrackInput((300, 150, 360, 200), 0.9, "car"),
+            TrackInput((330, 160, 600, 470), 0.9, "bus"),
+        ],
+        0.3,
+    )
+    assert len(active) == 2

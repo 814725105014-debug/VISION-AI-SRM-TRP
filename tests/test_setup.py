@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from vision_ai.auth import hash_password
+from vision_ai.config import Settings
 from vision_ai.db import Database
 from vision_ai.engine import Engine
 from vision_ai.evidence import EvidenceStore
@@ -119,3 +120,17 @@ def test_analytics_has_per_camera_and_same_time_yesterday(tmp_path):
     assert a["by_camera"]["e1"]["IN"] == 2
     assert a["by_camera"]["x1"]["OUT"] == 1
     assert a["entries_yesterday_by_now"] == 0
+
+
+def test_update_moves_old_default_plate_reader_to_the_indian_one(tmp_path):
+    path = tmp_path / "v.db"
+    db = Database(path)
+    old = Settings()
+    old.ocr.ocr_model = "cct-s-v2-global"  # what a 0.7 installation stored
+    old.ocr.min_plate_width_px = 70  # a setting someone changed: must survive
+    db.save_settings(old)
+    with db.tx() as conn:
+        conn.execute("DELETE FROM schema_migrations WHERE version = 4")
+    db.close()
+    s = Database(path).load_settings()
+    assert (s.ocr.ocr_model, s.ocr.min_plate_width_px) == ("cct-xs-in", 70)

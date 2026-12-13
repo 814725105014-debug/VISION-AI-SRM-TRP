@@ -70,6 +70,21 @@ VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v"}
 MAX_VIDEO_BYTES = 2 * 1024**3
 
 
+MAX_STREAM_FPS = 25.0
+
+
+def _encode_stream_frame(worker, width: int, overlay: bool) -> bytes | None:
+    """The newest camera frame as a JPEG for the live stream, at most `width` pixels wide."""
+    frame = worker.frame_with_overlay() if overlay else worker.snapshot()
+    if frame is None:
+        return None
+    h, w = frame.shape[:2]
+    if w > width:
+        frame = cv2.resize(frame, (width, int(h * width / w)), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+    return buf.tobytes() if ok else None
+
+
 def safe_video_name(name: str) -> str | None:
     """A plain file name for an uploaded video, or None if the extension is not a video."""
     base = re.sub(r"[^A-Za-z0-9._-]+", "-", Path(name.replace("\\", "/")).name).strip(".-")[:80]
@@ -592,32 +607,37 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         )
 
     @app.get("/video/{camera_id}")
-    async def video(camera_id: str, _: Security) -> StreamingResponse:
+    async def video(
+        camera_id: str,
+        _: Security,
+        width: int = Query(960, ge=160, le=1920),
+        # Detection boxes are for checking the system (Settings), not for the gate staff's view.
+        overlay: bool = Query(False),
+    ) -> StreamingResponse:
         if camera_id not in engine.workers:
             raise HTTPException(404, "Camera not running")
 
         async def frames() -> AsyncIterator[bytes]:
+            # Every new camera frame is sent (up to MAX_STREAM_FPS), whatever the recognition
+            # rate: the picture stays smooth while detection runs at its own pace.
             last_frames = -1
+            min_gap = 1.0 / MAX_STREAM_FPS
             while True:
+                started = time.monotonic()
                 worker = engine.workers.get(camera_id)
                 if worker is None:
                     return
                 src = worker.source.status() if worker.source else None
                 if src is None or src.frames == last_frames:
-                    await asyncio.sleep(0.1)
+                    await asyncio.sleep(0.01)
                     continue
                 last_frames = src.frames
-                frame = await asyncio.to_thread(worker.frame_with_overlay)
-                if frame is None:
+                data = await asyncio.to_thread(_encode_stream_frame, worker, width, overlay)
+                if data is None:
                     await asyncio.sleep(0.2)
                     continue
-                h, w = frame.shape[:2]
-                if w > 960:
-                    frame = cv2.resize(frame, (960, int(h * 960 / w)))
-                ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
-                if ok:
-                    yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + buf.tobytes() + b"\r\n"
-                await asyncio.sleep(1 / 10)
+                yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + data + b"\r\n"
+                await asyncio.sleep(max(0.0, min_gap - (time.monotonic() - started)))
 
         return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame")
 

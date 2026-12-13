@@ -179,6 +179,17 @@ MIGRATIONS: list[tuple[int, str, str]] = [
         CREATE INDEX idx_vehicles_category ON vehicles(category);
         """,
     ),
+    (
+        4,
+        "plate reader trained on Indian plates",
+        # Installations still on a global plate reader (the earlier defaults) move to the one
+        # fine-tuned on Indian plates. Nothing else in the settings changes.
+        """
+        UPDATE settings SET value = json_set(value, '$.ocr.ocr_model', 'cct-xs-in')
+        WHERE key = 'app'
+          AND json_extract(value, '$.ocr.ocr_model') IN ('cct-s-v2-global', 'cct-xs-v2-global');
+        """,
+    ),
 ]
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

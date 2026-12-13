@@ -208,6 +208,7 @@ tensorboard/
 
 # ONNX related
 *.onnx
+!vision_ai/bundled_models/**/*.onnx
 *.ort
 
 # Other Export formats

@@ -26,6 +26,9 @@ class DetectionSettings(_Section):
         default_factory=lambda: ["car", "motorcycle", "bus", "truck"]
     )
     plate_model: Literal["yolo-v9-t-384-plate"] = "yolo-v9-t-384-plate"
+    # Second look at each vehicle's photo: auto-rickshaws (not a COCO class) and things that are
+    # not vehicles (poles, planters). "none" keeps only the COCO labels.
+    vehicle_type_model: Literal["vehicle-type-in", "none"] = "vehicle-type-in"
     plate_conf: float = Field(0.40, ge=0.05, le=0.95)
     provider: Provider = "auto"
     motion_gate: bool = True  # skip inference when nothing moves and no vehicle is tracked
@@ -35,8 +38,10 @@ class DetectionSettings(_Section):
 
 
 class OcrSettings(_Section):
-    # cct-s: far better on Tamil Nadu plates in validation (cct-xs often drops the leading "T").
-    ocr_model: Literal["cct-xs-v2-global", "cct-s-v2-global"] = "cct-s-v2-global"
+    # cct-xs-in: cct-xs fine-tuned on Indian plates (synthetic, mostly Tamil Nadu, plus
+    # hand-labelled real ones). On real traffic it read far more plates exactly than both
+    # global models; see docs/reports/VISION_AI_v0.8_Model_Update.md.
+    ocr_model: Literal["cct-xs-in", "cct-xs-v2-global", "cct-s-v2-global"] = "cct-xs-in"
     # Plates narrower than this are mostly misread, often with high confidence: skip them.
     # (Two-row-shaped plate boxes use 0.6x this width: same character size.)
     min_plate_width_px: int = Field(60, ge=8, le=1000)
@@ -79,7 +84,12 @@ class EventSettings(_Section):
 
 
 class ProcessingSettings(_Section):
+    # Recognition rate while vehicles are in view. The live video is not affected: it always
+    # shows every camera frame.
     max_fps: float = Field(8.0, ge=0.5, le=60.0)
+    # Rate while the gate is empty (no vehicle seen or tracked). A vehicle that appears is picked
+    # up within 1/idle_fps seconds and from then on processed at max_fps.
+    idle_fps: float = Field(3.0, ge=0.5, le=60.0)
 
 
 class StorageSettings(_Section):

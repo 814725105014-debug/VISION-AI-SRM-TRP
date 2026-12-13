@@ -18,7 +18,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 pip install -e ".[dashboard]" pytest
 python -m vision_ai models download          # all five models, offline afterwards
-python -m pytest -q                          # expect 189 passed (a few skipped, platform-specific)
+python -m pytest -q                          # expect 198 passed (a few skipped, platform-specific)
 ```
 
 (If `uv` is available, `uv sync --all-extras` also works; `uv.lock` is up to date.)

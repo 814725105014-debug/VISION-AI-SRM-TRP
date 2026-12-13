@@ -1,0 +1,10 @@
+{
+  "cct-xs-in": {
+    "onnx": "8031afb5fdc6b4d80462c9d542f1284ebd2cfddf5dbacd62609848d7e2855f44",
+    "config": "0335c74a305173bb6f393efed0fde03cadeaa0b649ed8e19f431016d8232d0a6"
+  },
+  "vehicle-type-in": {
+    "onnx": "ef216602909c236e7b47d39165808c70632adacc28154f48e4b682cef31a8ef3",
+    "config": "f613a07ca1954290efb3e3c8aa7c9a91899442f8b80f3b7fa3221c08f56c1270"
+  }
+}

@@ -276,3 +276,77 @@ def test_evidence_photo_is_the_closest_view(rig, monkeypatch):
     events, *_ = build([grow], settings=s)
     assert len(events) == 1 and events[0]["reads"] == 2
     assert widths and widths[-1] > widths[0]  # photo replaced as the plate came closer
+
+
+# ---- v0.8: cut-off plates, vehicle type, fast close vehicles --------------------------------
+def test_plate_cut_off_by_the_picture_edge_is_not_read(rig):
+    build, V = rig
+    # The vehicle drives out at the bottom: its plate box ends on the last row of the picture.
+    edge = (260, 350, 380, 488)  # plate box: rows 458-480, touching the bottom edge
+    s = Settings()
+    s.ocr.settle_reads = 50  # keep reading to the end, so the cut-off frames are reached
+    s.ocr.max_reads_per_track = 100
+    events, _, pipe, _ = build([V(0, 30, DOWN[0], edge, reads=["TN45AB1234"])], settings=s)
+    assert len(events) == 1 and events[0]["plate"] == "TN45AB1234"
+    assert pipe.stats.ocr_skipped_edge > 0  # the cut-off frames were skipped, not read
+
+
+class _TypeModel:
+    def __init__(self, probs):
+        self.probs = probs
+        self.calls = 0
+
+    def predict(self, _img):
+        self.calls += 1
+        return self.probs
+
+
+def test_vehicle_type_model_marks_auto_rickshaws(rig):
+    build, V = rig
+    model = _TypeModel({"car": 0.1, "auto": 0.85, "none": 0.0})
+
+    def run(vehicles, **kw):
+        import vision_ai.engine as eng
+
+        orig = eng.CameraPipeline.__init__
+
+        def init(self, *a, **k):
+            orig(self, *a, **k)
+            self.bundle.vehicle_type = model
+
+        eng.CameraPipeline.__init__ = init
+        try:
+            return build(vehicles, **kw)
+        finally:
+            eng.CameraPipeline.__init__ = orig
+
+    events, *_ = run([V(0, 30, *DOWN, reads=["TN45AB1234"], label="truck")])
+    assert events[0]["vehicle_type"] == "auto_rickshaw" and model.calls == 1
+
+
+def test_not_a_vehicle_without_a_plate_is_not_logged(rig, monkeypatch):
+    build, V = rig
+    import vision_ai.engine as eng
+
+    model = _TypeModel({"car": 0.05, "auto": 0.0, "none": 0.95})
+    orig = eng.CameraPipeline.__init__
+
+    def init(self, *a, **k):
+        orig(self, *a, **k)
+        self.bundle.vehicle_type = model
+
+    monkeypatch.setattr(eng.CameraPipeline, "__init__", init)
+    # A roadside planter "truck" with no plate: dropped. The same with a plate read: logged.
+    events, _, pipe, _ = build([V(0, 30, *DOWN, reads=[""], show_plate=False, label="truck")])
+    assert events == [] and pipe.stats.tracks_not_vehicle == 1
+    events, *_ = build([V(0, 30, *DOWN, reads=["TN45AB1234"], label="truck")])
+    assert len(events) == 1
+
+
+def test_fast_growing_close_vehicle_stays_one_vehicle(rig):
+    build, V = rig
+    # Comes close to the camera quickly: the box grows several-fold in a second.
+    events, *_ = build(
+        [V(0, 10, (290, 150, 350, 200), (120, 200, 520, 470), reads=["TN45AB1234"])], mode="in"
+    )
+    assert len(events) == 1

@@ -490,7 +490,7 @@ dialog::backdrop{background:rgba(3,6,11,.65)}
         <section class="panel" aria-label="Live camera">
           <header><h2>Live camera</h2><div class="camtabs" id="camTabs"></div><span class="spacer"></span><span class="sub" id="camMode"></span></header>
           <div class="feed" id="feed" data-state="down">
-            <img id="video" alt="Live camera view with vehicles and plates outlined">
+            <img id="video" alt="Live camera view">
             <span class="live-tag"><i class="dot"></i>LIVE</span>
             <div class="offline"><strong id="offTitle">No camera yet</strong><p id="offBody">An administrator can add one under Settings → Cameras.</p></div>
           </div>
@@ -767,7 +767,7 @@ $("#setupForm").onsubmit = async (ev) => {
   try { await api("/api/setup", {method: "POST", body: {username: $("#su").value.trim(), password: $("#sp").value}}); $("#sp").value = $("#sp2").value = ""; start(); }
   catch (e){ $("#setupErr").textContent = e.message; }
 };
-$("#logout").onclick = async () => { await api("/api/logout", {method: "POST"}).catch(() => {}); showLogin(); };
+$("#logout").onclick = async () => { tryLS(() => sessionStorage.removeItem("vai-boxes")); await api("/api/logout", {method: "POST"}).catch(() => {}); showLogin(); };
 
 async function start(){
   try { me = await api("/api/me"); } catch { return; }
@@ -830,10 +830,15 @@ async function loadCameras(){
   setVideo();
 }
 let videoFor = null;
+/* Detection boxes on the video are a check for administrators (Settings → System health),
+   never the gate staff's normal view. */
+const boxesOn = () => can("admin") && tryLS(() => sessionStorage.getItem("vai-boxes")) === "1";
+const boxesQ = () => boxesOn() ? "&overlay=1" : "";
 function setVideo(){
   const v = $("#video");
   if (!activeCam){ v.removeAttribute("src"); videoFor = null; return; }
-  if (videoFor !== activeCam){ v.src = `/video/${encodeURIComponent(activeCam)}?t=${Date.now()}`; videoFor = activeCam; }
+  const want = activeCam + boxesQ();
+  if (videoFor !== want){ v.src = `/video/${encodeURIComponent(activeCam)}?width=1280${boxesQ()}&t=${Date.now()}`; videoFor = want; }
 }
 $("#video").addEventListener("error", () => { videoFor = null; });
 async function loadLive(){
@@ -1001,11 +1006,13 @@ function drawWall(){
   while (wall.lay !== "1" && tiles.length && tiles.length < n && list.length > n) tiles.push(h("div", {class: "tile empty-slot"}));
   box.replaceChildren(...(tiles.length ? tiles : [h("div", {class: "empty", style: "grid-column:1/-1"}, h("strong", {text: "No cameras to show"}), cameras.length ? "The cameras here are switched off." : "An administrator adds them under Settings → Cameras.")]));
   const real = tiles.filter((t) => t._cam);
-  if (wall.lay === "1" && real[0]){ real[0]._img.src = `/video/${encodeURIComponent(real[0]._cam.id)}?t=${Date.now()}`; return; }
+  // One or four tiles: smooth live video. Nine: rotating stills (a browser keeps only about six
+  // connections open to one server, and the dashboard needs one for its updates).
+  if (wall.lay !== "9"){ real.forEach((t) => { t._img.src = `/video/${encodeURIComponent(t._cam.id)}?width=${wall.lay === "1" ? 1280 : 640}${boxesQ()}&t=${Date.now()}`; }); return; }
   let i = 0;
   const next = () => {
     if (gen !== wall.gen || !real.length || $("#view-cameras").hidden) return;
-    const t = real[i++ % real.length], url = `/api/cameras/${encodeURIComponent(t._cam.id)}/snapshot.jpg?width=640&overlay=1&t=${Date.now()}`;
+    const t = real[i++ % real.length], url = `/api/cameras/${encodeURIComponent(t._cam.id)}/snapshot.jpg?width=640${boxesQ()}&t=${Date.now()}`;
     const pre = new Image();
     const go = () => { if (gen === wall.gen) wall.timer = setTimeout(next, Math.max(120, 1000 / real.length)); };
     pre.onload = () => { if (gen === wall.gen) t._img.src = pre.src; go(); };
@@ -1364,11 +1371,12 @@ const LABELS = {
   max_edit_distance: "Treat reads this close as one plate", high_thresh: "Track: strong detection", low_thresh: "Track: weak detection",
   match_iou: "Track: match IoU", min_hits: "Track: frames to confirm", max_lost_s: "Track: end after lost (s)", max_track_age_s: "Track: max age (s)",
   min_track_s: "Track: minimum duration (s)", dedup_window_s: "Merge duplicates within (s)", record_uncrossed: "Line mode: also log vehicles that did not cross",
-  max_fps: "Max processed frames per second", retention_days_images: "Keep images (days)", retention_days_events: "Keep events (days)",
+  max_fps: "Recognition rate with vehicles in view (frames/s)", idle_fps: "Recognition rate while the gate is empty (frames/s)",
+  vehicle_type_model: "Vehicle-type model (autos, not-a-vehicle)", retention_days_images: "Keep images (days)", retention_days_events: "Keep events (days)",
   max_storage_gb: "Max evidence storage (GB)", jpeg_quality: "JPEG quality", session_hours: "Sign-in lasts (hours)",
   allowed_camera_hosts: "Allowed camera hostnames (comma separated)",
 };
-const CHOICES = {vehicle_model: ["yolox-nano", "yolox-tiny"], plate_model: ["yolo-v9-t-384-plate"], ocr_model: ["cct-xs-v2-global", "cct-s-v2-global"], provider: ["auto", "cpu", "cuda", "directml", "openvino"]};
+const CHOICES = {vehicle_model: ["yolox-nano", "yolox-tiny"], plate_model: ["yolo-v9-t-384-plate"], ocr_model: ["cct-xs-in", "cct-xs-v2-global", "cct-s-v2-global"], vehicle_type_model: ["vehicle-type-in", "none"], provider: ["auto", "cpu", "cuda", "directml", "openvino"]};
 function settingsForm(sections, all, title){
   const inputs = {};
   const panels = sections.map((sec) => {
@@ -1580,7 +1588,11 @@ async function setSystem(body){
       ["Plates too small to read", c.pipeline ? `${c.pipeline.counters.ocr_skipped_small ?? 0} (below Minimum plate width)` : "—"],
       ["Counters", c.pipeline ? Object.entries(c.pipeline.counters).filter(([k]) => k !== "last_error").map(([k, v]) => `${k}=${v}`).join(", ") : "—"],
       ["Last error", c.error || c.pipeline?.counters?.last_error || "none"]], true); });
-  body.replaceChildren(h("div", {class: "sysgrid"},
+  const boxes = h("input", {type: "checkbox", checked: boxesOn(), onchange: () => { tryLS(() => boxes.checked ? sessionStorage.setItem("vai-boxes", "1") : sessionStorage.removeItem("vai-boxes")); videoFor = null; toast(boxes.checked ? "Detection boxes are shown on the live video in this browser tab." : "Detection boxes are hidden."); }});
+  body.replaceChildren(h("section", {class: "panel", style: "margin-bottom:14px"}, h("header", {}, h("h2", {text: "Detection check"})),
+      h("div", {class: "body"}, h("label", {class: "check"}, boxes, "Show detection boxes on the live video"),
+        h("p", {class: "sub", text: "For checking what the system sees: vehicle and plate boxes with the plate read so far. Only in this browser tab, and only until you sign out; the gate staff always see the plain video."}))),
+    h("div", {class: "sysgrid"},
     card("AI models", [["Loaded", s.models.loaded ? "yes" : "no"], ["Version", s.models.version], ["Error", s.models.error || "none"]]),
     card("Computer", [["CPU", sys.cpu_percent != null ? `${sys.cpu_percent}% of ${sys.cpu_count} cores` : "—"], ["This program CPU", sys.process_cpu_percent != null ? `${sys.process_cpu_percent}%` : "—"],
       ["RAM", sys.ram_percent != null ? `${sys.ram_percent}% of ${sys.ram_total_gb} GB` : "—"], ["This program RAM", sys.process_rss_mb != null ? `${sys.process_rss_mb} MB` : "—"],
@@ -1588,7 +1600,7 @@ async function setSystem(body){
       ["Disk free", `${sys.disk_free_gb} of ${sys.disk_total_gb} GB`], ["Uptime", `${Math.round(s.uptime_s / 60)} min`]]),
     card("Database", [["File", s.database.path], ["Schema version", s.database.schema_version], ["Journal", s.database.journal_mode], ["Size", gb(s.database.size_bytes)], ["WAL", gb(s.database.wal_bytes)]]),
     card("Evidence storage", [["Used", gb(s.storage.evidence_bytes)], ["Limit", gb(s.storage.limit_bytes)], ["Retention last ran", s.storage.retention_last_run ? when(s.storage.retention_last_run) : "not yet"]]),
-    ...cams));
+    ...cams)));
 }
 async function setAudit(body){
   const rows = await api("/api/audit?limit=300");

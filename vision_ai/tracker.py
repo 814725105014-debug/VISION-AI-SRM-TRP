@@ -17,6 +17,11 @@ from dataclasses import dataclass, field
 
 from vision_ai.imaging import Box
 
+# Third matching pass (see Tracker.update): only for tracks seen this recently, and an overlap
+# with the last box below this does not count (centre distance decides instead).
+NEAR_MATCH_MAX_GAP_S = 1.0
+NEAR_MATCH_MIN_IOU = 0.1
+
 
 def iou(a: Box | tuple[float, ...], b: Box | tuple[float, ...]) -> float:
     ix1, iy1 = max(a[0], b[0]), max(a[1], b[1])
@@ -27,6 +32,10 @@ def iou(a: Box | tuple[float, ...], b: Box | tuple[float, ...]) -> float:
     area_a = max(0.0, a[2] - a[0]) * max(0.0, a[3] - a[1])
     area_b = max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
     return inter / max(area_a + area_b - inter, 1e-9)
+
+
+def _box_area(b: Box | tuple[float, ...]) -> float:
+    return max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
 
 
 @dataclass
@@ -126,6 +135,41 @@ class Tracker:
             [d for d in range(len(dets)) if d not in used_d],
         )
 
+    def _match_near(
+        self, track_ids: list[int], dets: list[TrackInput], now: float
+    ) -> list[tuple[int, int]]:
+        """Greedy match by overlap with the last box or by centre distance (within half the
+        vehicle's size), for tracks seen in the last second only."""
+        pairs = []
+        for ti in track_ids:
+            t = self.tracks[ti]
+            if now - t.last_seen > NEAR_MATCH_MAX_GAP_S:
+                continue
+            tx, ty = (t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2
+            size = max(t.box[2] - t.box[0], t.box[3] - t.box[1], 1.0)
+            for di, det in enumerate(dets):
+                ratio = _box_area(det.box) / max(_box_area(t.box), 1.0)
+                if not 0.4 <= ratio <= 2.5:  # a different-sized vehicle is a different vehicle
+                    continue
+                overlap = iou(t.box, det.box)
+                dx = (det.box[0] + det.box[2]) / 2 - tx
+                dy = (det.box[1] + det.box[3]) / 2 - ty
+                closeness = 1.0 - (dx * dx + dy * dy) ** 0.5 / (0.5 * size)
+                score = max(overlap if overlap >= NEAR_MATCH_MIN_IOU else 0.0, closeness)
+                if score > 0:
+                    pairs.append((score, ti, di))
+        pairs.sort(reverse=True)
+        used_t: set[int] = set()
+        used_d: set[int] = set()
+        out = []
+        for _, ti, di in pairs:
+            if ti in used_t or di in used_d:
+                continue
+            used_t.add(ti)
+            used_d.add(di)
+            out.append((ti, di))
+        return out
+
     def _update_track(self, track: Track, det: TrackInput, now: float) -> None:
         dt = now - track.last_seen
         if dt > 1e-3:
@@ -160,6 +204,18 @@ class Tracker:
         matches2, _, _ = self._match(rest_confirmed, low, now, max(self.match_iou, 0.4))
         for ti, di in matches2:
             self._update_track(self.tracks[ti], low[di], now)
+
+        # Third pass: a vehicle close to the camera moves and grows fast between processed
+        # frames, so its predicted box can miss the detection. Before starting a new track (which
+        # would log the same vehicle twice), match what is left by nearness to the last box.
+        taken = {ti for ti, _ in matches2}
+        leftover = [t for t in rest if t not in taken]
+        if leftover and unmatched_high:
+            near = self._match_near(leftover, [high[d] for d in unmatched_high], now)
+            for ti, k in near:
+                self._update_track(self.tracks[ti], high[unmatched_high[k]], now)
+            used = {k for _, k in near}
+            unmatched_high = [d for k, d in enumerate(unmatched_high) if k not in used]
 
         for di in unmatched_high:
             det = high[di]

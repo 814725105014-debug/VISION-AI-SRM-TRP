@@ -26,7 +26,13 @@ from vision_ai import models as model_registry
 from vision_ai.cameras import open_address, redact
 from vision_ai.config import CameraConfig, Settings
 from vision_ai.db import Database
-from vision_ai.detectors import Detection, ModelBundle, PlateRead, load_models
+from vision_ai.detectors import (
+    Detection,
+    ModelBundle,
+    PlateRead,
+    load_models,
+    refine_vehicle_type,
+)
 from vision_ai.direction import (
     ONE_SIDED_REASON,
     DirectionDecision,
@@ -34,7 +40,18 @@ from vision_ai.direction import (
     fixed_direction,
 )
 from vision_ai.evidence import EvidenceStore
-from vision_ai.imaging import Box, MotionGate, crop, downscale, to_jpeg
+from vision_ai.imaging import (
+    Box,
+    MotionGate,
+    at_edge,
+    box_area,
+    box_center,
+    contains,
+    crop,
+    downscale,
+    low_in,
+    to_jpeg,
+)
 from vision_ai.metrics import RollingStat, StageTimer
 from vision_ai.plates import format_plate
 from vision_ai.recognition import decide
@@ -82,11 +99,13 @@ class PipelineStats:
     tracks_noise: int = 0
     tracks_no_crossing: int = 0
     tracks_one_sided: int = 0  # logged as UNKNOWN: probably crossed out of sight
+    tracks_not_vehicle: int = 0  # the vehicle-type model saw no vehicle and no plate was read
     events: int = 0
     merged: int = 0
     ocr_reads: int = 0
     ocr_skipped_small: int = 0
     ocr_skipped_blur: int = 0
+    ocr_skipped_edge: int = 0  # plate cut off by the edge of the picture
     last_error: str = ""
 
 
@@ -119,6 +138,7 @@ class CameraPipeline:
         self._frame_size: tuple[int, int] = (0, 0)
         self._overlay: list[dict] = []
         self._overlay_lock = threading.Lock()
+        self.busy = False  # a vehicle or plate was seen, or a vehicle is being tracked
 
     # ---- configuration ----------------------------------------------------------------------
     def _configure(self, s: Settings, frame: np.ndarray) -> None:
@@ -153,6 +173,7 @@ class CameraPipeline:
             events: list[dict] = []
             moved = self.motion.moved(frame) if s.detection.motion_gate else True
             if not moved and not self.tracker.tracks:
+                self.busy = False
                 self.stats.skipped_still += 1
                 with self._overlay_lock:
                     self._overlay = []
@@ -179,7 +200,7 @@ class CameraPipeline:
             inputs = [TrackInput(v.box, v.confidence, v.label, "vehicle") for v in vehicles]
             if s.detection.plate_only_tracks:
                 for p in plates:
-                    if not any(_contains(v.box, _center(p.box)) for v in vehicles):
+                    if not any(contains(v.box, box_center(p.box)) for v in vehicles):
                         inputs.append(  # noqa: PERF401
                             TrackInput(
                                 _vehicle_box_from_plate(p.box, frame.shape),
@@ -214,6 +235,7 @@ class CameraPipeline:
                 if ev:
                     events.append(ev)
             self._set_overlay(active, plates)
+            self.busy = bool(vehicles or plates or self.tracker.tracks)
         return events
 
     def _finalize_old_tracks(self, active: list[Track], ts: float, s: Settings) -> list[dict]:
@@ -260,14 +282,7 @@ class CameraPipeline:
         s: Settings,
     ) -> None:
         o = s.ocr
-        assigned: dict[int, Detection] = {}
-        for cand in sorted(plates, key=lambda d: -d.confidence):
-            c = _center(cand.box)
-            owners = [t for t in tracks if _contains(t.int_box, c) and t.track_id not in assigned]
-            if owners:
-                owner = min(owners, key=lambda t: _area(t.int_box))
-                assigned[owner.track_id] = cand
-
+        assigned = _assign_plates(tracks, plates)
         for t in tracks:
             st = self.states[t.track_id]
             p = assigned.get(t.track_id)
@@ -275,8 +290,12 @@ class CameraPipeline:
                 self._fallback_evidence(frame, t, st, ts, s)
                 continue
             st.plate_det_confs.append(p.confidence)
+            if at_edge(p.box, frame.shape):
+                self.stats.ocr_skipped_edge += 1
+                self._fallback_evidence(frame, t, st, ts, s)
+                continue
             if st.settled or st.ocr_attempts >= o.max_reads_per_track:
-                self._closer_evidence(frame, t, st, s)
+                self._closer_evidence(frame, t, st, s, p.box)
                 continue
             width, height = p.box[2] - p.box[0], p.box[3] - p.box[1]
             min_width = float(o.min_plate_width_px)
@@ -346,15 +365,29 @@ class CameraPipeline:
             (plate_box[3] - vy1) / vh,
         )
 
-    def _closer_evidence(self, frame: np.ndarray, t: Track, st: TrackState, s: Settings) -> None:
+    def _closer_evidence(
+        self,
+        frame: np.ndarray,
+        t: Track,
+        st: TrackState,
+        s: Settings,
+        plate_box: Box | None = None,
+    ) -> None:
         """After the plate has been read, keep replacing the evidence photos while the vehicle
         keeps getting clearly bigger, so staff see the closest view. Costs no detection or OCR:
-        the plate is cropped where it sat inside the vehicle box when it was read."""
+        the plate detected in this frame is used, or else the plate is cropped where it sat inside
+        the vehicle box when it was read. A vehicle already cut off by the edge of the picture is
+        not a better view (its photo shows a door or a bonnet instead of the vehicle)."""
         if not st.evidence_vehicle_w or st.plate_rel is None:
+            return
+        if at_edge(t.int_box, frame.shape):
             return
         vx1, vy1, vx2, vy2 = t.int_box
         vw, vh = vx2 - vx1, vy2 - vy1
         if vw < st.evidence_vehicle_w * CLOSER_EVIDENCE_GROWTH:
+            return
+        if plate_box is not None:
+            self._take_evidence(frame, t, st, plate_box, s)
             return
         rx1, ry1, rx2, ry2 = st.plate_rel
         plate_box = (
@@ -373,7 +406,9 @@ class CameraPipeline:
         if st.best_score >= 0:
             self._closer_evidence(frame, t, st, s)
             return
-        area = _area(t.int_box)
+        area = box_area(t.int_box)
+        if st.fallback_area and at_edge(t.int_box, frame.shape):
+            return  # keep the earlier photo, where the whole vehicle is in view
         if area > st.fallback_area * 1.15:
             st.fallback_area = area
             st.best_ts = ts
@@ -416,7 +451,13 @@ class CameraPipeline:
         v = vote(st.reads, s.recognition.max_edit_distance, s.ocr.indian_repair)
         verdict = decide(v, s.recognition)
         best = v.best
-        vehicle_type = t.label if t.labels else "unknown"
+        vehicle_type, not_vehicle = refine_vehicle_type(
+            t.label if t.labels else "unknown", self._classify(st)
+        )
+        if not_vehicle and not st.reads:
+            # A pole or planter boxed as a "truck": not a passage. A plate read always counts.
+            self.stats.tracks_not_vehicle += 1
+            return None
         ts = decision.crossed_at or st.best_ts or t.first_seen
         boxes = t.history[:: max(1, len(t.history) // 30)][:30]
         event = {
@@ -475,6 +516,17 @@ class CameraPipeline:
         )
         self.publish({"type": "event", "event": public_event(saved)})
         return saved
+
+    def _classify(self, st: TrackState) -> dict[str, float] | None:
+        """Vehicle-type probabilities for the track's evidence photo (one inference per event)."""
+        model = self.bundle.vehicle_type
+        if model is None or not st.vehicle_jpeg:
+            return None
+        img = cv2.imdecode(np.frombuffer(st.vehicle_jpeg, np.uint8), cv2.IMREAD_COLOR)
+        if img is None:
+            return None
+        with self.timer.stage("vehicle_type"):
+            return model.predict(img)
 
     def _merge_duplicate(self, event: dict, s: Settings) -> dict | None:
         """A track that broke in two (occlusion, missed frames) must not create two passages.
@@ -622,16 +674,22 @@ def _is_one_sided(event: dict) -> bool:
     )
 
 
-def _center(box: Box) -> tuple[float, float]:
-    return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+def _assign_plates(tracks: list[Track], plates: list[Detection]) -> dict[int, Detection]:
+    """Give each plate (most confident first) to one vehicle whose box contains its centre.
+    Plates sit low on a vehicle: when boxes overlap (an auto beside a car), the vehicle with the
+    plate in the lower part of its box owns it; among those, the smaller box."""
+    assigned: dict[int, Detection] = {}
+    for cand in sorted(plates, key=lambda d: -d.confidence):
+        c = box_center(cand.box)
+        owners = [t for t in tracks if contains(t.int_box, c) and t.track_id not in assigned]
+        if owners:
 
+            def rank(t: Track, c: tuple[float, float] = c) -> tuple[bool, float]:
+                return (not low_in(t.int_box, c), box_area(t.int_box))
 
-def _contains(box: Box, pt: tuple[float, float]) -> bool:
-    return box[0] <= pt[0] <= box[2] and box[1] <= pt[1] <= box[3]
-
-
-def _area(box: Box) -> float:
-    return max(0, box[2] - box[0]) * max(0, box[3] - box[1])
+            owner = min(owners, key=rank)
+            assigned[owner.track_id] = cand
+    return assigned
 
 
 def _extended_plate_crop(frame: np.ndarray, box: Box) -> np.ndarray | None:
@@ -733,8 +791,9 @@ class CameraWorker:
             stamps = [t for t in stamps if done - t < 5.0] + [done]
             if len(stamps) > 1:
                 self.processing_fps = (len(stamps) - 1) / max(stamps[-1] - stamps[0], 1e-6)
-            min_gap = 1.0 / self.engine.get_settings().processing.max_fps
-            self._stop.wait(max(0.0, min_gap - (done - started)))
+            proc = self.engine.get_settings().processing
+            rate = proc.max_fps if self.pipeline.busy else min(proc.idle_fps, proc.max_fps)
+            self._stop.wait(max(0.0, 1.0 / rate - (done - started)))
 
     def frame_with_overlay(self) -> np.ndarray | None:
         if not self.source:
@@ -802,6 +861,7 @@ class Engine:
         return (
             d.vehicle_model,
             d.plate_model,
+            d.vehicle_type_model,
             s.ocr.ocr_model,
             d.provider,
             d.vehicle_conf,

@@ -19,6 +19,13 @@ Open <http://127.0.0.1:8000> and sign in. Tabs depend on your role.
 | **Review** (operator, admin) | Readings the system was not sure about. See [review workflow](#review-workflow). |
 | **Settings** (admin) | Cameras (gate, name, role: Entry / Exit / Both ways; add, test, draw line), detection and recognition thresholds, storage and security, users, system health, activity log. |
 
+**Live video.** The live picture is the camera as it is, at its own speed (up to 25 frames a second,
+1280 px wide on the dashboard), without boxes drawn on it. Recognition runs separately: at *max fps*
+while vehicles or plates are in view, and at *idle fps* (default 3) when the road is empty, so a vehicle
+entering the picture is picked up within a third of a second and then followed at full rate. To check
+what the detector sees, an admin can tick *System health → Detection check → Show detection boxes on
+the live video*; this only affects that browser tab and is cleared at sign-out.
+
 **Plates on screen.** A solid plate is trusted (auto-accepted, confirmed or corrected). A **dashed** plate
 is only the best guess for an uncertain reading; it is not a registration and is not counted as a trusted
 plate anywhere. *no plate read* means the vehicle passed but no plate could be read.
@@ -156,7 +163,7 @@ session cookie; every request that changes something must also send the header `
 | `GET /api/plates/{plate}/history` | security | All events of a plate |
 | `GET /api/analytics?days=7` | security | Counts, hourly, daily, types, frequent plates, on-campus estimate (`approximate: true`) |
 | `GET /api/cameras` | security | Cameras with redacted addresses |
-| `GET /api/cameras/{id}/snapshot.jpg`, `GET /video/{id}` | security | Latest frame / MJPEG live video |
+| `GET /api/cameras/{id}/snapshot.jpg`, `GET /video/{id}?width=960&overlay=0` | security | Latest frame / MJPEG live video (every camera frame, up to 25 fps; `overlay=1` draws the detection boxes) |
 | `GET /events` | security | Server-sent events: `event`, `event_updated`, `cameras` |
 | `GET /api/review?status=pending` | operator | Review queue |
 | `POST /api/events/{id}/review` `{action: confirm\|correct\|reject, plate?, direction?, vehicle_type?, note?}` | operator | Review a reading |

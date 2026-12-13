@@ -8,6 +8,34 @@ import numpy as np
 Box = tuple[int, int, int, int]
 
 
+# A box this close to the edge of the picture is cut off by it: a plate there is missing
+# characters (it was read as a shorter, wrong number), and a vehicle there is only partly in view.
+EDGE_PX = 3
+
+
+def box_center(box: Box) -> tuple[float, float]:
+    return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+
+
+def contains(box: Box, pt: tuple[float, float]) -> bool:
+    return box[0] <= pt[0] <= box[2] and box[1] <= pt[1] <= box[3]
+
+
+def box_area(box: Box) -> float:
+    return max(0, box[2] - box[0]) * max(0, box[3] - box[1])
+
+
+def at_edge(box: Box, shape: tuple[int, ...]) -> bool:
+    """True if the box touches the edge of the picture (cut off by it)."""
+    h, w = shape[:2]
+    return box[0] <= EDGE_PX or box[1] <= EDGE_PX or box[2] >= w - EDGE_PX or box[3] >= h - EDGE_PX
+
+
+def low_in(box: Box, pt: tuple[float, float]) -> bool:
+    """True if the point is in the lower 55 % of the box (where a vehicle's plate is)."""
+    return pt[1] >= box[1] + 0.45 * (box[3] - box[1])
+
+
 def clip_box(box: Box | tuple[float, ...], width: int, height: int) -> Box:
     x1, y1, x2, y2 = (int(round(v)) for v in box[:4])  # noqa: RUF046 (numpy floats)
     return max(0, x1), max(0, y1), min(width, x2), min(height, y2)

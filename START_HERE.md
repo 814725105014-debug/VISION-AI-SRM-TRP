@@ -7,7 +7,13 @@
 rights, nothing else to install. Windows may show *"Windows protected your PC"* because the setup
 file is not signed: click **More info → Run anyway**.
 
-To build the setup file yourself (on Linux): `installer/build_windows.sh` → `dist/`.
+**Already installed? Update instead.** Close VISION AI, double-click **`VISION-AI-Update-<version>.exe`**
+and click **Update**. It replaces only the program files inside the existing installation; your
+database, photos, cameras, users and settings in `%LOCALAPPDATA%\VISION AI\data` stay as they are. It
+refuses to run if VISION AI is not installed.
+
+To build the setup file yourself (on Linux): `installer/build_windows.sh` → `dist/`; the update file:
+`installer/build_update.sh` → `dist/`.
 
 *Without the setup file* (developers): `install.bat` then `start.bat` on Windows, or `./install.sh`
 then `./start.sh` on Linux.

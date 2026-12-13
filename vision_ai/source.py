@@ -198,6 +198,11 @@ class CameraSource:
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         is_file = isinstance(self.source, str) and Path(self.source).is_file()
         file_fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+        if not 1.0 <= file_fps <= 120.0:
+            file_fps = 25.0
+        # Video files play at their own speed: each frame is due at a fixed time on a clock, so
+        # decoding time does not slow playback down (a fixed sleep after each read did).
+        due = time.monotonic()
         stamps: list[float] = []
         failures = 0
         while not self._stop.is_set():
@@ -219,7 +224,12 @@ class CameraSource:
             if len(stamps) > 1:
                 self._fps = (len(stamps) - 1) / max(stamps[-1] - stamps[0], 1e-6)
             if is_file:
-                self._stop.wait(1.0 / file_fps)
+                due += 1.0 / file_fps
+                late = time.monotonic() - due
+                if late > 1.0:  # the PC fell far behind (busy or paused): do not rush to catch up
+                    due = time.monotonic()
+                elif late < 0:
+                    self._stop.wait(-late)
 
     def _run_demo(self) -> None:
         frame = _demo_frame()

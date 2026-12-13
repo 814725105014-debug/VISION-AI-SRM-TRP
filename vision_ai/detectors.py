@@ -7,6 +7,7 @@ All three load from local files only (see `vision_ai.models`). Each is a small c
 
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -331,12 +332,60 @@ class PlateReader:
         return candidates
 
 
+class VehicleTypeClassifier:
+    """Second look at a vehicle photo (MobileNetV3-Small + own head, trained for VISION AI).
+
+    The COCO vehicle detector has no auto-rickshaw class and sometimes boxes things that are not
+    vehicles (a roadside planter as a "truck"). This model only adds those two answers; every
+    other type keeps the detector's label (see `refine_vehicle_type`)."""
+
+    def __init__(
+        self, model_path: str | Path, config_path: str | Path, providers: list[str] | None = None
+    ) -> None:
+        import onnxruntime as ort  # noqa: PLC0415
+
+        cfg = json.loads(Path(config_path).read_text(encoding="utf-8"))
+        self.classes: list[str] = list(cfg["classes"])
+        self.size = int(cfg["size"])
+        self.session = ort.InferenceSession(
+            str(model_path), providers=providers or ["CPUExecutionProvider"]
+        )
+        self.input_name = self.session.get_inputs()[0].name
+
+    def predict(self, img: np.ndarray) -> dict[str, float]:
+        """Class probabilities for one BGR vehicle photo."""
+        h, w = img.shape[:2]
+        s = self.size / max(h, w, 1)
+        r = cv2.resize(img, (max(1, int(w * s)), max(1, int(h * s))), interpolation=cv2.INTER_AREA)
+        canvas = np.full((self.size, self.size, 3), 114, np.uint8)
+        y0, x0 = (self.size - r.shape[0]) // 2, (self.size - r.shape[1]) // 2
+        canvas[y0 : y0 + r.shape[0], x0 : x0 + r.shape[1]] = r
+        blob = cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)[None].astype(np.float32)
+        probs = self.session.run(None, {self.input_name: blob})[0][0]
+        return {c: float(p) for c, p in zip(self.classes, probs, strict=True)}
+
+
+# A vehicle photo is called an auto-rickshaw from this probability; "not a vehicle" needs more.
+AUTO_RICKSHAW_MIN_P = 0.5
+NOT_VEHICLE_MIN_P = 0.8
+
+
+def refine_vehicle_type(detector_label: str, probs: dict[str, float] | None) -> tuple[str, bool]:
+    """(vehicle type, looks like no vehicle at all) from the detector label and the classifier."""
+    if not probs:
+        return detector_label, False
+    if probs.get("auto", 0.0) >= AUTO_RICKSHAW_MIN_P:
+        return "auto_rickshaw", False
+    return detector_label, probs.get("none", 0.0) >= NOT_VEHICLE_MIN_P
+
+
 @dataclass
 class ModelBundle:
     vehicle: VehicleDetector
     plate: PlateDetector
     reader: PlateReader
     version: str
+    vehicle_type: VehicleTypeClassifier | None = None
 
 
 def load_models(
@@ -365,16 +414,29 @@ def load_models(
     )
     plate = PlateDetector(p_paths["onnx"], conf=settings_detection.plate_conf, providers=providers)
     reader = PlateReader(o_paths["onnx"], o_paths["config"], name=o_name, providers=providers)
-    version = ";".join(
-        [
-            models.version_tag(v_name, model_dir),
-            models.version_tag(p_name, model_dir),
-            models.version_tag(o_name, model_dir),
-        ]
-    )
+    tags = [
+        models.version_tag(v_name, model_dir),
+        models.version_tag(p_name, model_dir),
+        models.version_tag(o_name, model_dir),
+    ]
+    vtype = None
+    t_name = getattr(settings_detection, "vehicle_type_model", "none")
+    if t_name != "none":
+        try:
+            t_paths = models.resolve(t_name, model_dir)
+            vtype = VehicleTypeClassifier(t_paths["onnx"], t_paths["config"], providers=providers)
+            tags.append(models.version_tag(t_name, model_dir))
+        except (models.ModelMissingError, OSError, ValueError, KeyError) as exc:
+            # The gate keeps working with the detector's labels only.
+            log.warning("Vehicle-type model not loaded: %s", exc)
+    version = ";".join(tags)
     log.info("Models loaded (%s) with providers %s", version, providers)
     return ModelBundle(
-        vehicle=vehicle, plate=plate, reader=reader, version=f"{version};rules=in-v2"
+        vehicle=vehicle,
+        plate=plate,
+        reader=reader,
+        version=f"{version};rules=in-v3",
+        vehicle_type=vtype,
     )
 
 
@@ -386,8 +448,10 @@ __all__ = [
     "PlateRead",
     "PlateReader",
     "VehicleDetector",
+    "VehicleTypeClassifier",
     "YoloxVehicleDetector",
     "crop",
     "load_models",
     "onnx_providers",
+    "refine_vehicle_type",
 ]
