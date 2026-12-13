@@ -412,3 +412,93 @@ def test_dashboard_script_parses(tmp_path):
         f.write_text(code, encoding="utf-8")
         r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True, check=False)
         assert r.returncode == 0, r.stderr
+
+
+def test_camera_form_mistakes_get_a_readable_answer(api):
+    """A phone camera added without an ID, with spaces in the ID, or with the app's whole address
+    pasted next to the port used to fail as a bare "Unprocessable Entity" (or a crash)."""
+    client, db, _, _ = api
+    c = client("admin")
+    phone = {"name": "Phone Cam", "mode": "in", "source": "192.168.1.7:8080"}
+    r = c.post("/api/cameras", json={"id": "", **phone}, headers=H)
+    assert r.status_code == 200, r.text
+    assert r.json()["id"] == "phone-cam"
+    assert db.get_camera("phone-cam").source == "http://192.168.1.7:8080/video"
+    # the same name again gets its own ID instead of replacing the first camera
+    assert c.post("/api/cameras", json=phone, headers=H).json()["id"] == "phone-cam-2"
+    assert (
+        c.post("/api/cameras", json={"id": "Gate Phone 1", **phone}, headers=H).json()["id"]
+        == "gate-phone-1"
+    )
+    r = c.post(
+        "/api/cameras",
+        json={**phone, "id": "p", "source": "http://192.168.1.7:8080:8080"},
+        headers=H,
+    )
+    assert r.status_code == 422 and "port" in r.json()["detail"]
+    r = c.post("/api/cameras", json={"id": "p", "name": "", "source": "0"}, headers=H)
+    assert r.status_code == 422
+    assert isinstance(r.json()["detail"], str) and r.json()["detail"].startswith("Name:")
+
+
+def test_test_camera_results_stay_apart_and_are_deleted_with_it(api):
+    client, db, _, evidence = api
+    c = client("admin")
+    assert (
+        c.post(
+            "/api/cameras",
+            json={"id": "trial", "name": "Trial", "mode": "in", "source": "demo"},
+            headers=H,
+        ).status_code
+        == 200
+    )
+    assert (
+        c.post(
+            "/api/cameras",
+            json={"id": "gate", "name": "Gate", "mode": "in", "source": "192.168.1.7"},
+            headers=H,
+        ).status_code
+        == 200
+    )
+    test_ev = add_event(db, evidence, camera_id="trial", plate="TN01AB1234", status="accepted")
+    real_ev = add_event(db, evidence, camera_id="gate", plate="TN02CD5678", status="accepted")
+    assert test_ev["test"] == 1 and real_ev["test"] == 0
+    # real views: no test results
+    plates = [e["plate"] for e in c.get("/api/events").json()["items"]]
+    assert plates == ["TN02CD5678"]
+    a = c.get("/api/analytics").json()
+    assert a["entries_today"] == 1 and a["on_campus_estimate"]["plates"] == ["TN02CD5678"]
+    assert c.get("/api/plates/TN01AB1234/history").json()["items"] == []
+    assert "TN01AB1234" not in c.get("/api/events.csv").text
+    # the Test tab sees them
+    assert [e["plate"] for e in c.get("/api/events?test=true").json()["items"]] == ["TN01AB1234"]
+    # removing the test camera deletes its results and photos; the real event stays
+    photo = evidence.resolve(test_ev["plate_image"])
+    assert photo is not None
+    cams = {x["id"]: x for x in c.get("/api/cameras").json()}
+    assert cams["trial"]["test"] is True and cams["gate"]["test"] is False
+    r = c.delete("/api/cameras/trial", headers=H).json()
+    assert r["test"] is True and r["test_events_deleted"] == 1
+    assert db.get_event(test_ev["id"]) is None and not photo.exists()
+    assert db.get_event(real_ev["id"]) is not None
+    # removing a real camera never deletes events
+    assert c.delete("/api/cameras/gate", headers=H).json()["test_events_deleted"] == 0
+    assert db.get_event(real_ev["id"]) is not None
+
+
+def test_clear_test_results_and_one_day_limit(api):
+    from vision_ai.evidence import TEST_KEEP_S, apply_retention
+
+    client, db, _, evidence = api
+    c = client("admin")
+    c.post("/api/cameras", json={"id": "trial", "name": "T", "source": "demo"}, headers=H)
+    old = add_event(db, evidence, camera_id="trial", ts=time.time() - TEST_KEEP_S - 60)
+    new = add_event(db, evidence, camera_id="trial")
+    real = add_event(db, evidence, camera_id="gate", ts=time.time() - TEST_KEEP_S - 60)
+    result = apply_retention(db, evidence, image_days=30, event_days=365, max_bytes=1e12)
+    assert result["test_events"] == 1
+    assert db.get_event(old["id"]) is None and db.get_event(new["id"]) is not None
+    assert db.get_event(real["id"]) is not None  # real events follow the normal retention
+    assert client("guard").delete("/api/test-events", headers=H).status_code == 403
+    assert client("op").delete("/api/test-events", headers=H).json()["deleted"] == 1
+    assert db.get_event(new["id"]) is None and db.get_event(real["id"]) is not None

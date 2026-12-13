@@ -26,7 +26,9 @@ def rig(tmp_path, gate_scene):
         sc = scene_cls(vehicles)
         db = Database()
         ev = EvidenceStore(tmp_path / "evidence")
-        cam = CameraConfig(id="gate", name="Gate", source="demo", mode=mode, line=LINE)
+        cam = CameraConfig(
+            id="gate", name="Gate", source="rtsp://192.168.1.20/stream1", mode=mode, line=LINE
+        )
         s = settings or Settings()
         s.detection.motion_gate = False
         pipe = CameraPipeline(cam, make_bundle(sc), db, ev, lambda: s, live=False)

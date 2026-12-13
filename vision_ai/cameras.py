@@ -70,6 +70,29 @@ def _host_allowed(host: str, allowed_hosts: list[str]) -> bool:
     )
 
 
+def _check_url(url: str, allowed_hosts: list[str]) -> None:
+    parts = urlsplit(url)
+    if parts.scheme.lower() not in _SCHEMES:
+        raise CameraSourceError(
+            f"Scheme '{parts.scheme}' is not allowed. Use rtsp, rtsps, http or https."
+        )
+    try:
+        _ = parts.port  # "http://192.168.1.7:8080:8080" (a pasted address plus the port)
+    except ValueError as exc:
+        raise CameraSourceError(
+            "The port is not valid. Type only the IP address, e.g. 192.168.1.7."
+        ) from exc
+    host = parts.hostname or ""
+    if not host:
+        raise CameraSourceError("The address has no host.")
+    if not _host_allowed(host, allowed_hosts):
+        raise CameraSourceError(
+            f"Host '{host}' is not allowed. Use a private-network IP address, "
+            "or ask an administrator "
+            "to add the hostname to the allowed camera hosts."
+        )
+
+
 def validate_source(source: str, *, data_dir: Path, allowed_hosts: list[str]) -> str:
     """Check a camera address against the policy above. Returns it normalised for OpenCV
     (placeholders are kept unexpanded). Raises CameraSourceError with a readable message."""
@@ -89,20 +112,7 @@ def validate_source(source: str, *, data_dir: Path, allowed_hosts: list[str]) ->
     if isinstance(normalised, int):
         return text
     if "://" in normalised:
-        parts = urlsplit(normalised)
-        if parts.scheme.lower() not in _SCHEMES:
-            raise CameraSourceError(
-                f"Scheme '{parts.scheme}' is not allowed. Use rtsp, rtsps, http or https."
-            )
-        host = parts.hostname or ""
-        if not host:
-            raise CameraSourceError("The address has no host.")
-        if not _host_allowed(host, allowed_hosts):
-            raise CameraSourceError(
-                f"Host '{host}' is not allowed. Use a private-network IP address, "
-                "or ask an administrator "
-                "to add the hostname to the allowed camera hosts."
-            )
+        _check_url(normalised, allowed_hosts)
         # keep the user's placeholders; only shortcut expansion ("192.168.1.7" -> http://…/video)
         return str(normalize_source(text))
     videos = os.path.realpath(data_dir / "videos")

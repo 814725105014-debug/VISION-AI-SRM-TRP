@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from vision_ai.auth import hash_password
-from vision_ai.config import Settings
+from vision_ai.config import CameraConfig, Settings
 from vision_ai.db import Database
 from vision_ai.engine import Engine
 from vision_ai.evidence import EvidenceStore
@@ -88,7 +88,6 @@ def test_logos_are_served_without_login(app_db):
 
 
 def test_camera_gate_defaults_and_is_saved(tmp_path):
-    from vision_ai.config import CameraConfig  # pylint: disable=import-outside-toplevel
 
     assert CameraConfig(id="a", name="A", source="demo").gate == "Main gate"
     db = Database(tmp_path / "v.db")
@@ -136,3 +135,30 @@ def test_update_moves_old_default_plate_reader_to_the_indian_one(tmp_path):
     s = Database(path).load_settings()
     assert (s.ocr.ocr_model, s.ocr.min_plate_width_px) == ("cct-xs-in", 70)
     assert s.recognition.min_agreement == 0.7
+
+
+def test_update_marks_earlier_video_camera_events_as_tests(tmp_path):
+    path = tmp_path / "v.db"
+    db = Database(path)
+    db.save_camera(CameraConfig(id="vid", name="Video", source="/data/videos/delhi.MP4"))
+    db.save_camera(CameraConfig(id="gate", name="Gate", source="rtsp://192.168.1.20/s"))
+    db.save_camera(CameraConfig(id="usb", name="USB", source="0"))
+    db.save_camera(CameraConfig(id="video-wall", name="Real cam", source="rtsp://192.168.1.9/s"))
+    base = {"ts": 1.0, "first_seen": 1.0, "last_seen": 1.0, "status": "pending", "direction": "IN"}
+    cams = ("vid", "gate", "usb", "video-old-clip", "video-wall")  # video-old-clip: removed
+    ids = {cam: db.insert_event({**base, "camera_id": cam})["id"] for cam in cams}
+    with db.tx() as conn:  # as a 0.8.0 database: no test column yet
+        conn.execute("DROP INDEX idx_events_test_ts")
+        conn.execute("ALTER TABLE events DROP COLUMN test")
+        conn.execute("DELETE FROM schema_migrations WHERE version = 5")
+    db.close()
+    db = Database(path)
+    assert {cam: db.get_event(i)["test"] for cam, i in ids.items()} == {
+        "vid": 1,
+        "gate": 0,
+        "usb": 0,
+        "video-old-clip": 1,
+        "video-wall": 0,  # an existing real camera keeps its events, whatever its name
+    }
+    assert CameraConfig(id="d", name="d", source="demo").is_test
+    assert not CameraConfig(id="h", name="h", source="http://192.168.1.7:8080/video").is_test

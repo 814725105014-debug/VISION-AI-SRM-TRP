@@ -26,6 +26,15 @@ entering the picture is picked up within a third of a second and then followed a
 what the detector sees, an admin can tick *System health → Detection check → Show detection boxes on
 the live video*; this only affects that browser tab and is cleared at sign-out.
 
+**Test results are not real data.** A camera that plays a recorded video (or the demo picture) is a
+*test camera*. Its vehicles are marked as tests (`events.test = 1`): they are left out of the
+dashboard, vehicle log, review queue, reports, on-campus count, CSV export and the blocked-vehicle
+alarm, and are listed only under **Test → Test results**. They are deleted with their photos when the
+test camera is removed, with **Clear test results**, or automatically after 24 hours. USB, phone and
+CCTV cameras are never test cameras, and their events are never deleted this way. (On update,
+events already recorded by video cameras, including removed `video-…` cameras made by *Use as
+camera*, are marked as tests.)
+
 **Plates on screen.** A solid plate is trusted (auto-accepted, confirmed or corrected). A **dashed** plate
 is only the best guess for an uncertain reading; it is not a registration and is not counted as a trusted
 plate anywhere. *no plate read* means the vehicle passed but no plate could be read.
@@ -180,6 +189,7 @@ session cookie; every request that changes something must also send the header `
 | `POST /api/setup` `{username, password}` | nobody signed in | Create the first administrator; only while no account exists, and only from the gate PC itself (`127.0.0.1`) |
 | `POST /api/test/photo` (raw image body) | operator | Read the plates in one photo; returns plates and an annotated JPEG. Nothing is saved |
 | `GET /api/videos`, `POST /api/videos?name=` (raw body, ≤ 2 GB), `DELETE /api/videos/{name}` | admin | Test videos in `data/videos`; a video used by a camera cannot be deleted |
+| `GET /api/events?test=true`, `DELETE /api/test-events` | security / operator | Test results (events from test cameras), and deleting all of them |
 | `GET /api/entries?q=&limit=` | security | Prototype-compatible event list (newest first) |
 
 ## Security
@@ -222,6 +232,7 @@ do face recognition or identify people. Recommended practice:
 | `Models not installed` on the dashboard or at start | Run `python -m vision_ai models download` (internet needed once), then `models verify`. |
 | `already running with data folder` | Another copy is running (perhaps in another window or as a service). Stop it first. |
 | Camera *offline* | *Test connection* in the camera editor shows the error. Phone: same Wi-Fi? app still running and screen not locked? IP changed? RTSP: correct path and password? Open the address in VLC on the gate PC. |
+| Adding a camera says "Unprocessable Entity" (before v0.8.1) | The camera ID was empty or had capitals/spaces. Since v0.8.1 the ID is optional (made from the name) and errors say what is wrong. For a phone, type the IP (192.168.1.7) or paste the whole address the app shows. |
 | Camera address refused | Only private-network IPs are allowed; use the IP instead of a hostname or ask an admin to allow the hostname. Video files must be inside `data/videos`. |
 | Very low AI fps | See *Speed* in [setup](vision-ai-setup.md#7-speed-on-your-pc): smaller models, lower max fps, motion gate on, lower camera resolution, or a GPU. |
 | Vehicles logged but no plate read | Plates too small (< 60 px wide), blurred or at a steep angle. Move/zoom the camera; check the *System health* counters `ocr_skipped_small` and `ocr_skipped_blur`. |

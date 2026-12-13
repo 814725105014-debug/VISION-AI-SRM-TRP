@@ -354,7 +354,8 @@ def _replay_setup(args):
     if args.line:
         x1, y1, x2, y2 = (float(v) for v in args.line.split(","))
         line = LineConfig(x1=x1, y1=y1, x2=x2, y2=y2, in_side=args.in_side)
-    cam = CameraConfig(id="replay", name="replay", source="demo", mode=args.mode, line=line)
+    # frames are fed directly; "replay" is only a label (a "demo" source would mark them as tests)
+    cam = CameraConfig(id="replay", name="replay", source="replay", mode=args.mode, line=line)
     bundle = load_models(settings.detection, settings.ocr, models_dir)
     return db, EvidenceStore(out / "evidence"), settings, cam, bundle
 

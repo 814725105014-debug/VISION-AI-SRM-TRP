@@ -193,6 +193,27 @@ MIGRATIONS: list[tuple[int, str, str]] = [
         WHERE key = 'app' AND json_extract(value, '$.recognition.min_agreement') = 0.6;
         """,
     ),
+    (
+        5,
+        "test events kept apart",
+        # Events from a recorded video or the demo picture are tests. Mark the ones already
+        # recorded by such cameras, so they leave the real counts, log and reports; also those of
+        # removed cameras the Test tab made ("Use as camera" names them video-...).
+        """
+        ALTER TABLE events ADD COLUMN test INTEGER NOT NULL DEFAULT 0;
+        CREATE INDEX idx_events_test_ts ON events(test, ts);
+        UPDATE events SET test = 1 WHERE camera_id IN (
+          SELECT id FROM cameras WHERE lower(json_extract(config, '$.source')) = 'demo'
+            OR (json_extract(config, '$.source') NOT LIKE '%://%' AND (
+              lower(json_extract(config, '$.source')) LIKE '%.mp4'
+              OR lower(json_extract(config, '$.source')) LIKE '%.avi'
+              OR lower(json_extract(config, '$.source')) LIKE '%.mov'
+              OR lower(json_extract(config, '$.source')) LIKE '%.mkv'
+              OR lower(json_extract(config, '$.source')) LIKE '%.webm'
+              OR lower(json_extract(config, '$.source')) LIKE '%.m4v')))
+          OR (camera_id LIKE 'video-%' AND camera_id NOT IN (SELECT id FROM cameras));
+        """,
+    ),
 ]
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -232,6 +253,7 @@ EVENT_FIELDS = [
     "reviewed_at",
     "created_at",
     "updated_at",
+    "test",
 ]
 _JSON_FIELDS = {"char_confidences", "candidates", "track_boxes"}
 
@@ -247,6 +269,7 @@ class EventQuery:
     camera_id: str | None = None
     limit: int = 100
     offset: int = 0
+    test: bool = False  # real events only, unless asked for the test ones
 
 
 def _row_to_event(row: sqlite3.Row) -> dict:
@@ -567,6 +590,10 @@ class Database:
         for key in _JSON_FIELDS:
             row[key] = json.dumps(row[key] if row[key] is not None else [])
         row["format_valid"] = int(bool(row["format_valid"]))
+        if row["test"] is None:  # the pipeline says; otherwise ask the camera
+            cam = self.get_camera(str(row["camera_id"]))
+            row["test"] = cam.is_test if cam else False
+        row["test"] = int(bool(row["test"]))
         if row["status"] not in STATUSES:
             raise ValueError(f"bad status {row['status']!r}")
         if row["direction"] not in DIRECTIONS:
@@ -602,8 +629,8 @@ class Database:
         return _row_to_event(rows[0]) if rows else None
 
     def _where(self, q: EventQuery) -> tuple[str, list]:
-        clauses: list[str] = []
-        args: list[Any] = []
+        clauses: list[str] = ["test = ?"]
+        args: list[Any] = [int(q.test)]
         if q.plate:
             plate = "".join(ch for ch in q.plate.upper() if ch.isalnum())
             if plate:
@@ -628,7 +655,7 @@ class Database:
             if statuses:
                 clauses.append(f"status IN ({','.join('?' * len(statuses))})")
                 args += statuses
-        return (" WHERE " + " AND ".join(clauses)) if clauses else "", args
+        return " WHERE " + " AND ".join(clauses), args
 
     def list_events(self, q: EventQuery) -> list[dict]:
         where, args = self._where(q)
@@ -669,10 +696,28 @@ class Database:
 
     def plate_history(self, plate: str, limit: int = 200) -> list[dict]:
         rows = self.query(
-            "SELECT * FROM events WHERE plate = ? ORDER BY ts DESC LIMIT ?",
+            "SELECT * FROM events WHERE plate = ? AND test = 0 ORDER BY ts DESC LIMIT ?",
             (plate, max(1, min(limit, 1000))),
         )
         return [_row_to_event(r) for r in rows]
+
+    def delete_test_events(
+        self, camera_id: str | None = None, older_than: float | None = None
+    ) -> list[dict]:
+        """Delete test events (all, one camera's, or those older than a time); returns them so
+        their photos can be deleted too. Real events are never touched."""
+        where = "WHERE test = 1"
+        args: list[Any] = []
+        if camera_id is not None:
+            where += " AND camera_id = ?"
+            args.append(camera_id)
+        if older_than is not None:
+            where += " AND ts < ?"
+            args.append(older_than)
+        rows = [_row_to_event(r) for r in self.query(f"SELECT * FROM events {where}", args)]
+        with self.tx() as db:
+            db.execute(f"DELETE FROM events {where}", args)
+        return rows
 
     def delete_event(self, event_id: str) -> dict | None:
         event = self.get_event(event_id)
@@ -717,27 +762,32 @@ class Database:
     def analytics(self, day_start: float, days: int = 7) -> dict:
         day_end = day_start + 86400
         today = self.query(
-            "SELECT direction, COUNT(*) AS n FROM events WHERE ts >= ? AND ts < ? "
+            "SELECT direction, COUNT(*) AS n FROM events "
+            "WHERE test = 0 AND ts >= ? AND ts < ? "
             "AND status != 'rejected' GROUP BY direction",
             (day_start, day_end),
         )
         by_dir = {r["direction"]: r["n"] for r in today}
         unique = self.query(
-            "SELECT COUNT(DISTINCT plate) FROM events WHERE ts >= ? AND ts < ? AND plate != '' "
+            "SELECT COUNT(DISTINCT plate) FROM events "
+            "WHERE test = 0 AND ts >= ? AND ts < ? AND plate != '' "
             "AND status IN ('accepted','confirmed','corrected')",
             (day_start, day_end),
         )[0][0]
         types = self.query(
-            "SELECT vehicle_type, COUNT(*) AS n FROM events WHERE ts >= ? AND ts < ? "
+            "SELECT vehicle_type, COUNT(*) AS n FROM events "
+            "WHERE test = 0 AND ts >= ? AND ts < ? "
             "AND status != 'rejected' GROUP BY vehicle_type ORDER BY n DESC",
             (day_start, day_end),
         )
         statuses = self.query(
-            "SELECT status, COUNT(*) AS n FROM events WHERE ts >= ? AND ts < ? GROUP BY status",
+            "SELECT status, COUNT(*) AS n FROM events "
+            "WHERE test = 0 AND ts >= ? AND ts < ? GROUP BY status",
             (day_start, day_end),
         )
         hourly_rows = self.query(
-            "SELECT ts, direction FROM events WHERE ts >= ? AND ts < ? AND status != 'rejected'",
+            "SELECT ts, direction FROM events "
+            "WHERE test = 0 AND ts >= ? AND ts < ? AND status != 'rejected'",
             (day_start, day_end),
         )
         hourly = {"IN": [0] * 24, "OUT": [0] * 24, "UNKNOWN": [0] * 24}
@@ -748,7 +798,8 @@ class Database:
             start = _shift_days(day_start, -i)
             end = _shift_days(start, 1)
             rows = self.query(
-                "SELECT direction, COUNT(*) AS n FROM events WHERE ts >= ? AND ts < ? "
+                "SELECT direction, COUNT(*) AS n FROM events "
+                "WHERE test = 0 AND ts >= ? AND ts < ? "
                 "AND status != 'rejected' GROUP BY direction",
                 (start, end),
             )
@@ -763,7 +814,7 @@ class Database:
             )
         frequent = self.query(
             "SELECT plate, COUNT(*) AS n, MAX(ts) AS last FROM events "
-            "WHERE ts >= ? AND plate != '' "
+            "WHERE test = 0 AND ts >= ? AND plate != '' "
             "AND status IN ('accepted','confirmed','corrected') "
             "GROUP BY plate ORDER BY n DESC LIMIT 10",
             (_shift_days(day_start, -(days - 1)),),
@@ -771,13 +822,15 @@ class Database:
         # yesterday up to the same time of day, so "vs yesterday" compares like with like
         now = min(time.time(), day_end)
         before = self.query(
-            "SELECT direction, COUNT(*) AS n FROM events WHERE ts >= ? AND ts < ? "
+            "SELECT direction, COUNT(*) AS n FROM events "
+            "WHERE test = 0 AND ts >= ? AND ts < ? "
             "AND status != 'rejected' GROUP BY direction",
             (_shift_days(day_start, -1), _shift_days(day_start, -1) + (now - day_start)),
         )
         by_dir_before = {r["direction"]: r["n"] for r in before}
         cams = self.query(
-            "SELECT camera_id, direction, COUNT(*) AS n FROM events WHERE ts >= ? AND ts < ? "
+            "SELECT camera_id, direction, COUNT(*) AS n FROM events "
+            "WHERE test = 0 AND ts >= ? AND ts < ? "
             "AND status != 'rejected' GROUP BY camera_id, direction",
             (day_start, day_end),
         )
@@ -807,11 +860,11 @@ class Database:
         """Plates whose latest trusted event since `since` is IN. Approximate by design: a missed
         or misread exit keeps a vehicle "on campus", and unread plates are not counted."""
         rows = self.query(
-            "SELECT plate, direction FROM events e WHERE ts >= ? AND plate != '' "
+            "SELECT plate, direction FROM events e WHERE test = 0 AND ts >= ? AND plate != '' "
             "AND direction != 'UNKNOWN' "
             "AND status IN ('accepted','confirmed','corrected') "
             "AND ts = (SELECT MAX(ts) FROM events e2 "
-            "WHERE e2.plate = e.plate AND e2.ts >= ? AND e2.direction != 'UNKNOWN' "
+            "WHERE e2.test = 0 AND e2.plate = e.plate AND e2.ts >= ? AND e2.direction != 'UNKNOWN' "
             "AND e2.status IN ('accepted','confirmed','corrected'))",
             (since, since),
         )

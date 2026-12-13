@@ -85,7 +85,7 @@ def test_real_pipeline_on_synthetic_clip(bundle, tmp_path):
     cam = CameraConfig(
         id="replay",
         name="replay",
-        source="demo",
+        source="rtsp://192.168.1.20/stream1",  # stands for a real gate camera
         mode="line",
         line=LineConfig(x1=0, y1=0.5, x2=1, y2=0.5, in_side="right"),
     )

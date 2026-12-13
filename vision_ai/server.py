@@ -26,6 +26,7 @@ from typing import Annotated, Literal
 
 import cv2
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
@@ -46,7 +47,7 @@ from vision_ai.config import CameraConfig, LineConfig
 from vision_ai.db import DIRECTIONS, VEHICLE_CATEGORIES, EventQuery, start_of_day
 from vision_ai.detectors import VEHICLE_TYPES
 from vision_ai.engine import Engine, public_event
-from vision_ai.evidence import KINDS, RetentionWorker
+from vision_ai.evidence import KINDS, RetentionWorker, delete_test_events
 from vision_ai.metrics import SystemMonitor
 from vision_ai.photo import MAX_PHOTO_BYTES, PhotoError, annotate, decode_photo, read_photo
 from vision_ai.plates import normalize
@@ -108,7 +109,7 @@ class ReviewBody(BaseModel):
 
 
 class CameraBody(BaseModel):
-    id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")
+    id: str = Field("", max_length=64)  # empty: made from the name; tidied to a-z, 0-9, - and _
     name: str = Field(min_length=1, max_length=60)
     gate: str | None = Field(None, min_length=1, max_length=40)  # omit to keep (new: "Main gate")
     source: str | None = Field(None, max_length=500)  # omit to keep the stored address
@@ -155,6 +156,12 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     app = FastAPI(
         title="VISION AI", version="0.2.0", docs_url=None, redoc_url=None, openapi_url=None
     )
+
+    @app.exception_handler(RequestValidationError)
+    async def readable_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+        # FastAPI's default is a list the dashboard can only show as "Unprocessable Entity".
+        return JSONResponse({"detail": _readable_errors(exc.errors())}, status_code=422)
+
     # Logos and favicon; public on purpose (the sign-in page shows them).
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
@@ -301,13 +308,14 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         camera_id: str | None = None,
         limit: int = Query(50, ge=1, le=1000),
         offset: int = Query(0, ge=0),
+        test: bool = False,  # the Test tab asks for test events; everything else gets real ones
     ) -> EventQuery:
         if direction and direction not in DIRECTIONS:
             raise HTTPException(422, "direction must be IN, OUT or UNKNOWN")
         if vehicle_type and vehicle_type not in VEHICLE_TYPES:
             raise HTTPException(422, "unknown vehicle type")
         return EventQuery(
-            plate[:16], start, end, direction, vehicle_type, status, camera_id, limit, offset
+            plate[:16], start, end, direction, vehicle_type, status, camera_id, limit, offset, test
         )
 
     Q = Annotated[EventQuery, Depends(event_query)]  # noqa: N806  # pylint: disable=invalid-name
@@ -509,6 +517,8 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     def camera_public(c: CameraConfig) -> dict:
         d = c.model_dump()
         d["address"] = redact(c.source)
+        d["test"] = c.is_test  # recorded video or demo picture: its results are only a test
+        d["video"] = Path(c.source).name if c.is_test and c.source != "demo" else ""
         d.pop("source")
         return d
 
@@ -518,7 +528,18 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
 
     @app.post("/api/cameras")
     def save_camera(body: CameraBody, user: Admin, request: Request) -> dict:
-        existing = db.get_camera(body.id)
+        cam_id = camera_slug(body.id)
+        if not cam_id:  # a new camera without an ID: make one from its name
+            taken = {c.id for c in db.list_cameras()}
+            base = camera_slug(body.name) or "camera"
+            cam_id = next(
+                c
+                for c in (base[:32], *(f"{base[:28]}-{n}" for n in range(2, 999)))
+                if c not in taken
+            )
+        if not cam_id[0].isalnum():
+            raise HTTPException(422, "Camera ID: start with a letter or a digit.")
+        existing = db.get_camera(cam_id)
         if body.source is None and existing is None:
             raise HTTPException(422, "A new camera needs an address.")
         source = existing.source if (body.source is None and existing) else body.source
@@ -529,7 +550,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
                 allowed_hosts=engine.settings.security.allowed_camera_hosts,
             )
             cam = CameraConfig(
-                id=body.id,
+                id=cam_id,
                 name=body.name,
                 gate=(body.gate or (existing.gate if existing else "Main gate")).strip(),
                 source=source,
@@ -550,11 +571,20 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
 
     @app.delete("/api/cameras/{camera_id}")
     def delete_camera(camera_id: str, user: Admin, request: Request) -> dict:
-        if not db.delete_camera(camera_id):
+        cam = db.get_camera(camera_id)
+        if not cam or not db.delete_camera(camera_id):
             raise HTTPException(404, "Camera not found")
-        audit(user, "camera_deleted", request, camera=camera_id)
         engine.reload_cameras()
-        return {"ok": True}
+        # a test camera's events were only a test: they go with it (real cameras keep theirs)
+        tests = delete_test_events(db, engine.evidence, camera_id=camera_id) if cam.is_test else 0
+        audit(user, "camera_deleted", request, camera=camera_id, test_events_deleted=tests)
+        return {"ok": True, "test": cam.is_test, "test_events_deleted": tests}
+
+    @app.delete("/api/test-events")
+    def clear_test_events(user: Operator, request: Request) -> dict:
+        removed = delete_test_events(db, engine.evidence)
+        audit(user, "test_events_cleared", request, events=removed)
+        return {"ok": True, "deleted": removed}
 
     @app.post("/api/cameras/test")
     async def test_source(body: SourceTestBody, user: Admin, request: Request) -> dict:
@@ -911,6 +941,28 @@ def _installed(name: str, model_dir: Path) -> bool:
         return True
     except model_registry.ModelMissingError:
         return False
+
+
+_FIELD_NAMES = {"id": "Camera ID", "name": "Name", "gate": "Gate", "source": "Address"}
+
+
+def camera_slug(text: str) -> str:
+    """'Phone Cam 1' -> 'phone-cam-1': the form camera IDs must have."""
+    slug = re.sub(r"[^a-z0-9_-]+", "-", text.strip().lower()).strip("-_")
+    return slug[:32].rstrip("-_")
+
+
+def _readable_errors(errors) -> str:
+    parts = []
+    for e in errors:
+        loc = [str(p) for p in e.get("loc", ()) if p not in ("body", "query", "path")]
+        key = loc[-1] if loc else ""
+        field = _FIELD_NAMES.get(key, key.replace("_", " ").capitalize() or "Request")
+        msg = e.get("msg", "is not valid")
+        if e.get("type") == "string_pattern_mismatch":
+            msg = "has characters that are not allowed"
+        parts.append(f"{field}: {msg}")
+    return "; ".join(parts) or "The request is not valid."
 
 
 def _clean_error(exc: Exception) -> str:

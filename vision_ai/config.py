@@ -153,6 +153,9 @@ class LineConfig(_Section):
 
 
 CameraMode = Literal["in", "out", "line"]
+# A camera that plays one of these files (or the demo picture) is a test: its events are kept
+# apart from real ones and deleted after testing.
+TEST_VIDEO_EXTS = (".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v")
 
 
 class CameraConfig(_Section):
@@ -163,3 +166,9 @@ class CameraConfig(_Section):
     mode: CameraMode = "line"
     line: LineConfig = Field(default_factory=LineConfig)
     enabled: bool = True
+
+    @property
+    def is_test(self) -> bool:
+        """True for a recorded video or the demo picture, never for a real camera."""
+        source = str(self.source).strip().lower()
+        return source == "demo" or ("://" not in source and source.endswith(TEST_VIDEO_EXTS))

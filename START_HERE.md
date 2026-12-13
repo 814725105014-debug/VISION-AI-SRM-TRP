@@ -32,7 +32,7 @@ with it.
 | To test with | Do this |
 |---|---|
 | **A photo** | **Test** tab → **Choose a photo**. It shows the plates read, with boxes. Nothing is saved. |
-| **A video** | **Test** tab → **Upload a video** → **Use as camera** → **Save camera**. It plays in a loop like a live camera and vehicles appear on **Live**. |
+| **A video** | **Test** tab → **Upload a video** → **Use as camera** → **Save camera**. It plays in a loop like a live camera. Its vehicles are **test results**: they appear under **Test → Test results**, never in the real log, counts or reports, and are deleted when you remove that camera (you are also asked whether to delete the video file), with **Clear test results**, or after 24 hours. |
 | **USB or laptop webcam** | **Settings → Cameras → Add camera** → Camera type **USB or built-in webcam** → **Test connection** → **Save camera**. |
 | **Phone as a camera** | Install **IP Webcam** (Android) or **DroidCam** on the phone, join the same Wi-Fi as the PC, start the server in the app. Then **Add camera** → **Phone camera over Wi-Fi**, type the IP address the app shows → **Test connection** → **Save camera**. |
 | **CCTV camera** | **Add camera** → **CCTV / IP camera (RTSP)**, paste the RTSP address from the camera's manual. |

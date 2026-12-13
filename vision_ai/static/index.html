@@ -602,6 +602,14 @@ dialog::backdrop{background:rgba(3,6,11,.65)}
       </div>
       <div class="tablewrap"><table><thead><tr><th>Video</th><th>Size</th><th>Added</th><th></th></tr></thead><tbody id="videoBody"></tbody></table></div>
     </section>
+    <section class="panel">
+      <header><h2>Test results</h2><span class="sub" id="testCount"></span><span class="spacer"></span>
+        <button class="btn danger" type="button" id="testClear" hidden>Clear test results</button></header>
+      <div class="body grid">
+        <p class="hint">Vehicles seen by test cameras (recorded videos, the demo picture). They are not counted, logged or reported as real, and are deleted when the test camera is removed, with <b>Clear test results</b>, or after 24 hours.</p>
+        <ul class="cards" id="testResults"></ul>
+      </div>
+    </section>
   </section>
 
   <!-- registered vehicles -->
@@ -684,9 +692,17 @@ async function api(url, {method = "GET", body} = {}){
     headers: {"X-VisionAI": "1", ...(body !== undefined ? {"Content-Type": "application/json"} : {})},
     body: body !== undefined ? JSON.stringify(body) : undefined});
   if (r.status === 401 && url !== "/api/login"){ showLogin(); throw new Error("Please sign in."); }
-  if (!r.ok){ const d = await r.json().catch(() => ({})); throw new Error(typeof d.detail === "string" ? d.detail : r.statusText); }
+  if (!r.ok){ const d = await r.json().catch(() => ({})); throw new Error(errText(d.detail) || r.statusText); }
   return r.headers.get("content-type")?.includes("json") ? r.json() : r;
 }
+// the server's reason, never a bare "Unprocessable Entity" (older servers send a list)
+function errText(detail){
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) return detail.map((d) => `${(d.loc || []).filter((p) => p !== "body").join(".") || "Request"}: ${d.msg}`).join("; ");
+  return "";
+}
+// camera IDs: lowercase letters, digits, - and _ ("Phone Cam 1" -> "phone-cam-1"); empty = made from the name
+const slug = (t) => (t || "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^[-_]+/, "").slice(0, 32);
 const can = (role) => me && LEVEL[me.role] >= LEVEL[role];
 function fmtPlate(p){
   if (!p) return "";
@@ -952,6 +968,7 @@ function listen(){
   es = new EventSource("/events");
   es.onmessage = (m) => {
     const ev = JSON.parse(m.data);
+    if (ev.event?.test){ if (!$("#view-test").hidden) loadTestResults(); return; } // tests stay out of the real view
     if (ev.type === "event"){
       latest = [ev.event, ...latest.filter((e) => e.id !== ev.event.id)].slice(0, 15);
       renderLatest(ev.event.id); loadLiveKpis(); refreshReviewCount();
@@ -1282,7 +1299,18 @@ function reviewItem(e){
 }
 
 /* ---------- test: photo and video ---------- */
-function loadTest(){ if (can("admin")) loadVideos(); }
+function loadTest(){ if (can("admin")) loadVideos(); loadTestResults(); }
+async function loadTestResults(){
+  const r = await api("/api/events?test=true&limit=60").catch(() => ({items: [], total: 0}));
+  $("#testCount").textContent = r.total ? `${r.total} from test cameras` : "";
+  $("#testClear").hidden = !r.total;
+  $("#testResults").replaceChildren(...(r.items.length ? r.items.map((e) => eventCard(e, false))
+    : [h("li", {class: "empty", text: "No test results. Use a video as a camera (or the demo picture) and its vehicles appear here, not in the real log."})]));
+}
+$("#testClear").onclick = async () => {
+  if (!confirm("Delete all test results (events and photos from test videos and the demo picture)? Real events are not touched.")) return;
+  try { const r = await api("/api/test-events", {method: "DELETE"}); toast(`${r.deleted} test result${r.deleted === 1 ? "" : "s"} deleted`); loadTestResults(); } catch (e){ toast(e.message); }
+};
 async function sendPhoto(file){
   const msg = $("#photoMsg");
   if (!file) return;
@@ -1439,7 +1467,8 @@ function cameraForm(body, cam, preset){
   cam = cam || {id: "", name: "", gate: cameras[0]?.gate || "Main gate", mode: "in", enabled: true, line: {x1: .05, y1: .6, x2: .95, y2: .6, in_side: "left", margin: .02}, address: ""};
   if (isNew && preset){ Object.assign(cam, preset.cam || {}); cam.preset = preset; }
   const line = {...cam.line};
-  const id = h("input", {type: "text", value: cam.id, pattern: "[a-z0-9][a-z0-9_-]{0,31}", disabled: !isNew, placeholder: "gate-in"});
+  const id = h("input", {type: "text", value: cam.id, maxlength: "32", disabled: !isNew, placeholder: "made from the name", autocomplete: "off", spellcheck: "false"});
+  id.oninput = () => { const v = slug(id.value); if (v !== id.value) id.value = v; };
   const name = h("input", {type: "text", value: cam.name, maxlength: "60", placeholder: "Entry 1"});
   const gate = h("input", {type: "text", value: cam.gate || "Main gate", maxlength: "40", list: "gateNames", placeholder: "Main gate"});
   const gateList = h("datalist", {id: "gateNames"}, gatesOf().map((g) => h("option", {value: g})));
@@ -1464,11 +1493,11 @@ function cameraForm(body, cam, preset){
       h("div", {class: "field"}, h("span", {class: "lab", text: "App on the phone"}), app),
       h("div", {class: "field"}, h("span", {class: "lab", text: "IP address shown in the app"}), ip),
       h("div", {class: "field"}, h("span", {class: "lab", text: "Port"}), port)),
-      h("p", {class: "hint", text: "Phone and this PC must be on the same Wi-Fi. In the app, start the server; it shows an address like http://192.168.1.7:8080. Type the numbers here."})),
+      h("p", {class: "hint", text: "Phone and this PC must be on the same Wi-Fi. In the app, start the server; it shows an address like http://192.168.1.7:8080. Type 192.168.1.7 here, or paste the whole address."})),
     rtsp: h("div", {class: "field"}, h("span", {class: "lab", text: "RTSP address"}), rtsp,
       h("p", {class: "hint", text: "From the camera's manual. Hikvision: rtsp://user:pass@IP:554/Streaming/Channels/101. Dahua / CP Plus: rtsp://user:pass@IP:554/cam/realmonitor?channel=1&subtype=0."})),
     video: h("div", {class: "field"}, h("span", {class: "lab", text: "Video"}), vid,
-      h("p", {class: "hint", text: "The video plays in a loop like a live camera, and its vehicles are logged as events. Delete those events afterwards if they were only a test."})),
+      h("p", {class: "hint", text: "A test: the video plays in a loop like a live camera, but its vehicles stay out of the real log, counts and reports. They are listed under Test → Test results and deleted when you remove this camera (or after 24 hours)."})),
     demo: h("p", {class: "hint", text: "Shows a still picture of a car, to check the dashboard works before a camera is connected."}),
   };
   const kindBox = h("div", {});
@@ -1479,7 +1508,10 @@ function cameraForm(body, cam, preset){
   function address(){
     switch (kind.value){
       case "usb": return usbIdx.value;
-      case "phone": return ip.value.trim() ? `${ip.value.trim()}:${port.value || app.value}` : "";
+      case "phone": { // also accept the whole address the app shows, e.g. http://192.168.1.7:8080/video
+        const m = /^(?:[a-z]+:\/\/)?([^/:\s]+)(?::(\d+))?/i.exec(ip.value.trim());
+        return m ? `${m[1]}:${m[2] || port.value || app.value}` : "";
+      }
       case "rtsp": return rtsp.value.trim();
       case "video": return vid.value;
       case "demo": return "demo";
@@ -1529,20 +1561,28 @@ function cameraForm(body, cam, preset){
     } catch (e){ msg.className = "result bad"; msg.textContent = e.message; }
   }}, "Test connection");
   const save = h("button", {class: "btn primary", type: "button", onclick: async () => {
-    const payload = {id: (isNew ? id.value : cam.id).trim(), name: name.value.trim() || id.value.trim(), gate: gate.value.trim() || "Main gate", mode: mode.value, enabled: enabled.checked, line};
+    const payload = {id: isNew ? slug(id.value) : cam.id, name: name.value.trim() || id.value.trim() || "Camera", gate: gate.value.trim() || "Main gate", mode: mode.value, enabled: enabled.checked, line};
     if (address()) payload.source = address();
     else if (kind.value !== "keep"){ msg.className = "result bad"; msg.textContent = "Fill in the camera details first."; return; }
-    try { await api("/api/cameras", {method: "POST", body: payload}); toast("Camera saved"); await loadCameras(); setCameras(body); }
+    try { const c = await api("/api/cameras", {method: "POST", body: payload}); toast(isNew ? `Camera saved (ID ${c.id})` : "Camera saved"); await loadCameras(); setCameras(body); }
     catch (e){ msg.className = "result bad"; msg.textContent = e.message; }
   }}, "Save camera");
   const del = !isNew ? h("button", {class: "btn danger", type: "button", onclick: async () => {
-    if (!confirm(`Remove camera ${cam.id}? Its recorded events are kept.`)) return;
-    await api(`/api/cameras/${encodeURIComponent(cam.id)}`, {method: "DELETE"}); toast("Camera removed"); await loadCameras(); setCameras(body); }}, "Remove") : null;
+    const video = cam.video || "", isTest = !!cam.test;
+    if (!confirm(isTest ? `Remove test camera ${cam.name}? Its test results (events and photos) are deleted. Real events are not touched.` : `Remove camera ${cam.name}? Its recorded events are kept.`)) return;
+    try {
+      const r = await api(`/api/cameras/${encodeURIComponent(cam.id)}`, {method: "DELETE"});
+      toast(r.test ? `Camera removed · ${r.test_events_deleted} test result${r.test_events_deleted === 1 ? "" : "s"} deleted` : "Camera removed");
+      if (video && confirm(`Also delete the video file ${video} to free disk space?`)){
+        await api(`/api/videos/${encodeURIComponent(video)}`, {method: "DELETE"}).then(() => toast(`Deleted ${video}`)).catch((e) => toast(e.message));
+      }
+    } catch (e){ toast(e.message); }
+    await loadCameras(); setCameras(body); }}, "Remove") : null;
   body.replaceChildren(h("section", {class: "panel"}, h("header", {}, h("h2", {text: isNew ? "Add camera" : `Edit ${cam.name}`}), h("span", {class: "spacer"}),
     h("button", {class: "btn", type: "button", onclick: () => setCameras(body)}, "Back")),
     h("div", {class: "body grid"},
       h("div", {class: "formgrid"}, h("div", {class: "field"}, h("label", {text: "Gate"}), gate, gateList), h("div", {class: "field"}, h("label", {text: "Camera name"}), name),
-        h("div", {class: "field"}, h("label", {text: "Role at the gate"}), mode), h("div", {class: "field"}, h("label", {text: "ID (lower-case, no spaces)"}), id), h("label", {class: "check"}, enabled, "Enabled")),
+        h("div", {class: "field"}, h("label", {text: "Role at the gate"}), mode), h("div", {class: "field"}, h("label", {text: "ID (optional; made from the name)"}), id), h("label", {class: "check"}, enabled, "Enabled")),
       h("div", {class: "field"}, h("label", {for: "camKind", text: "Camera type"}), kind), kindBox,
       lineSection, h("div", {class: "actions"}, msg, del, test, save))));
 }

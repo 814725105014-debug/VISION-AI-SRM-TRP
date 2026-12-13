@@ -67,6 +67,24 @@ class EvidenceStore:
         return total
 
 
+TEST_KEEP_S = 24 * 3600.0  # test events (recorded videos, demo picture) are kept one day at most
+
+
+def delete_test_events(
+    db: Database,
+    store: EvidenceStore,
+    *,
+    camera_id: str | None = None,
+    older_than: float | None = None,
+) -> int:
+    """Delete test events and their photos. Real events are never touched."""
+    removed = db.delete_test_events(camera_id, older_than)
+    for e in removed:
+        for col in ("frame_image", "plate_image", "vehicle_image"):
+            store.delete(e.get(col))
+    return len(removed)
+
+
 def apply_retention(
     db: Database, store: EvidenceStore, *, image_days: int, event_days: int, max_bytes: float
 ) -> dict:
@@ -74,6 +92,7 @@ def apply_retention(
     images while the evidence folder is above `max_bytes`. Returns counts for the log."""
     now = time.time()
     removed_images = removed_events = 0
+    removed_tests = delete_test_events(db, store, older_than=now - TEST_KEEP_S)
     img_cutoff = now - image_days * 86400
     rows = db.query(
         "SELECT id, frame_image, plate_image, vehicle_image FROM events WHERE ts < ? AND "
@@ -100,16 +119,18 @@ def apply_retention(
         freed, usage = _shrink_to(db, store, usage, max_bytes * 0.9)
         removed_images += freed
     orphans = sweep_orphans(db, store)
-    if removed_images or removed_events or orphans:
+    if removed_images or removed_events or orphans or removed_tests:
         log.info(
-            "Retention removed %d images, %d events and %d orphan files",
+            "Retention removed %d images, %d events, %d test events and %d orphan files",
             removed_images,
             removed_events,
+            removed_tests,
             orphans,
         )
     return {
         "images": removed_images,
         "events": removed_events,
+        "test_events": removed_tests,
         "orphans": orphans,
         "usage_bytes": usage,
     }

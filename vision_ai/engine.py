@@ -487,6 +487,7 @@ class CameraPipeline:
             "status_reason": verdict.reason,
             "candidates": v.candidates,
             "model_version": self.bundle.version,
+            "test": self.camera.is_test,  # recorded video or demo picture: kept apart, deleted
             "track_boxes": [[round(bt, 3), *bb] for bt, bb in boxes],
         }
         merged = self._merge_duplicate(event, s)
@@ -919,7 +920,6 @@ class Engine:
         if self._key(settings) != old_key and self._model_key:
             self._load_models_async()
 
-    # ---- events to browsers ---------------------------------------------------------------------
     def subscribe(self) -> queue.Queue:
         q: queue.Queue = queue.Queue(maxsize=200)
         with self._sub_lock:
