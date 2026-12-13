@@ -320,7 +320,14 @@ def cmd_camera(args) -> int:
         x1, y1, x2, y2 = (float(v) for v in args.line.split(","))
         line = LineConfig(x1=x1, y1=y1, x2=x2, y2=y2, in_side=args.in_side)
     db.save_camera(
-        CameraConfig(id=args.id, name=args.name or args.id, source=src, mode=args.mode, line=line)
+        CameraConfig(
+            id=args.id,
+            name=args.name or args.id,
+            gate=args.gate,
+            source=src,
+            mode=args.mode,
+            line=line,
+        )
     )
     db.audit("cli", "camera_saved", {"camera": args.id, "address": redact(src), "mode": args.mode})
     print(f"Saved camera '{args.id}' ({redact(src)}, mode {args.mode}).")
@@ -503,6 +510,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one flat parse
     cam.add_argument("action", choices=["add", "list", "remove"])
     cam.add_argument("id", nargs="?")
     cam.add_argument("--name")
+    cam.add_argument("--gate", default="Main gate", help="gate this camera belongs to")
     cam.add_argument("--source")
     cam.add_argument("--mode", choices=["in", "out", "line"], default="line")
     cam.add_argument("--line", help="x1,y1,x2,y2 in 0..1 image coordinates")

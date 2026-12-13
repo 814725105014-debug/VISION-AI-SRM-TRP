@@ -95,6 +95,7 @@ class ReviewBody(BaseModel):
 class CameraBody(BaseModel):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")
     name: str = Field(min_length=1, max_length=60)
+    gate: str | None = Field(None, min_length=1, max_length=40)  # omit to keep (new: "Main gate")
     source: str | None = Field(None, max_length=500)  # omit to keep the stored address
     mode: Literal["in", "out", "line"] = "line"
     line: LineConfig | None = None
@@ -515,6 +516,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
             cam = CameraConfig(
                 id=body.id,
                 name=body.name,
+                gate=(body.gate or (existing.gate if existing else "Main gate")).strip(),
                 source=source,
                 mode=body.mode,
                 line=body.line or (existing.line if existing else LineConfig()),
@@ -567,12 +569,22 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         return await test_source(SourceTestBody(source=cam.source), user, request)
 
     @app.get("/api/cameras/{camera_id}/snapshot.jpg")
-    def snapshot(camera_id: str, _: Security) -> Response:
+    def snapshot(
+        camera_id: str,
+        _: Security,
+        width: int = Query(0, ge=0, le=1920),  # 0: full size; the camera grid asks for small tiles
+        overlay: bool = Query(False),  # draw the vehicle and plate boxes, as on the live video
+    ) -> Response:
         worker = engine.workers.get(camera_id)
-        frame = worker.snapshot() if worker else None
+        frame = None
+        if worker:
+            frame = worker.frame_with_overlay() if overlay else worker.snapshot()
         if frame is None:
             raise HTTPException(404, "No frame from this camera yet")
-        ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        h, w = frame.shape[:2]
+        if width and w > width:
+            frame = cv2.resize(frame, (width, max(1, int(h * width / w))))
+        ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80 if width else 85])
         if not ok:
             raise HTTPException(500, "Could not encode the frame")
         return Response(

@@ -4,31 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VISION AI · Gate console</title>
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <style>
+/* VISION AI gate console. Dark control-room look by default (a gate PC runs day and night);
+   light theme with the theme button. System fonts only: the gate PC may be offline. */
 :root{
-  --bg:#e8ecef; --surface:#fff; --surface-2:#f3f5f7; --ink:#0e1a2b; --muted:#506070; --line:#d2d9e0;
-  --blue:#1b4b9b; --blue-ink:#fff; --green:#17794c; --green-bg:#e3f4ea; --amber:#8f4f00; --amber-bg:#fdf0dc;
-  --red:#b3261e; --red-bg:#fbe4e2; --focus:#1b4b9b; --shadow:0 1px 2px rgba(14,26,43,.06);
-  --in:#17794c; --out:#1b4b9b; --unk:#8f4f00;
+  --bg:#0a1120; --surface:#111b2e; --surface-2:#172338; --surface-3:#1e2c45; --ink:#e8eef7; --muted:#97a6bb; --line:#24344f;
+  --side:#070d19; --side-ink:#c9d4e3; --side-muted:#7c8ba1; --side-active:#16243c;
+  --blue:#4f9cf7; --blue-ink:#04101f; --blue-soft:rgba(79,156,247,.14);
+  --green:#3ddc97; --green-bg:rgba(61,220,151,.13); --amber:#fbbf24; --amber-bg:rgba(251,191,36,.13);
+  --red:#ff7b72; --red-bg:rgba(255,123,114,.13); --focus:#9cc6ff; --shadow:0 1px 0 rgba(255,255,255,.03) inset;
+  --in:#3ddc97; --out:#a78bfa; --unk:#8b9ab0; --dir-ink:#061019;
+  --staff-bg:rgba(79,156,247,.16); --staff-ink:#9cc6ff;
   --barrier:#f2b705; --barrier-ink:#0e1a2b;
   --plate-bg:#fff; --plate-ink:#111; --plate-edge:#111;
   --display:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
-  --r:10px;
+  --r:10px; --side-w:236px;
+  color-scheme:dark;
 }
-:root[data-theme="dark"]{
-  --bg:#0a1422; --surface:#101e30; --surface-2:#16273d; --ink:#e8eef4; --muted:#9aabbd; --line:#22364f;
-  --blue:#7aa8ff; --blue-ink:#07101f; --green:#53c98f; --green-bg:#12301f; --amber:#f2a84e; --amber-bg:#33240f;
-  --red:#ff8a80; --red-bg:#3a1714; --focus:#9dc0ff; --shadow:none; --in:#53c98f; --out:#7aa8ff; --unk:#f2a84e;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0a1422; --surface:#101e30; --surface-2:#16273d; --ink:#e8eef4; --muted:#9aabbd; --line:#22364f;
-    --blue:#7aa8ff; --blue-ink:#07101f; --green:#53c98f; --green-bg:#12301f; --amber:#f2a84e; --amber-bg:#33240f;
-    --red:#ff8a80; --red-bg:#3a1714; --focus:#9dc0ff; --shadow:none; --in:#53c98f; --out:#7aa8ff; --unk:#f2a84e;
-  }
+:root[data-theme="light"]{
+  --bg:#eef2f7; --surface:#fff; --surface-2:#f4f6fa; --surface-3:#e9eef5; --ink:#0e1a2b; --muted:#536176; --line:#dce3ec;
+  --blue:#1b6fc2; --blue-ink:#fff; --blue-soft:#e6f0fb;
+  --green:#147a4a; --green-bg:#e2f5eb; --amber:#8a5300; --amber-bg:#fdf1dc; --red:#b42318; --red-bg:#fde7e5;
+  --focus:#1b6fc2; --shadow:0 1px 2px rgba(14,26,43,.06),0 4px 14px rgba(14,26,43,.04);
+  --in:#159957; --out:#7048e8; --unk:#6b7a90; --dir-ink:#fff;
+  --staff-bg:#e3ecfb; --staff-ink:#1b4b9b;
+  color-scheme:light;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -39,93 +42,157 @@ button,input,select,textarea{font:inherit;color:inherit}
 .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 [hidden]{display:none!important}
 
-/* top bar */
-.top{display:flex;align-items:center;gap:14px;padding:10px clamp(14px,3vw,28px);background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:12px;min-width:0}
-.brand .badge{width:46px;height:46px;flex:none}
-/* the college logo has navy lettering, so it always sits on a white chip (readable in dark mode) */
-.srm{display:block;background:#fff;border-radius:8px;padding:4px 8px;box-sizing:content-box}
-.brand .crest{width:40px;height:40px;flex:none;border-radius:50%}
-:root[data-theme="dark"] .brand .crest{background:#fff;padding:3px}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .brand .crest{background:#fff;padding:3px} }
-.brand h1{margin:0;font-size:19px}
-.brand h1 .plate .txt{letter-spacing:.12em}
-.tabs{display:flex;gap:4px;flex-wrap:wrap}
-.tab{min-height:40px;padding:0 14px;border-radius:var(--r);border:1px solid transparent;background:none;cursor:pointer;font-weight:600;color:var(--muted)}
-.tab[aria-selected="true"]{color:var(--ink);background:var(--surface-2);border-color:var(--line)}
-.tab .count{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--amber-bg);color:var(--amber);font-size:12px}
+/* ---------- app shell: sidebar + top bar ---------- */
+.shell{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);min-height:100vh}
+body.anon .shell{grid-template-columns:minmax(0,1fr)}
+body.anon .side,body.anon .top{display:none}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:18px;padding:18px 14px;background:var(--side);color:var(--side-ink);border-right:1px solid rgba(255,255,255,.06);z-index:8}
+.side-brand{display:flex;align-items:center;gap:11px;padding:2px 6px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
+.side-brand img{width:46px;height:46px;flex:none}
+.side-brand b{display:block;font:700 19px/1.1 var(--display);letter-spacing:.08em;color:#fff}
+.side-brand small{display:block;color:var(--side-muted);font-size:12px;letter-spacing:.02em}
+.tabs{display:flex;flex-direction:column;gap:4px;flex:1;overflow-y:auto;scrollbar-width:none}
+.tab{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;border:0;background:none;cursor:pointer;font-weight:600;color:var(--side-muted);text-align:left;position:relative;transition:background .15s,color .15s}
+.tab:hover{background:rgba(255,255,255,.05);color:var(--side-ink)}
+.tab[aria-selected="true"]{background:var(--side-active);color:#fff}
+.tab[aria-selected="true"]::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;background:#4f9cf7}
+.tab[aria-selected="true"] .i{color:#7db6ff}
+.tab .count{margin-left:auto;min-width:22px;padding:0 7px;border-radius:999px;background:rgba(251,191,36,.18);color:#fbbf24;font-size:12px;text-align:center}
+.side-foot{display:flex;flex-direction:column;gap:12px}
+.srmcard{background:#fff;border-radius:10px;padding:8px 10px;display:block}
+.srmcard img{display:block;width:100%;height:auto}
+.me{display:flex;align-items:center;gap:8px;padding:8px 6px 0;border-top:1px solid rgba(255,255,255,.07)}
+.me .avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--side-active);color:#cfe2ff;font-weight:700;flex:none;text-transform:uppercase}
+.me .who{display:flex;flex-direction:column;min-width:0;font-size:13px;line-height:1.25}
+.me .who b{color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me .who span{color:var(--side-muted)}
+.me .btn{margin-left:auto;background:transparent;border-color:rgba(255,255,255,.14);color:var(--side-ink);min-height:36px;padding:0 10px}
+.me .btn:hover{background:rgba(255,255,255,.06)}
+.scrim{display:none}
+
+.main-col{min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:12px clamp(14px,2.4vw,28px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.titles{display:flex;flex-direction:column;min-width:0}
+.titles h1{margin:0;font:700 21px/1.15 var(--display);letter-spacing:.02em}
+.titles .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search{position:relative;display:flex;align-items:center;width:min(300px,28vw)}
+.search .i{position:absolute;left:11px;color:var(--muted);pointer-events:none}
+.search input{width:100%;padding-left:38px!important}
+.clock{font:600 14px var(--display);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.03em}
+.btn.menu{display:none}
 .spacer{flex:1}
-.pill{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:14px;white-space:nowrap}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
-.pill[data-state="live"] .dot{background:var(--green)}
-.pill[data-state="down"] .dot{background:var(--red)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;transition:background .15s,border-color .15s;text-decoration:none;color:inherit}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.pill[data-state="live"] .dot,.dot.live{background:var(--green);box-shadow:0 0 0 3px var(--green-bg)}
+.pill[data-state="down"] .dot,.dot.down{background:var(--red);box-shadow:0 0 0 3px var(--red-bg)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;transition:background .15s,border-color .15s;text-decoration:none;color:inherit;white-space:nowrap}
 .btn:hover{background:var(--surface-2);border-color:var(--muted)}
 .btn.primary{background:var(--blue);color:var(--blue-ink);border-color:var(--blue)}
-.btn.good{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.good{background:var(--green);color:var(--dir-ink);border-color:var(--green)}
 .btn.danger{color:var(--red)}
 .btn.icon{width:40px;padding:0}
 .btn[disabled]{opacity:.55;cursor:progress}
-.user{color:var(--muted);font-size:14px}
+.btn[aria-pressed="true"]{background:var(--blue-soft);border-color:var(--blue);color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.seg .btn{border:0;border-radius:0;min-height:36px}
+.seg .btn+.btn{border-left:1px solid var(--line)}
 
-main{padding:18px clamp(14px,3vw,28px) 40px;max-width:1560px;margin:0 auto}
+main{padding:20px clamp(14px,2.4vw,28px) 40px;width:100%;max-width:1680px;margin:0 auto}
+body.anon main{max-width:none;padding:0}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);min-width:0}
 .panel>header{display:flex;align-items:center;gap:12px;padding:14px 16px 0;flex-wrap:wrap}
-.panel h2{margin:0;font:600 17px/1.2 var(--display);letter-spacing:.02em}
+.panel h2{margin:0;font:600 16px/1.2 var(--display);letter-spacing:.03em}
 .panel .body{padding:14px 16px 16px}
 .sub{color:var(--muted);font-size:13px}
 .grid{display:grid;gap:18px}
-.live{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr)}
+.live{grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);align-items:start}
 .two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
 
-/* barrier band: shown only when the camera or AI is down, so the stripe always means "not reading plates" */
-.band{display:flex;align-items:center;gap:12px;padding:10px clamp(14px,3vw,28px);font-weight:700;color:var(--barrier-ink);
+/* barrier band: only when no plates are being read */
+.band{display:flex;align-items:center;gap:12px;padding:10px clamp(14px,2.4vw,28px);font-weight:700;color:var(--barrier-ink);
   background:repeating-linear-gradient(-45deg,var(--barrier) 0 22px,#ffd34d 22px 44px);border-bottom:1px solid rgba(0,0,0,.15)}
 .band span{background:var(--barrier);padding:2px 8px;border-radius:4px;white-space:nowrap}
 .band small{font-weight:500}
 
-/* last vehicle: the one thing a guard needs at a glance */
-.lastv{display:grid;grid-template-columns:minmax(0,1fr) 150px;grid-template-areas:"plate plate" "info photo";gap:12px 14px;padding:14px 16px 16px;cursor:pointer;border-left:6px solid var(--muted)}
+/* ---------- KPI cards (vs this time yesterday) ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.kpi{position:relative;display:flex;flex-direction:column;gap:2px;padding:14px 16px 14px 18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;text-align:left}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line)}
+.kpi.in::before{background:var(--in)}.kpi.out::before{background:var(--out)}.kpi.warn::before{background:var(--amber)}.kpi.campus::before{background:var(--blue)}
+button.kpi{cursor:pointer;font:inherit;color:inherit}button.kpi:hover{background:var(--surface-2)}
+.kpi span{color:var(--muted);font-size:13px;font-weight:600}
+.kpi b{display:block;font:700 34px/1.1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.kpi.approx b::before{content:"≈ ";color:var(--muted);font-weight:400}
+.kpi .delta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12.5px;color:var(--muted);font-weight:500}
+.kpi .delta i{white-space:nowrap;font-style:normal;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* ---------- live camera ---------- */
+.camtabs{display:flex;gap:6px;flex-wrap:wrap}
+.camtabs .btn{min-height:34px;padding:0 10px;font-size:13.5px}
+.camtabs .btn small{color:var(--muted);font-weight:500}
+.feed{position:relative;aspect-ratio:16/9;background:#03060b;overflow:hidden;margin-top:12px}
+.feed img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.feed .live-tag{position:absolute;left:12px;top:12px;display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:999px;background:rgba(3,6,11,.7);color:#fff;font:700 12px var(--display);letter-spacing:.1em}
+.feed .live-tag .dot{background:#ff5a52;box-shadow:0 0 0 3px rgba(255,90,82,.25)}
+.feed[data-state="down"] .live-tag{display:none}
+.offline{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:rgba(3,6,11,.86);color:#e8eef2}
+.feed[data-state="down"] .offline{display:flex}
+.offline p{margin:0;max-width:40ch;color:#b4c2cc}
+.offline strong{font:600 20px/1.2 var(--display)}
+.hud{display:flex;flex-wrap:wrap;gap:6px 20px;padding:11px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.hud b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* gates today */
+.gates{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding:14px 16px 16px}
+.gate{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2);display:flex;flex-direction:column;gap:10px}
+.gate h3{margin:0;font:700 15px var(--display);letter-spacing:.03em;display:flex;align-items:center;gap:8px}
+.gate .counts{display:flex;gap:16px}
+.gate .counts div{display:flex;flex-direction:column}
+.gate .counts b{font:700 24px/1 var(--display);font-variant-numeric:tabular-nums}
+.gate .counts .in b{color:var(--in)}.gate .counts .out b{color:var(--out)}
+.gate .counts span{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em}
+.gate ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.gate li{display:flex;align-items:center;gap:8px;min-width:0}
+.gate li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* role of a camera: Entry / Exit / Both */
+.role{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;font:700 11px var(--display);letter-spacing:.08em;text-transform:uppercase;flex:none}
+.role.in{background:var(--green-bg);color:var(--in)}.role.out{background:rgba(167,139,250,.16);color:var(--out)}.role.line{background:var(--surface-3);color:var(--muted)}
+:root[data-theme="light"] .role.out{background:#efe9fe}
+
+/* last vehicle */
+.lastv{display:grid;grid-template-columns:minmax(0,1fr) 150px;grid-template-areas:"plate plate" "info photo";gap:12px 14px;padding:14px 16px 16px;cursor:pointer;border-left:6px solid var(--muted);margin-top:10px}
 .lastv[data-dir="IN"]{border-left-color:var(--in)}.lastv[data-dir="OUT"]{border-left-color:var(--out)}.lastv[data-dir="UNKNOWN"]{border-left-color:var(--unk)}
-.lastv>.plate{grid-area:plate;justify-self:start;font-size:clamp(28px,2.9vw,46px)}
+.lastv:hover{background:var(--surface-2)}
+.lastv>.plate{grid-area:plate;justify-self:start;max-width:100%;font-size:clamp(22px,1.95vw,36px)}
 .lastv .info{grid-area:info;min-width:0}
 .lastv .photo{grid-area:photo}
 .lastv .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .lastv .row+.row{margin-top:10px}
 .lastv .dir{height:30px;min-width:64px;font-size:15px}
 .lastv .when{font:700 22px/1 var(--display);font-variant-numeric:tabular-nums}
-.lastv .photo{width:150px;height:100px;border-radius:8px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line)}
+.lastv .photo{width:150px;height:100px;border-radius:8px;overflow:hidden;background:#03060b;border:1px solid var(--line)}
 .lastv .photo img{width:100%;height:100%;object-fit:cover;display:block}
 .lastv.new{animation:rowin 1.8s ease-out}
 .listhead{display:flex;align-items:center;gap:10px;padding:10px 16px 0;border-top:1px solid var(--line)}
-.listhead h3{margin:0;font:600 14px var(--display);color:var(--muted)}
+.listhead h3{margin:0;font:600 14px var(--display);color:var(--muted);letter-spacing:.04em}
 
-/* feed */
-.camtabs{display:flex;gap:6px;flex-wrap:wrap}
-.feed{position:relative;aspect-ratio:16/9;background:#05080b;overflow:hidden;margin-top:12px}
-.feed img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
-.offline{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:rgba(5,8,11,.86);color:#e8eef2}
-.feed[data-state="down"] .offline{display:flex}
-.offline p{margin:0;max-width:40ch;color:#b4c2cc}
-.offline strong{font:600 20px/1.2 var(--display)}
-.hud{display:flex;flex-wrap:wrap;gap:6px 20px;padding:11px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
-.hud b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-
-/* plate widget: modelled on an Indian HSRP plate */
-.plate{display:inline-flex;align-items:stretch;background:var(--plate-bg);color:var(--plate-ink);border:2px solid var(--plate-edge);border-radius:7px;overflow:hidden;font-family:var(--display);font-weight:700;line-height:1;vertical-align:middle}
+/* plate widget: an Indian HSRP plate (white in both themes, like the real thing) */
+.plate{display:inline-flex;align-items:stretch;background:var(--plate-bg);color:var(--plate-ink);border:2px solid var(--plate-edge);border-radius:7px;overflow:hidden;font-family:var(--display);font-weight:700;line-height:1;vertical-align:middle;box-shadow:0 1px 0 rgba(0,0,0,.25)}
 .plate .ind{display:flex;align-items:center;justify-content:center;background:#1b4b9b;color:#fff;padding:0 5px;font-size:.38em;letter-spacing:.06em}
 .plate .txt{padding:.22em .5em;letter-spacing:.07em;white-space:nowrap}
 .plate.uncertain{border-style:dashed;opacity:.85}
 .plate.none .txt{color:#777;font-style:italic;letter-spacing:0}
-.plate.s{font-size:18px}.plate.m{font-size:24px}.plate.l{font-size:clamp(28px,3.6vw,42px)}
+.plate.s{font-size:17px}.plate.m{font-size:24px}.plate.l{font-size:clamp(28px,3.6vw,42px)}
 
 .badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
 .badge.accepted,.badge.confirmed,.badge.corrected{background:var(--green-bg);color:var(--green)}
 .badge.pending{background:var(--amber-bg);color:var(--amber)}
 .badge.rejected{background:var(--red-bg);color:var(--red)}
-.dir{display:inline-flex;align-items:center;justify-content:center;min-width:50px;height:24px;padding:0 8px;border-radius:6px;font:700 12.5px var(--display);letter-spacing:.06em;color:#fff}
+.dir{display:inline-flex;align-items:center;justify-content:center;min-width:50px;height:24px;padding:0 8px;border-radius:6px;font:700 12.5px var(--display);letter-spacing:.06em;color:var(--dir-ink)}
 .dir.IN{background:var(--in)}.dir.OUT{background:var(--out)}.dir.UNKNOWN{background:var(--unk)}
-:root[data-theme="dark"] .dir{color:#07101f}
 
 /* event cards */
 .cards{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -133,21 +200,50 @@ main{padding:18px clamp(14px,3vw,28px) 40px;max-width:1560px;margin:0 auto}
 .card:hover{background:var(--surface-2)}
 .card.new{animation:rowin 1.8s ease-out}
 @keyframes rowin{0%{background:var(--green-bg)}100%{background:transparent}}
-.thumb{width:96px;height:64px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;display:block}
-.thumb img{width:100%;height:100%;object-fit:contain;display:block;background:#05080b}
+.thumb{width:96px;height:64px;border-radius:7px;background:#03060b;border:1px solid var(--line);overflow:hidden;display:block}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block;background:#03060b}
 .card .meta{display:flex;flex-direction:column;gap:6px;min-width:0}
 .line1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .muted{color:var(--muted);font-size:13px}
 .num{font-variant-numeric:tabular-nums}
 
+/* ---------- camera wall ---------- */
+.camwall{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;align-items:start}
+.camlist{position:sticky;top:84px;max-height:calc(100vh - 110px);overflow:auto}
+.camlist .gatehead{display:flex;align-items:center;gap:8px;width:100%;padding:12px 16px 6px;border:0;background:none;cursor:pointer;color:var(--muted);font:700 12px var(--display);letter-spacing:.1em;text-transform:uppercase;text-align:left}
+.camlist .gatehead:hover,.camlist .gatehead[aria-pressed="true"]{color:var(--ink)}
+.camlist .gatehead span{margin-left:auto;font-weight:600;letter-spacing:0}
+.camlist .camrow{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 16px 0 22px;border:0;background:none;cursor:pointer;text-align:left;font-weight:600;font-size:14px}
+.camlist .camrow:hover{background:var(--surface-2)}
+.camlist .camrow[aria-pressed="true"]{background:var(--blue-soft)}
+.camlist .camrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.camlist .all{margin:12px 16px 0;width:calc(100% - 32px)}
+.wall{display:grid;gap:10px;padding:14px 16px 16px}
+.wall[data-lay="1"]{grid-template-columns:1fr}
+.wall[data-lay="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wall[data-lay="9"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{position:relative;margin:0;aspect-ratio:16/9;background:#03060b;border-radius:10px;overflow:hidden;cursor:pointer;border:1px solid var(--line)}
+.tile:hover{border-color:var(--blue)}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.tile figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;padding:22px 12px 9px;background:linear-gradient(transparent,rgba(3,6,11,.85));color:#fff;font-size:13px;font-weight:600}
+.tile figcaption .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile figcaption .role{margin-left:auto}
+.tile .tmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9fb0c4;font-size:14px;text-align:center;padding:16px}
+.tile.empty-slot{cursor:default;border-style:dashed;background:transparent}
+.tile.empty-slot:hover{border-color:var(--line)}
+
+/* ---------- history photo cards (NEVO-style results) ---------- */
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:16px}
+.shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2);cursor:pointer;display:flex;flex-direction:column}
+.shot:hover{border-color:var(--blue)}
+.shot .pic{position:relative;aspect-ratio:4/3;background:#03060b}
+.shot .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot .pic .dir{position:absolute;left:10px;top:10px}
+.shot .meta{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.tthumb{width:76px;height:30px;border-radius:5px;background:#03060b;border:1px solid var(--line);overflow:hidden;display:block}
+.tthumb img{width:100%;height:100%;object-fit:contain;display:block}
+
 /* stats */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.kpi{padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:4px}
-.kpi.in{border-left-color:var(--in)}.kpi.out{border-left-color:var(--out)}.kpi.warn{border-left-color:var(--barrier)}
-button.kpi{text-align:left;cursor:pointer;font:inherit;color:inherit}button.kpi:hover{background:var(--surface-2)}
-.kpi b{display:block;font:700 30px/1.1 var(--display);font-variant-numeric:tabular-nums}
-.kpi span{color:var(--muted);font-size:13px}
-.kpi.approx b::before{content:"≈ ";color:var(--muted);font-weight:400}
 svg.chart{width:100%;height:auto;display:block}
 svg.chart text{fill:var(--muted);font-size:10px;font-family:var(--body)}
 .legend{display:flex;gap:14px;font-size:13px;color:var(--muted)}
@@ -158,9 +254,11 @@ svg.chart text{fill:var(--muted);font-size:10px;font-family:var(--body)}
 
 /* forms and tables */
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+#histForm .actions{grid-column:1/-1}
 .field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .field label,.field .lab{font-weight:600;font-size:13px}
-input[type=text],input[type=password],input[type=number],input[type=search],input[type=datetime-local],select,textarea{min-height:40px;padding:0 10px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface-2);width:100%}
+input[type=text],input[type=password],input[type=number],input[type=search],input[type=datetime-local],select,textarea{min-height:40px;padding:0 10px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface-2);width:100%;min-width:0}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 textarea{padding:8px 10px;min-height:60px}
 .check{display:flex;gap:10px;align-items:center;min-height:40px}
 .check input{width:18px;height:18px}
@@ -171,7 +269,7 @@ textarea{padding:8px 10px;min-height:60px}
 .tablewrap{overflow:auto;border-top:1px solid var(--line)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--surface-2);position:sticky;top:0}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;background:var(--surface-2);position:sticky;top:0}
 tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--surface-2)}
 .pager{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:10px 16px}
@@ -184,35 +282,35 @@ tbody tr:hover{background:var(--surface-2)}
 .evidence img{width:100%;display:block}
 .evidence .side{display:flex;flex-direction:column;gap:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:2px 9px;border:1px solid var(--line);border-radius:999px;font-size:13px;background:var(--surface-2)}
+button.chip{cursor:pointer;font:inherit;font-size:13px;color:inherit;min-height:30px}
+button.chip[aria-pressed="true"]{background:var(--blue);color:var(--blue-ink);border-color:var(--blue)}
+
 /* registered-vehicle categories */
 .cat{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:6px;font-size:12.5px;font-weight:700;white-space:nowrap;border:1px solid transparent;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.cat.staff{background:#e3ecfb;color:#1b4b9b}.cat.student{background:var(--green-bg);color:var(--green)}
-.cat.college_bus{background:var(--barrier);color:var(--barrier-ink)}.cat.visitor,.cat.service{background:var(--surface-2);color:var(--ink);border-color:var(--line)}
+.cat.staff{background:var(--staff-bg);color:var(--staff-ink)}.cat.student{background:var(--green-bg);color:var(--green)}
+.cat.college_bus{background:var(--barrier);color:var(--barrier-ink)}.cat.visitor,.cat.service{background:var(--surface-3);color:var(--ink);border-color:var(--line)}
 .cat.blocked{background:#b3261e;color:#fff}
 .cat.possible{background:transparent;color:var(--amber);border:1.5px dashed var(--amber)}
-:root[data-theme="dark"] .cat.staff{background:#16294a;color:#9dc0ff}
 .cat .who{font-weight:500;overflow:hidden;text-overflow:ellipsis}
-button.chip{cursor:pointer;font:inherit;font-size:13px;color:inherit}
-button.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.alarm{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px clamp(14px,3vw,28px);background:#b3261e;color:#fff;font-weight:700}
 .vehfilters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto}
-@media (max-width:560px){ .vehfilters{grid-template-columns:1fr} }
-@media (max-width:1560px){ .user{display:none} }
+
+/* blocked-vehicle alarm */
+.alarm{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px clamp(14px,2.4vw,28px);background:#b3261e;color:#fff;font-weight:700}
 .alarm.possible{background:var(--amber-bg);color:var(--amber);border-bottom:2px dashed var(--amber)}
 .alarm .plate{font-size:22px}
 .alarm .txt2{display:flex;flex-direction:column;line-height:1.3}.alarm .txt2 small{font-weight:500}
 .alarm .btn{background:rgba(255,255,255,.95);color:#111;border-color:transparent}
 .alarm:not(.possible){animation:flash 1s ease-in-out 3}
 @keyframes flash{50%{filter:brightness(1.35)}}
-.chip{padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:13px;background:var(--surface-2)}
 
 /* review */
 .rv{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);gap:16px;padding:16px;border-top:1px solid var(--line)}
 .rv .form{display:flex;flex-direction:column;gap:10px}
 .rv .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-/* test tab */
-.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:120px;padding:18px;border:2px dashed var(--line);border-radius:10px;background:var(--surface-2);cursor:pointer;text-align:center}
+/* test */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:120px;padding:18px;border:2px dashed var(--line);border-radius:12px;background:var(--surface-2);cursor:pointer;text-align:center}
 .drop:hover,.drop.over{border-color:var(--blue)}
 .drop:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .drop strong{font:600 17px var(--display)}
@@ -220,67 +318,132 @@ button.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);bord
 .photoout img{width:100%;display:block;border-radius:8px;border:1px solid var(--line)}
 .pread{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
 .upbar{height:10px;border-radius:5px;background:var(--surface-2);overflow:hidden}.upbar span{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
-@media (max-width:900px){ .photoout{grid-template-columns:1fr} }
 
 /* settings */
 .settings-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .settings-nav .btn[aria-pressed="true"]{background:var(--blue);color:var(--blue-ink);border-color:var(--blue)}
 .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.linebox{position:relative;background:#05080b;border-radius:10px;overflow:hidden;aspect-ratio:16/9;cursor:crosshair}
+.linebox{position:relative;background:#03060b;border-radius:10px;overflow:hidden;aspect-ratio:16/9;cursor:crosshair}
 .linebox img,.linebox canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .sysgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
 .sysgrid .wide{grid-column:span 2}
-@media (max-width:700px){ .sysgrid .wide{grid-column:auto} }
 pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;background:var(--surface-2);padding:10px;border-radius:8px;margin:0}
 
-/* login + dialog */
-.login{max-width:400px;margin:7vh auto;padding:26px}
-.login .logos{display:grid;justify-items:center;gap:14px;margin:0 0 18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
-.login .logos .badge{width:132px;height:132px}
-.login .logos .srm{width:min(300px,100%);height:auto}
-.login h2{font:700 24px var(--display);margin:0 0 4px}
-dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:0;width:min(980px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:0 24px 70px rgba(0,0,0,.35)}
-dialog::backdrop{background:rgba(5,10,15,.55)}
+/* ---------- sign in: split brand screen ---------- */
+.login{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(380px,.9fr);min-height:100vh}
+.login-brand{position:relative;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:48px clamp(28px,6vw,90px);color:#e8eef7;overflow:hidden;
+  background:radial-gradient(900px 500px at 15% 10%,rgba(79,156,247,.22),transparent 60%),radial-gradient(700px 500px at 90% 90%,rgba(167,139,250,.18),transparent 60%),#060c18}
+.login-brand::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
+.login-brand>*{position:relative;z-index:1}
+.login-brand .badge{width:150px;height:150px}
+.login-brand .name{font:700 clamp(34px,4vw,52px)/1 var(--display);letter-spacing:.1em;margin:0;color:#fff}
+.login-brand .tag{margin:0;max-width:34ch;color:#a9b8cc;font-size:17px}
+.login-brand ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;color:#cdd8e6}
+.login-brand li{display:flex;gap:10px;align-items:center}
+.login-brand li .i{color:#7db6ff}
+.login-brand .srmcard{width:min(320px,100%);margin-top:8px}
+.login-form{display:flex;flex-direction:column;justify-content:center;padding:48px clamp(24px,5vw,72px);background:var(--surface)}
+.login-form>*{width:100%;max-width:400px}
+.login-form h2{font:700 28px var(--display);margin:0 0 4px;letter-spacing:.02em}
+.login-form .dlg{padding:18px 0 0!important}
+.login-form .btn.primary{min-height:46px;font-size:16px}
+
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:0;width:min(980px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+dialog::backdrop{background:rgba(3,6,11,.65)}
 .dlg{padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px}
 .dlg h2{margin:0;font:700 20px var(--display)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:20;max-width:90vw}
 
-@media (max-width:1020px){ .live{grid-template-columns:minmax(0,1fr)} .rv{grid-template-columns:1fr} }
-@media (max-width:720px){
-  .top{position:static;gap:8px 10px}
-  .tabs{order:5;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  .tab{flex:none}
-  .user{display:none}
-  #view-live>[aria-label="Vehicles at the gate"]{order:-1}
-  .lastv{grid-template-columns:1fr;grid-template-areas:"plate" "info" "photo"}.lastv .photo{width:100%;height:auto;aspect-ratio:3/2}
+/* ---------- responsive ---------- */
+@media (max-width:1280px){ .clock{display:none} }
+@media (max-width:1180px){
+  :root{--side-w:76px}
+  .side{padding:18px 10px;align-items:center}
+  .side-brand{padding:2px 0 14px}
+  .side-brand div,.tab span,.srmcard,.me .who{display:none}
+  .tab{justify-content:center;width:52px;padding:0}
+  .tab[aria-selected="true"]::before{left:-10px}
+  .tab .count{position:absolute;top:2px;right:0;min-width:18px;padding:0 4px;font-size:11px}
+  .me{flex-direction:column;padding:8px 0 0}.me .btn{margin:0;padding:0 8px;font-size:12px}
+  .live{grid-template-columns:minmax(0,1fr)}
+  .rv{grid-template-columns:1fr}
 }
-@media (max-width:560px){ .evidence{grid-template-columns:1fr} .card{grid-template-columns:72px 1fr} .thumb{width:72px;height:50px} .rv .grid2{grid-template-columns:1fr} }
+@media (max-width:900px){ .photoout{grid-template-columns:1fr} .camwall{grid-template-columns:1fr} .camlist{position:static;max-height:none} .login{grid-template-columns:1fr} .login-brand{padding:36px 24px;gap:16px} .login-brand ul{display:none} .login-brand .badge{width:96px;height:96px} }
+@media (max-width:760px){
+  :root{--side-w:0px}
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;left:0;top:0;bottom:0;width:260px;align-items:stretch;transform:translateX(-105%);transition:transform .2s ease-out;padding:18px 14px}
+  .side.open{transform:none;box-shadow:0 0 0 100vmax rgba(3,6,11,.6)}
+  .side-brand div,.tab span,.srmcard{display:revert}
+  .me .who{display:flex}
+  .side-brand{display:flex}
+  .tab{justify-content:flex-start;width:auto;padding:0 12px}
+  .tab[aria-selected="true"]::before{left:-14px}
+  .tab .count{position:static;margin-left:auto}
+  .me{flex-direction:row}.me .btn{margin-left:auto}
+  .btn.menu{display:inline-flex}
+  .top{gap:8px;flex-wrap:wrap}
+  .search{order:5;width:100%}
+  .pill #connText{display:none}.pill{padding:0 12px}
+  .titles h1{font-size:18px}
+  .lastv{grid-template-columns:1fr;grid-template-areas:"plate" "info" "photo"}.lastv .photo{width:100%;height:auto;aspect-ratio:3/2}
+  .live>[aria-label="Vehicles at the gate"]{order:-1}
+  .wall[data-lay="9"],.wall[data-lay="4"]{grid-template-columns:1fr}
+  .sysgrid .wide{grid-column:auto}
+  .vehfilters{grid-template-columns:1fr}
+}
+@media (max-width:560px){ .evidence{grid-template-columns:1fr} .card{grid-template-columns:72px 1fr} .thumb{width:72px;height:50px} .rv .grid2{grid-template-columns:1fr} .kpi b{font-size:28px} .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} .kpi{padding:12px 12px 12px 16px} }
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important} }
 </style>
 </head>
-<body>
+<body class="anon">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17h14v-4l-2-5H7l-2 5v4z"/><circle cx="8" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="M5 13h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-test" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M7 5l1.5-2h7L17 5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-gate" viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8M7 17h10"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
 </svg>
 
-<header class="top">
-  <div class="brand"><img class="badge" src="/static/vision-ai-logo.png" alt="" width="46" height="46"><h1><span class="plate" aria-label="VISION AI"><span class="ind" aria-hidden="true">IND</span><span class="txt" aria-hidden="true">VISION AI</span></span></h1><img class="crest" src="/static/srm-crest.png" alt="SRM TRP Engineering College" title="SRM TRP Engineering College, Tiruchirappalli" width="38" height="38"></div>
-  <nav class="tabs" role="tablist" id="tabs" hidden>
-    <button class="tab" role="tab" data-tab="live" aria-selected="true">Live</button>
-    <button class="tab" role="tab" data-tab="history" aria-selected="false">History</button>
-    <button class="tab" role="tab" data-tab="analytics" aria-selected="false">Analytics</button>
-    <button class="tab" role="tab" data-tab="vehicles" aria-selected="false">Vehicles</button>
-    <button class="tab" role="tab" data-tab="review" aria-selected="false" data-role="operator">Review<span class="count" id="reviewCount" hidden></span></button>
-    <button class="tab" role="tab" data-tab="test" aria-selected="false" data-role="operator">Test</button>
-    <button class="tab" role="tab" data-tab="settings" aria-selected="false" data-role="admin">Settings</button>
+<div class="shell">
+<aside class="side" id="side" aria-label="VISION AI">
+  <div class="side-brand"><img src="/static/vision-ai-logo.png" alt="" width="46" height="46"><div><b>VISION AI</b><small>Campus gate monitoring</small></div></div>
+  <nav class="tabs" role="tablist" id="tabs" aria-orientation="vertical" aria-label="Sections">
+    <button class="tab" role="tab" data-tab="live" aria-selected="true" title="Dashboard"><svg class="i" aria-hidden="true"><use href="#i-dash"/></svg><span>Dashboard</span></button>
+    <button class="tab" role="tab" data-tab="cameras" aria-selected="false" title="Cameras"><svg class="i" aria-hidden="true"><use href="#i-cam"/></svg><span>Cameras</span></button>
+    <button class="tab" role="tab" data-tab="history" aria-selected="false" title="Vehicle log"><svg class="i" aria-hidden="true"><use href="#i-log"/></svg><span>Vehicle log</span></button>
+    <button class="tab" role="tab" data-tab="vehicles" aria-selected="false" title="Registered vehicles"><svg class="i" aria-hidden="true"><use href="#i-car"/></svg><span>Registered vehicles</span></button>
+    <button class="tab" role="tab" data-tab="analytics" aria-selected="false" title="Reports"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span>Reports</span></button>
+    <button class="tab" role="tab" data-tab="review" aria-selected="false" data-role="operator" title="Review"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Review</span><span class="count" id="reviewCount" hidden></span></button>
+    <button class="tab" role="tab" data-tab="test" aria-selected="false" data-role="operator" title="Test with a photo or video"><svg class="i" aria-hidden="true"><use href="#i-test"/></svg><span>Test</span></button>
+    <button class="tab" role="tab" data-tab="settings" aria-selected="false" data-role="admin" title="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
   </nav>
-  <div class="spacer"></div>
+  <div class="side-foot">
+    <div class="srmcard"><img src="/static/srm-logo.png" alt="SRM Group of Institutions, Tiruchirappalli" width="208" height="60"></div>
+    <div class="me"><span class="avatar" id="avatar" aria-hidden="true"></span><span class="who"><b id="who"></b><span id="whoRole"></span></span>
+      <button class="btn" id="logout" type="button">Sign out</button></div>
+  </div>
+</aside>
+<div class="main-col">
+<header class="top">
+  <button class="btn icon menu" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side"><svg class="i"><use href="#i-menu"/></svg></button>
+  <div class="titles"><h1 id="pageTitle">Dashboard</h1><span class="sub" id="pageSub"></span></div>
+  <span class="spacer"></span>
+  <form class="search" id="topSearch" role="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><label class="sr" for="qPlate">Find a plate</label><input id="qPlate" type="search" placeholder="Find a plate, e.g. TN45AB" autocomplete="off" maxlength="16"></form>
+  <div class="clock" id="clock" aria-hidden="true"></div>
   <div class="pill" id="conn" data-state="idle" role="status"><i class="dot"></i><span id="connText">Starting…</span></div>
-  <span class="user" id="who"></span>
-  <button class="btn" id="logout" type="button" hidden>Sign out</button>
-  <button class="btn icon" id="theme" type="button" aria-label="Switch colour theme"><svg class="i"><use id="themeIcon" href="#i-moon"/></svg></button>
+  <button class="btn icon" id="theme" type="button" aria-label="Switch colour theme"><svg class="i"><use id="themeIcon" href="#i-sun"/></svg></button>
 </header>
 
 <div class="band" id="band" role="alert" hidden><span id="bandTitle">Not reading plates</span><small id="bandBody"></small></div>
@@ -288,11 +451,19 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
 
 <main>
   <!-- sign in -->
-  <section class="panel login" id="loginView" hidden>
-    <div class="logos">
-      <img class="badge" src="/static/vision-ai-logo.png" alt="VISION AI" width="132" height="132">
-      <img class="srm" src="/static/srm-logo.png" alt="SRM TRP Engineering College, Tiruchirappalli" width="300" height="87">
+  <section class="login" id="loginView" hidden>
+    <div class="login-brand">
+      <img class="badge" src="/static/vision-ai-logo.png" alt="" width="150" height="150">
+      <p class="name">VISION AI</p>
+      <p class="tag">Automatic number-plate gate monitoring. Every vehicle in and out, logged with its photo.</p>
+      <ul>
+        <li><svg class="i" aria-hidden="true"><use href="#i-gate"/></svg>Entry and exit cameras for every gate</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Instant alarm for blocked vehicles</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Runs on this PC. No data leaves the campus</li>
+      </ul>
+      <div class="srmcard"><img src="/static/srm-logo.png" alt="SRM Group of Institutions, Tiruchirappalli" width="320" height="93"></div>
     </div>
+    <div class="login-form">
     <h2>Sign in</h2>
     <p class="hint" id="loginHint">Gate console for security staff, operators and administrators.</p>
     <form id="loginForm" class="dlg" style="padding:14px 0 0">
@@ -308,33 +479,62 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
       <div class="result bad" id="setupErr" role="alert"></div>
       <button class="btn primary" type="submit">Create account and sign in</button>
     </form>
+    </div>
   </section>
 
-  <!-- live -->
-  <section id="view-live" class="grid live" hidden>
-    <div class="grid" style="align-content:start">
-      <section class="panel" aria-label="Live camera">
-        <header><h2>Live camera</h2><div class="camtabs" id="camTabs"></div><span class="spacer"></span><span class="sub" id="camMode"></span></header>
-        <div class="feed" id="feed" data-state="down">
-          <img id="video" alt="Live camera view with vehicles and plates outlined">
-          <div class="offline"><strong id="offTitle">No camera yet</strong><p id="offBody">An administrator can add one under Settings → Cameras.</p></div>
-        </div>
-        <div class="hud" id="hud"></div>
+  <!-- dashboard -->
+  <section id="view-live" class="grid" hidden>
+    <section class="kpis" id="liveKpis" aria-label="Today at the gates"></section>
+    <div class="grid live">
+      <div class="grid" style="align-content:start">
+        <section class="panel" aria-label="Live camera">
+          <header><h2>Live camera</h2><div class="camtabs" id="camTabs"></div><span class="spacer"></span><span class="sub" id="camMode"></span></header>
+          <div class="feed" id="feed" data-state="down">
+            <img id="video" alt="Live camera view with vehicles and plates outlined">
+            <span class="live-tag"><i class="dot"></i>LIVE</span>
+            <div class="offline"><strong id="offTitle">No camera yet</strong><p id="offBody">An administrator can add one under Settings → Cameras.</p></div>
+          </div>
+          <div class="hud" id="hud"></div>
+        </section>
+        <section class="panel" aria-label="Gates today">
+          <header><h2>Gates today</h2><span class="spacer"></span><button class="btn" type="button" id="toWall"><svg class="i" aria-hidden="true"><use href="#i-cam"/></svg>All cameras</button></header>
+          <div class="gates" id="gates"></div>
+        </section>
+      </div>
+      <section class="panel" aria-label="Vehicles at the gate">
+        <header><h2>Last vehicle</h2><span class="spacer"></span><span class="sub" id="lastAgo" aria-live="off"></span></header>
+        <div id="lastVehicle"></div>
+        <div class="listhead"><h3>Earlier</h3><span class="sub">Newest first. Select one for photos and details.</span></div>
+        <ul class="cards" id="latest" style="margin-top:6px"></ul>
       </section>
-      <section class="kpis" id="liveKpis"></section>
     </div>
-    <section class="panel" aria-label="Vehicles at the gate">
-      <header><h2>Last vehicle</h2><span class="spacer"></span><span class="sub" id="lastAgo" aria-live="off"></span></header>
-      <div id="lastVehicle"></div>
-      <div class="listhead"><h3>Earlier</h3><span class="sub">Newest first. Select one for photos and details.</span></div>
-      <ul class="cards" id="latest" style="margin-top:6px"></ul>
-    </section>
+  </section>
+
+  <!-- camera wall -->
+  <section id="view-cameras" hidden>
+    <div class="camwall">
+      <section class="panel camlist" aria-label="Cameras by gate">
+        <header><h2>Gates and cameras</h2><span class="sub" id="camCount"></span></header>
+        <button class="btn all" type="button" id="wallAll">Show all cameras</button>
+        <div id="camList" style="padding-bottom:10px"></div>
+      </section>
+      <section class="panel">
+        <header><h2 id="wallTitle">All cameras</h2><span class="sub" id="wallSub"></span><span class="spacer"></span>
+          <div class="seg" role="group" aria-label="Layout">
+            <button class="btn" type="button" data-lay="1" aria-pressed="false" title="One camera, live video">1</button><button class="btn" type="button" data-lay="4" aria-pressed="true" title="Four cameras">2×2</button><button class="btn" type="button" data-lay="9" aria-pressed="false" title="Nine cameras">3×3</button>
+          </div>
+          <div class="seg" id="wallPager" hidden><button class="btn" type="button" id="wallPrev" aria-label="Previous cameras">‹</button><button class="btn" type="button" id="wallNext" aria-label="Next cameras">›</button></div></header>
+        <div class="wall" id="wall" data-lay="4"></div>
+        <p class="hint" style="padding:0 16px 14px">Tiles refresh about once a second. Select a tile for full live video of that camera.</p>
+      </section>
+    </div>
   </section>
 
   <!-- history -->
   <section id="view-history" hidden>
     <section class="panel">
-      <header><h2>Vehicle history</h2><span class="sub" id="histCount"></span><span class="spacer"></span>
+      <header><h2>Vehicle log</h2><span class="sub" id="histCount"></span><span class="spacer"></span>
+        <div class="seg" role="group" aria-label="Show as"><button class="btn" type="button" data-hview="table" aria-pressed="true">Table</button><button class="btn" type="button" data-hview="photos" aria-pressed="false">Photos</button></div>
         <a class="btn" id="csv" href="#" download><svg class="i"><use href="#i-down"/></svg>Export CSV</a></header>
       <form class="body filters" id="histForm">
         <div class="field"><label for="fPlate">Plate</label><input id="fPlate" type="search" placeholder="e.g. TN45" autocomplete="off"></div>
@@ -345,10 +545,11 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
         <div class="field"><label for="fStatus">Recognition</label><select id="fStatus">
           <option value="">All</option><option value="accepted,confirmed,corrected">Trusted</option><option value="accepted">Auto-accepted</option>
           <option value="confirmed,corrected">Human-verified</option><option value="pending">Pending review</option><option value="rejected">Rejected</option></select></div>
-        <div class="field"><label for="fCam">Camera</label><select id="fCam"><option value="">All</option></select></div>
+        <div class="field"><label for="fCam">Gate / camera</label><select id="fCam"><option value="">All</option></select></div>
         <div class="actions"><button class="btn" type="reset">Clear</button><button class="btn primary" type="submit">Search</button></div>
       </form>
-      <div class="tablewrap"><table><thead><tr><th>Time</th><th>Dir</th><th>Plate</th><th>Vehicle</th><th>Status</th><th>OCR</th><th>Camera</th><th>Evidence</th></tr></thead><tbody id="histBody"></tbody></table></div>
+      <div class="tablewrap" id="histTable"><table><thead><tr><th>Time</th><th>Dir</th><th>Plate</th><th>Plate photo</th><th>Vehicle</th><th>Status</th><th>OCR</th><th>Gate / camera</th></tr></thead><tbody id="histBody"></tbody></table></div>
+      <div class="shots" id="histShots" hidden></div>
       <div class="pager"><span class="sub" id="pageInfo"></span><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next</button></div>
     </section>
   </section>
@@ -406,7 +607,7 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
   <!-- registered vehicles -->
   <section id="view-vehicles" hidden>
     <section class="panel">
-      <header><h2>Registered vehicles</h2><span class="sub" id="vehCount"></span><span class="spacer"></span>
+      <header><h2>Vehicle list</h2><span class="sub" id="vehCount"></span><span class="spacer"></span>
         <a class="btn" href="/api/vehicles.csv" download data-role="operator"><svg class="i"><use href="#i-down"/></svg>Export CSV</a>
         <label class="btn" for="vehImport" data-role="admin">Import CSV<input type="file" id="vehImport" accept=".csv,text/csv" class="sr"></label>
         <button class="btn primary" type="button" id="vehAdd" data-role="admin">Add vehicle</button></header>
@@ -434,6 +635,8 @@ dialog::backdrop{background:rgba(5,10,15,.55)}
     <div id="setBody"></div>
   </section>
 </main>
+</div>
+</div>
 
 <dialog id="detail" aria-labelledby="dTitle"><div class="dlg" id="detailBody"></div></dialog>
 <dialog id="vehDlg" aria-labelledby="vehTitle" style="width:min(520px,calc(100vw - 24px))"><form class="dlg" id="vehEdit" method="dialog">
@@ -473,7 +676,7 @@ function h(tag, attrs = {}, ...kids){
 }
 const tryLS = (fn) => { try { return fn(); } catch { return null; } };
 function setTheme(t){ document.documentElement.dataset.theme = t; $("#themeIcon").setAttribute("href", t === "dark" ? "#i-sun" : "#i-moon"); tryLS(() => localStorage.setItem("vai-theme", t)); }
-setTheme(tryLS(() => localStorage.getItem("vai-theme")) || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+setTheme(tryLS(() => localStorage.getItem("vai-theme")) || "dark");
 $("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 function toast(msg){ const t = h("div", {class: "toast", role: "status", text: msg}); document.body.append(t); setTimeout(() => t.remove(), 3200); }
 async function api(url, {method = "GET", body} = {}){
@@ -522,6 +725,15 @@ function when(ts){
   return d.toDateString() === now.toDateString() ? t : `${d.toLocaleDateString([], {day: "numeric", month: "short"})} ${t}`;
 }
 const img = (e, kind) => `/api/events/${encodeURIComponent(e.id)}/image/${kind}`;
+const ROLE = {in: "Entry", out: "Exit", line: "Both ways"};
+function icon(id){
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), use = document.createElementNS(NS, "use");
+  svg.setAttribute("class", "i"); svg.setAttribute("aria-hidden", "true"); use.setAttribute("href", `#${id}`); svg.append(use); return svg;
+}
+const roleEl = (mode) => h("span", {class: `role ${mode}`, text: ROLE[mode] || mode});
+const camOf = (id) => cameras.find((c) => c.id === id);
+const camLabel = (id) => { const c = camOf(id); return c ? `${c.gate} · ${c.name}` : id; };
+const gatesOf = () => [...new Set(cameras.map((c) => c.gate || "Main gate"))];
 function band(msg){
   const b = $("#band"); b.hidden = !msg || !me;
   if (msg && $("#bandTitle").textContent + $("#bandBody").textContent !== msg.join("")){ $("#bandTitle").textContent = msg[0]; $("#bandBody").textContent = msg[1]; }
@@ -530,7 +742,7 @@ function setConn(state, text){ $("#conn").dataset.state = state; $("#connText").
 
 /* ---------- auth ---------- */
 function showLogin(){
-  me = null; $("#tabs").hidden = true; $("#band").hidden = true; $("#alarm").hidden = true; $("#logout").hidden = true; $("#who").textContent = "";
+  me = null; document.body.classList.add("anon"); $("#band").hidden = true; $("#alarm").hidden = true; $("#who").textContent = ""; stopWall();
   $$("main > section").forEach((s) => s.hidden = true); $("#loginView").hidden = false;
   if (es){ es.close(); es = null; } clearInterval(statusTimer); $("#video").removeAttribute("src");
   $("#loginForm").hidden = false; $("#setupForm").hidden = true;
@@ -559,8 +771,9 @@ $("#logout").onclick = async () => { await api("/api/logout", {method: "POST"}).
 
 async function start(){
   try { me = await api("/api/me"); } catch { return; }
-  $("#loginView").hidden = true; $("#tabs").hidden = false; $("#logout").hidden = false;
-  $("#who").textContent = `${me.username} · ${me.role}`; $("#logout").title = `Signed in as ${me.username} (${me.role})`;
+  $("#loginView").hidden = true; document.body.classList.remove("anon");
+  $("#who").textContent = me.username; $("#whoRole").textContent = me.role; $("#avatar").textContent = me.username.slice(0, 1);
+  $("#logout").title = `Signed in as ${me.username} (${me.role})`;
   $$("#tabs .tab").forEach((t) => t.hidden = t.dataset.role ? !can(t.dataset.role) : false);
   $$("main [data-role]").forEach((el) => { el.hidden = !can(el.dataset.role); });
   $("#fType").replaceChildren(h("option", {value: ""}, "All"), ...TYPES.map((t) => h("option", {value: t}, typeName(t))));
@@ -571,21 +784,36 @@ async function start(){
 }
 
 /* ---------- tabs ---------- */
+const PAGES = {live: ["Dashboard", "Today at the gates"], cameras: ["Cameras", "Every gate's entry and exit cameras"], history: ["Vehicle log", "Every vehicle in and out, with photos"],
+  vehicles: ["Registered vehicles", "Staff, students, college buses and blocked plates"], analytics: ["Reports", "Traffic, vehicle types and recognition"],
+  review: ["Review", "Readings the system was not sure about"], test: ["Test", "Try a photo or a video"], settings: ["Settings", "Cameras, recognition, storage and users"]};
+const closeMenu = () => { $("#side").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); };
+$("#menuBtn").onclick = (ev) => { ev.stopPropagation(); const open = $("#side").classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", String(open)); if (open) $("#tabs .tab[aria-selected=true]")?.focus(); };
+document.addEventListener("click", (ev) => { if ($("#side").classList.contains("open") && !$("#side").contains(ev.target)) closeMenu(); });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && $("#side").classList.contains("open")){ closeMenu(); $("#menuBtn").focus(); } });
+$("#topSearch").onsubmit = (ev) => { ev.preventDefault(); const q = $("#qPlate").value.trim(); if (q){ plateHistory(q); $("#qPlate").value = ""; } };
+function tick(){ const d = new Date(); $("#clock").textContent = `${d.toLocaleDateString([], {weekday: "short", day: "numeric", month: "short"})} · ${d.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"})}`; }
+tick(); setInterval(tick, 1000);
 function showTab(name){
   const tab = $(`#tabs .tab[data-tab="${name}"]`);
   if (!tab || tab.hidden) name = "live";
   $$("#tabs .tab").forEach((t) => { t.setAttribute("aria-selected", String(t.dataset.tab === name)); t.tabIndex = t.dataset.tab === name ? 0 : -1; });
   $$("main > section").forEach((s) => s.hidden = s.id !== `view-${name}`);
   tryLS(() => sessionStorage.setItem("vai-tab", name));
-  ({live: loadLive, history: loadHistory, analytics: loadAnalytics, vehicles: loadVehicles, review: loadReview, test: loadTest, settings: () => showSettings("cameras")})[name]?.();
+  const [title, sub] = PAGES[name] || [name, ""];
+  $("#pageTitle").textContent = title; $("#pageSub").textContent = sub; document.title = `${title} · VISION AI`;
+  closeMenu();
+  if (name !== "live"){ $("#video").removeAttribute("src"); videoFor = null; }  // free the browser's connections
+  if (name !== "cameras") stopWall();
+  ({live: loadLive, cameras: loadWall, history: loadHistory, analytics: loadAnalytics, vehicles: loadVehicles, review: loadReview, test: loadTest, settings: () => showSettings("cameras")})[name]?.();
 }
 $$("#tabs .tab").forEach((t) => t.onclick = () => showTab(t.dataset.tab));
 $("#tabs").addEventListener("keydown", (k) => {
-  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(k.key)) return;
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(k.key)) return;
   const tabs = $$("#tabs .tab").filter((t) => !t.hidden), i = tabs.indexOf(document.activeElement);
   if (i < 0) return;
   k.preventDefault();
-  const n = k.key === "Home" ? 0 : k.key === "End" ? tabs.length - 1 : (i + (k.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+  const n = k.key === "Home" ? 0 : k.key === "End" ? tabs.length - 1 : (i + (["ArrowRight", "ArrowDown"].includes(k.key) ? 1 : -1) + tabs.length) % tabs.length;
   tabs[n].focus(); showTab(tabs[n].dataset.tab);
 });
 
@@ -593,11 +821,12 @@ $("#tabs").addEventListener("keydown", (k) => {
 async function loadCameras(){
   cameras = await api("/api/cameras").catch(() => []);
   if (!activeCam || !cameras.some((c) => c.id === activeCam)) activeCam = cameras.find((c) => c.enabled)?.id || null;
-  $("#fCam").replaceChildren(h("option", {value: ""}, "All"), ...cameras.map((c) => h("option", {value: c.id}, c.name)));
   $("#camTabs").replaceChildren(...(cameras.length > 1 ? cameras.filter((c) => c.enabled).map((c) =>
-    h("button", {class: "btn", type: "button", "aria-pressed": String(c.id === activeCam), onclick: () => { activeCam = c.id; loadCameras(); setVideo(); }}, c.name)) : []));
+    h("button", {class: "btn", type: "button", "aria-pressed": String(c.id === activeCam), onclick: () => { activeCam = c.id; loadCameras(); setVideo(); }},
+      c.name, h("small", {text: c.gate}), roleEl(c.mode))) : []));
   const cam = cameras.find((c) => c.id === activeCam);
-  $("#camMode").textContent = cam ? {in: "Entry lane camera: every vehicle is IN", out: "Exit lane camera: every vehicle is OUT", line: "Virtual line: direction from crossing"}[cam.mode] : "";
+  $("#camMode").textContent = cam ? `${cam.gate} · ${{in: "Entry camera: every vehicle is IN", out: "Exit camera: every vehicle is OUT", line: "Virtual line: direction from crossing"}[cam.mode]}` : "";
+  $("#fCam").replaceChildren(h("option", {value: ""}, "All"), ...gatesOf().map((g) => h("optgroup", {label: g}, cameras.filter((c) => c.gate === g).map((c) => h("option", {value: c.id}, `${c.name} (${ROLE[c.mode]})`)))));
   setVideo();
 }
 let videoFor = null;
@@ -608,6 +837,7 @@ function setVideo(){
 }
 $("#video").addEventListener("error", () => { videoFor = null; });
 async function loadLive(){
+  setVideo();
   const r = await api("/api/events?limit=15").catch(() => ({items: []}));
   latest = r.items; renderLatest(); loadLiveKpis();
 }
@@ -618,7 +848,7 @@ function eventCard(e, isNew){
   return h("li", {class: `card${isNew ? " new" : ""}`, tabindex: "0", onclick: () => openDetail(e.id), onkeydown: (k) => { if (k.key === "Enter") openDetail(e.id); }},
     th, h("div", {class: "meta"},
       h("div", {class: "line1"}, dirEl(e.direction), plateEl(e, "s"), vehEl(e)),
-      h("div", {class: "line1"}, badge(e.status), h("span", {class: "muted", text: `${typeName(e.vehicle_type)} · ${when(e.ts)} · OCR ${pct(e.ocr_confidence)}`}))));
+      h("div", {class: "line1"}, badge(e.status), h("span", {class: "muted", text: `${typeName(e.vehicle_type)} · ${when(e.ts)} · ${camLabel(e.camera_id)}`}))));
 }
 function lastCard(e, isNew){
   const photo = h("span", {class: "photo"});
@@ -630,7 +860,7 @@ function lastCard(e, isNew){
     h("div", {class: "info"},
       h("div", {class: "row"}, dirEl(e.direction, true), h("span", {class: "when", text: when(e.ts)}), badge(e.status)),
       e.vehicle ? h("div", {class: "row"}, vehEl(e), e.vehicle.note ? h("span", {class: "muted", text: e.vehicle.note}) : null) : null,
-      h("div", {class: "row muted", text: `${typeName(e.vehicle_type)} (detected) · OCR ${pct(e.ocr_confidence)} · ${e.camera_id}`})),
+      h("div", {class: "row muted", text: `${camLabel(e.camera_id)} · ${typeName(e.vehicle_type)} (detected) · OCR ${pct(e.ocr_confidence)}`})),
     photo);
 }
 function ago(ts){
@@ -646,15 +876,39 @@ function renderLatest(newId){
     [h("li", {class: "empty", text: first ? "Earlier vehicles appear here." : ""})]));
 }
 setInterval(() => { if (latest[0]) $("#lastAgo").textContent = ago(latest[0].ts); }, 5000);
+let lastStatus = null, lastAnalytics = null;
+function delta(now, before){
+  const d = now - before;
+  return h("span", {class: "delta", title: "Compared with the same time yesterday"}, h("i", {text: d === 0 ? "±0" : `${d > 0 ? "▲ +" : "▼ "}${d}`}), "vs this time yesterday");
+}
 async function loadLiveKpis(){
   const a = await api("/api/analytics?days=1").catch(() => null);
   if (!a) return;
-  const review = can("operator") ? h("button", {class: "kpi warn", type: "button", onclick: () => showTab("review")}, h("b", {text: a.unverified_today}), h("span", {text: "Need review: open queue"}))
-    : kpi(a.unverified_today, "Need review", false, "warn");
-  $("#liveKpis").replaceChildren(kpi(a.entries_today, "Entries today", false, "in"), kpi(a.exits_today, "Exits today", false, "out"),
-    kpi(a.on_campus_estimate.count, "On campus (approx.)", true), review);
+  lastAnalytics = a;
+  const review = can("operator") ? h("button", {class: "kpi warn", type: "button", onclick: () => showTab("review")}, h("span", {text: "Need review"}), h("b", {text: a.unverified_today}), h("span", {class: "delta", text: "Open the review queue →"}))
+    : kpi(a.unique_today, "Different vehicles today", false, "warn");
+  $("#liveKpis").replaceChildren(kpi(a.entries_today, "Entries today", false, "in", delta(a.entries_today, a.entries_yesterday_by_now)),
+    kpi(a.exits_today, "Exits today", false, "out", delta(a.exits_today, a.exits_yesterday_by_now)),
+    kpi(a.on_campus_estimate.count, "On campus now", true, "campus", h("span", {class: "delta", text: "Trusted plates in, not yet out"})), review);
+  renderGates();
 }
-const kpi = (v, label, approx, tone) => h("div", {class: `kpi${approx ? " approx" : ""}${tone ? ` ${tone}` : ""}`}, h("b", {text: v}), h("span", {text: label}));
+function renderGates(){
+  const box = $("#gates"); if (!box) return;
+  if (!cameras.length){ box.replaceChildren(h("div", {class: "empty", style: "grid-column:1/-1"}, h("strong", {text: "No cameras yet"}), "An administrator adds them under Settings → Cameras, with a gate name and Entry or Exit.")); return; }
+  const live = new Map((lastStatus?.cameras || []).map((c) => [c.id, c.connected]));
+  const counts = lastAnalytics?.by_camera || {};
+  box.replaceChildren(...gatesOf().map((g) => {
+    const cams = cameras.filter((c) => c.gate === g);
+    const sum = (d) => cams.reduce((n, c) => n + (counts[c.id]?.[d] || 0), 0);
+    const on = cams.filter((c) => c.enabled && live.get(c.id)).length;
+    return h("div", {class: "gate"},
+      h("h3", {}, icon("i-gate"), g, h("span", {class: "spacer"}), h("span", {class: "muted", text: `${on}/${cams.length} online`})),
+      h("div", {class: "counts"}, h("div", {class: "in"}, h("b", {text: sum("IN")}), h("span", {text: "IN"})), h("div", {class: "out"}, h("b", {text: sum("OUT")}), h("span", {text: "OUT"}))),
+      h("ul", {}, cams.map((c) => h("li", {}, h("i", {class: `dot ${c.enabled && live.get(c.id) ? "live" : "down"}`}), h("span", {class: "nm", text: c.name}), roleEl(c.mode)))));
+  }));
+}
+$("#toWall").onclick = () => showTab("cameras");
+const kpi = (v, label, approx, tone, foot) => h("div", {class: `kpi${approx ? " approx" : ""}${tone ? ` ${tone}` : ""}`}, h("span", {text: label}), h("b", {text: v}), foot || null);
 function hud(cam){
   const p = cam.pipeline || {}, st = p.stages_ms || {};
   const ms = (k) => st[k]?.p50 != null ? `${Math.round(st[k].p50)} ms` : "—";
@@ -667,6 +921,7 @@ function hud(cam){
 async function pollStatus(){
   try {
     const s = await api("/api/status");
+    lastStatus = s; renderGates();
     const cam = s.cameras.find((c) => c.id === activeCam);
     const modelsOk = s.models.loaded;
     if (cam){
@@ -702,6 +957,68 @@ function listen(){
     } else if (ev.type === "cameras"){ loadCameras(); }
   };
 }
+/* ---------- camera wall: tiles refresh one snapshot at a time (browsers allow ~6 connections) ---------- */
+let wall = {lay: tryLS(() => localStorage.getItem("vai-lay")) || "4", gate: null, cam: null, page: 0, timer: null, gen: 0};
+async function loadWall(){
+  cameras = await api("/api/cameras").catch(() => cameras);
+  const st = await api("/api/status").catch(() => lastStatus); lastStatus = st || lastStatus;
+  const live = new Map((lastStatus?.cameras || []).map((c) => [c.id, c.connected]));
+  $("#camCount").textContent = `${gatesOf().length} gate${gatesOf().length === 1 ? "" : "s"} · ${cameras.length} camera${cameras.length === 1 ? "" : "s"}`;
+  $("#camList").replaceChildren(...(cameras.length ? gatesOf().flatMap((g) => {
+    const cams = cameras.filter((c) => c.gate === g);
+    return [h("button", {class: "gatehead", type: "button", "data-gate": g, "aria-pressed": String(wall.gate === g && !wall.cam), onclick: () => { Object.assign(wall, {gate: g, cam: null, page: 0}); if (wall.lay === "1") wall.lay = "4"; drawWall(); }}, g, h("span", {text: cams.length})),
+      ...cams.map((c) => h("button", {class: "camrow", type: "button", "data-cam": c.id, "aria-pressed": String(wall.cam === c.id), onclick: () => { Object.assign(wall, {cam: c.id, lay: "1"}); drawWall(); }},
+        h("i", {class: `dot ${c.enabled && live.get(c.id) ? "live" : "down"}`, title: c.enabled ? (live.get(c.id) ? "Live" : "Offline") : "Switched off"}), h("span", {class: "nm", text: c.name}), roleEl(c.mode)))];
+  }) : [h("p", {class: "hint", style: "padding:12px 16px", text: "No cameras yet. An administrator adds them under Settings → Cameras."})]));
+  drawWall();
+}
+function stopWall(){ clearTimeout(wall.timer); wall.gen++; $$("#wall img").forEach((i) => i.removeAttribute("src")); }
+function drawWall(){
+  stopWall();
+  const gen = wall.gen;
+  $$(".seg [data-lay]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lay === wall.lay)));
+  $$("#camList .gatehead").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.gate === wall.gate && wall.lay !== "1")));
+  let list = cameras.filter((c) => c.enabled && (!wall.gate || c.gate === wall.gate));
+  if (wall.lay === "1"){ const c = camOf(wall.cam) || list[0]; list = c ? [c] : []; wall.cam = c?.id || null; }
+  $$("#camList .camrow").forEach((b) => b.setAttribute("aria-pressed", String(wall.lay === "1" && b.dataset.cam === wall.cam)));
+  const n = Number(wall.lay), pages = Math.max(1, Math.ceil(list.length / n));
+  wall.page = Math.min(wall.page, pages - 1);
+  const shown = list.slice(wall.page * n, wall.page * n + n);
+  $("#wallPager").hidden = pages < 2;
+  $("#wallTitle").textContent = wall.lay === "1" && shown[0] ? `${shown[0].gate} · ${shown[0].name}` : wall.gate || "All cameras";
+  $("#wallSub").textContent = pages > 1 ? `page ${wall.page + 1} of ${pages}` : "";
+  const box = $("#wall"); box.dataset.lay = wall.lay;
+  const tiles = shown.map((c) => {
+    const im = h("img", {alt: `${c.gate}, ${c.name}`});
+    const msg = h("div", {class: "tmsg", text: "Connecting…"});
+    im.onload = () => { msg.hidden = true; }; im.onerror = () => { msg.hidden = false; msg.textContent = "No picture from this camera"; };
+    const fig = h("figure", {class: "tile", tabindex: "0", role: "button", "aria-label": `${c.gate}, ${c.name}: open live video`,
+      onclick: () => { Object.assign(wall, {cam: c.id, lay: wall.lay === "1" ? "4" : "1"}); drawWall(); }, onkeydown: (k) => { if (k.key === "Enter" || k.key === " "){ k.preventDefault(); fig.click(); } }},
+      im, msg, h("figcaption", {}, h("i", {class: "dot live"}), h("span", {class: "nm", text: `${c.gate} · ${c.name}`}), roleEl(c.mode)));
+    fig._cam = c; fig._img = im;
+    return fig;
+  });
+  while (wall.lay !== "1" && tiles.length && tiles.length < n && list.length > n) tiles.push(h("div", {class: "tile empty-slot"}));
+  box.replaceChildren(...(tiles.length ? tiles : [h("div", {class: "empty", style: "grid-column:1/-1"}, h("strong", {text: "No cameras to show"}), cameras.length ? "The cameras here are switched off." : "An administrator adds them under Settings → Cameras.")]));
+  const real = tiles.filter((t) => t._cam);
+  if (wall.lay === "1" && real[0]){ real[0]._img.src = `/video/${encodeURIComponent(real[0]._cam.id)}?t=${Date.now()}`; return; }
+  let i = 0;
+  const next = () => {
+    if (gen !== wall.gen || !real.length || $("#view-cameras").hidden) return;
+    const t = real[i++ % real.length], url = `/api/cameras/${encodeURIComponent(t._cam.id)}/snapshot.jpg?width=640&overlay=1&t=${Date.now()}`;
+    const pre = new Image();
+    const go = () => { if (gen === wall.gen) wall.timer = setTimeout(next, Math.max(120, 1000 / real.length)); };
+    pre.onload = () => { if (gen === wall.gen) t._img.src = pre.src; go(); };
+    pre.onerror = () => { if (gen === wall.gen && !t._img.src) t._img.dispatchEvent(new Event("error")); go(); };
+    pre.src = url;
+  };
+  next();
+}
+$$(".seg [data-lay]").forEach((b) => b.onclick = () => { wall.lay = b.dataset.lay; wall.page = 0; if (b.dataset.lay !== "1") wall.cam = null; tryLS(() => localStorage.setItem("vai-lay", wall.lay)); drawWall(); });
+$("#wallAll").onclick = () => { Object.assign(wall, {gate: null, cam: null, page: 0}); if (wall.lay === "1") wall.lay = "4"; drawWall(); };
+$("#wallPrev").onclick = () => { wall.page = Math.max(0, wall.page - 1); drawWall(); };
+$("#wallNext").onclick = () => { wall.page++; drawWall(); };
+
 /* ---------- blocked-vehicle alarm ---------- */
 const alerted = new Map();
 let audioCtx = null;
@@ -849,14 +1166,27 @@ async function loadHistory(){
   const tb = $("#histBody");
   tb.replaceChildren(...(r.items.length ? r.items.map((e) => h("tr", {tabindex: "0", onclick: () => openDetail(e.id), onkeydown: (k) => { if (k.key === "Enter") openDetail(e.id); }},
     h("td", {class: "num", text: when(e.ts)}), h("td", {}, dirEl(e.direction)), h("td", {}, h("div", {class: "line1"}, plateEl(e, "s"), vehEl(e))),
+    h("td", {}, e.has_plate_image ? h("span", {class: "tthumb"}, h("img", {alt: "", loading: "lazy", src: img(e, "plate")})) : h("span", {class: "muted", text: "—"})),
     h("td", {text: typeName(e.vehicle_type)}), h("td", {}, badge(e.status)), h("td", {class: "num", text: pct(e.ocr_confidence)}),
-    h("td", {text: e.camera_id}), h("td", {text: [e.has_frame_image && "frame", e.has_plate_image && "plate"].filter(Boolean).join(", ") || "—"})))
+    h("td", {text: camLabel(e.camera_id)})))
     : [h("tr", {}, h("td", {colspan: 8, class: "empty"}, h("strong", {text: "No matching events"}), "Try a wider date range or fewer characters."))]));
+  $("#histShots").replaceChildren(...(r.items.length ? r.items.map((e) => {
+    const kind = e.has_vehicle_image ? "vehicle" : e.has_frame_image ? "frame" : e.has_plate_image ? "plate" : null;
+    return h("article", {class: "shot", tabindex: "0", onclick: () => openDetail(e.id), onkeydown: (k) => { if (k.key === "Enter") openDetail(e.id); }},
+      h("div", {class: "pic"}, kind ? h("img", {alt: "", loading: "lazy", src: img(e, kind)}) : null, dirEl(e.direction)),
+      h("div", {class: "meta"}, h("div", {class: "line1"}, plateEl(e, "s"), vehEl(e)), h("span", {class: "muted", text: `${when(e.ts)} · ${camLabel(e.camera_id)}`}), h("div", {class: "line1"}, badge(e.status), h("span", {class: "muted", text: typeName(e.vehicle_type)}))));
+  }) : [h("div", {class: "empty", style: "grid-column:1/-1"}, h("strong", {text: "No matching vehicles"}), "Try a wider date range or fewer characters.")]));
   $("#histCount").textContent = `${r.total} event${r.total === 1 ? "" : "s"}`;
   $("#pageInfo").textContent = r.total ? `${page * 50 + 1}–${Math.min(r.total, page * 50 + 50)} of ${r.total}` : "";
   $("#prev").disabled = page === 0; $("#next").disabled = (page + 1) * 50 >= r.total;
 }
 $("#histForm").onsubmit = (e) => { e.preventDefault(); page = 0; loadHistory(); };
+function histView(v){
+  $$("[data-hview]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hview === v)));
+  $("#histTable").hidden = v !== "table"; $("#histShots").hidden = v !== "photos"; tryLS(() => localStorage.setItem("vai-hview", v));
+}
+$$("[data-hview]").forEach((b) => b.onclick = () => histView(b.dataset.hview));
+histView(tryLS(() => localStorage.getItem("vai-hview")) || "table");
 $("#histForm").onreset = () => setTimeout(() => { page = 0; loadHistory(); });
 $("#prev").onclick = () => { page = Math.max(0, page - 1); loadHistory(); };
 $("#next").onclick = () => { page++; loadHistory(); };
@@ -1087,22 +1417,24 @@ async function setStorage(body){
 }
 async function setCameras(body){
   const list = await api("/api/cameras");
-  const rows = list.map((c) => h("tr", {onclick: () => cameraForm(body, c)}, h("td", {text: c.id}), h("td", {text: c.name}), h("td", {text: c.address}),
-    h("td", {text: {in: "Entry lane (IN)", out: "Exit lane (OUT)", line: "Virtual line"}[c.mode]}), h("td", {text: c.enabled ? "on" : "off"})));
+  const rows = list.map((c) => h("tr", {onclick: () => cameraForm(body, c)}, h("td", {text: c.gate}), h("td", {text: c.name}), h("td", {}, roleEl(c.mode)), h("td", {text: c.address}),
+    h("td", {text: c.id}), h("td", {text: c.enabled ? "on" : "off"})));
   body.replaceChildren(h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Cameras"}), h("span", {class: "spacer"}),
     h("button", {class: "btn primary", type: "button", onclick: () => cameraForm(body, null)}, "Add camera")),
     h("p", {class: "hint", style: "padding:8px 16px 0", text: "Only private-network addresses (192.168.x, 10.x, 172.16–31.x), USB cameras 0–9, videos in data/videos, or hostnames an admin allowed can be used. Passwords are stored on this PC only and never shown again; you can write {env:NAME} to read one from an environment variable."}),
-    h("div", {class: "tablewrap", style: "margin-top:12px"}, h("table", {}, h("thead", {}, h("tr", {}, ["ID", "Name", "Address", "Direction", "Enabled"].map((x) => h("th", {text: x})))),
-      h("tbody", {}, rows.length ? rows : [h("tr", {}, h("td", {colspan: 5, class: "empty", text: "No cameras yet."}))])))));
+    h("div", {class: "tablewrap", style: "margin-top:12px"}, h("table", {}, h("thead", {}, h("tr", {}, ["Gate", "Camera", "Role", "Address", "ID", "Enabled"].map((x) => h("th", {text: x})))),
+      h("tbody", {}, rows.length ? rows : [h("tr", {}, h("td", {colspan: 6, class: "empty", text: "No cameras yet."}))])))));
   if (pendingPreset){ const p = pendingPreset; pendingPreset = null; cameraForm(body, null, p); }
 }
 function cameraForm(body, cam, preset){
   const isNew = !cam;
-  cam = cam || {id: "", name: "", mode: "line", enabled: true, line: {x1: .05, y1: .6, x2: .95, y2: .6, in_side: "left", margin: .02}, address: ""};
+  cam = cam || {id: "", name: "", gate: cameras[0]?.gate || "Main gate", mode: "in", enabled: true, line: {x1: .05, y1: .6, x2: .95, y2: .6, in_side: "left", margin: .02}, address: ""};
   if (isNew && preset){ Object.assign(cam, preset.cam || {}); cam.preset = preset; }
   const line = {...cam.line};
   const id = h("input", {type: "text", value: cam.id, pattern: "[a-z0-9][a-z0-9_-]{0,31}", disabled: !isNew, placeholder: "gate-in"});
-  const name = h("input", {type: "text", value: cam.name, maxlength: "60", placeholder: "Main gate"});
+  const name = h("input", {type: "text", value: cam.name, maxlength: "60", placeholder: "Entry 1"});
+  const gate = h("input", {type: "text", value: cam.gate || "Main gate", maxlength: "40", list: "gateNames", placeholder: "Main gate"});
+  const gateList = h("datalist", {id: "gateNames"}, gatesOf().map((g) => h("option", {value: g})));
   // camera type chooser: each type asks only for what it needs and builds the address
   const kind = h("select", {id: "camKind"}, [...(isNew ? [] : [["keep", `Keep current (${cam.address})`]]),
     ["usb", "USB or built-in webcam"], ["phone", "Phone camera over Wi-Fi"], ["rtsp", "CCTV / IP camera (RTSP)"],
@@ -1146,7 +1478,7 @@ function cameraForm(body, cam, preset){
       default: return "";
     }
   }
-  const mode = h("select", {}, [["line", "Virtual line (one camera, both directions)"], ["in", "Entry lane: every vehicle is IN"], ["out", "Exit lane: every vehicle is OUT"]].map(([v, t]) => h("option", {value: v, selected: v === cam.mode}, t)));
+  const mode = h("select", {}, [["in", "Entry camera: every vehicle is IN"], ["out", "Exit camera: every vehicle is OUT"], ["line", "Both ways: one camera, virtual line"]].map(([v, t]) => h("option", {value: v, selected: v === cam.mode}, t)));
   const enabled = h("input", {type: "checkbox", checked: cam.enabled});
   const msg = h("div", {class: "result", role: "status"});
   // line editor
@@ -1189,7 +1521,7 @@ function cameraForm(body, cam, preset){
     } catch (e){ msg.className = "result bad"; msg.textContent = e.message; }
   }}, "Test connection");
   const save = h("button", {class: "btn primary", type: "button", onclick: async () => {
-    const payload = {id: (isNew ? id.value : cam.id).trim(), name: name.value.trim() || id.value.trim(), mode: mode.value, enabled: enabled.checked, line};
+    const payload = {id: (isNew ? id.value : cam.id).trim(), name: name.value.trim() || id.value.trim(), gate: gate.value.trim() || "Main gate", mode: mode.value, enabled: enabled.checked, line};
     if (address()) payload.source = address();
     else if (kind.value !== "keep"){ msg.className = "result bad"; msg.textContent = "Fill in the camera details first."; return; }
     try { await api("/api/cameras", {method: "POST", body: payload}); toast("Camera saved"); await loadCameras(); setCameras(body); }
@@ -1201,8 +1533,8 @@ function cameraForm(body, cam, preset){
   body.replaceChildren(h("section", {class: "panel"}, h("header", {}, h("h2", {text: isNew ? "Add camera" : `Edit ${cam.name}`}), h("span", {class: "spacer"}),
     h("button", {class: "btn", type: "button", onclick: () => setCameras(body)}, "Back")),
     h("div", {class: "body grid"},
-      h("div", {class: "formgrid"}, h("div", {class: "field"}, h("label", {text: "ID (lower-case, no spaces)"}), id), h("div", {class: "field"}, h("label", {text: "Name"}), name),
-        h("div", {class: "field"}, h("label", {text: "Direction mode"}), mode), h("label", {class: "check"}, enabled, "Enabled")),
+      h("div", {class: "formgrid"}, h("div", {class: "field"}, h("label", {text: "Gate"}), gate, gateList), h("div", {class: "field"}, h("label", {text: "Camera name"}), name),
+        h("div", {class: "field"}, h("label", {text: "Role at the gate"}), mode), h("div", {class: "field"}, h("label", {text: "ID (lower-case, no spaces)"}), id), h("label", {class: "check"}, enabled, "Enabled")),
       h("div", {class: "field"}, h("label", {for: "camKind", text: "Camera type"}), kind), kindBox,
       lineSection, h("div", {class: "actions"}, msg, del, test, save))));
 }

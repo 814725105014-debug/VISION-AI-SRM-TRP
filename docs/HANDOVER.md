@@ -18,7 +18,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 pip install -e ".[dashboard]" pytest
 python -m vision_ai models download          # all five models, offline afterwards
-python -m pytest -q                          # expect 187 passed (a few skipped, platform-specific)
+python -m pytest -q                          # expect 189 passed (a few skipped, platform-specific)
 ```
 
 (If `uv` is available, `uv sync --all-extras` also works; `uv.lock` is up to date.)
@@ -45,11 +45,14 @@ original MIT library: keep it unchanged with its licence.
 - CI: format, ruff, yamllint, pylint, mypy and tests pass on Linux as well as Windows.
 - Dashboard redesigned around the last vehicle; a barrier-stripe band appears only when no plates are
   being read. Decisions in `docs/vision-ai-architecture.md` (ADR-003 accepted; ADR-004 and ADR-005 proposed).
-- Branding: VISION AI badge and SRM TRP Engineering College logos (transparent PNGs in
-  `vision_ai/static/`, served at `/static/`) on the sign-in and welcome screens, the header (college crest),
+- Branding: VISION AI badge and SRM Group of Institutions logos (transparent PNGs in
+  `vision_ai/static/`, served at `/static/`) in the sidebar, on the sign-in screen,
   favicon, app and tray icon, and the installer wizard pictures (made by `installer/make_icon.py`).
 - Registered vehicles (migration 3, `vision_ai/vehicles.py`, **Vehicles** tab): owner and category on events,
   CSV import/export, blocked-plate alarm. Only trusted plates match; unconfirmed reads show "check plate".
+- Dashboard redesign (dark by default): sidebar app shell, KPIs against the same time yesterday,
+  Gates today, a Cameras page (cameras grouped by gate, 1/2×2/3×3), vehicle log as table or photos.
+  Cameras have a `gate` (default "Main gate").
 - Scripted scenes: 15/15 pass. Two-row plates: 100 % clean, 93 % low light, 63 % at 45 px (synthetic).
 - No real gate footage or real Tamil Nadu plate photos exist yet. **No field accuracy has been measured.**
 - Development PC: 2-core AMD A4, 3.5 GB RAM, no GPU. One camera runs at about 92 % CPU.

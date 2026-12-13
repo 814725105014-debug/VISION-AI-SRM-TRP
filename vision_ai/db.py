@@ -754,7 +754,28 @@ class Database:
             "GROUP BY plate ORDER BY n DESC LIMIT 10",
             (_shift_days(day_start, -(days - 1)),),
         )
+        # yesterday up to the same time of day, so "vs yesterday" compares like with like
+        now = min(time.time(), day_end)
+        before = self.query(
+            "SELECT direction, COUNT(*) AS n FROM events WHERE ts >= ? AND ts < ? "
+            "AND status != 'rejected' GROUP BY direction",
+            (_shift_days(day_start, -1), _shift_days(day_start, -1) + (now - day_start)),
+        )
+        by_dir_before = {r["direction"]: r["n"] for r in before}
+        cams = self.query(
+            "SELECT camera_id, direction, COUNT(*) AS n FROM events WHERE ts >= ? AND ts < ? "
+            "AND status != 'rejected' GROUP BY camera_id, direction",
+            (day_start, day_end),
+        )
+        by_camera: dict[str, dict[str, int]] = {}
+        for r in cams:
+            by_camera.setdefault(r["camera_id"], {"IN": 0, "OUT": 0, "UNKNOWN": 0})[
+                r["direction"]
+            ] = r["n"]
         return {
+            "by_camera": by_camera,
+            "entries_yesterday_by_now": by_dir_before.get("IN", 0),
+            "exits_yesterday_by_now": by_dir_before.get("OUT", 0),
             "entries_today": by_dir.get("IN", 0),
             "exits_today": by_dir.get("OUT", 0),
             "unknown_today": by_dir.get("UNKNOWN", 0),

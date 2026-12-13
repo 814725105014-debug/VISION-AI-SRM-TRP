@@ -146,6 +146,7 @@ CameraMode = Literal["in", "out", "line"]
 class CameraConfig(_Section):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")
     name: str = Field(min_length=1, max_length=60)
+    gate: str = Field("Main gate", min_length=1, max_length=40)  # cameras are grouped by gate
     source: str = Field(min_length=1, max_length=500)
     mode: CameraMode = "line"
     line: LineConfig = Field(default_factory=LineConfig)

@@ -11,12 +11,13 @@ Open <http://127.0.0.1:8000> and sign in. Tabs depend on your role.
 
 | Tab | What it shows |
 |---|---|
-| **Live** | Camera video with vehicle and plate boxes, the virtual line, timings (camera fps, AI fps, time per stage, reconnects), the latest vehicles as they are logged, today's counts. Choose the camera at the top when there are several. |
+| **Dashboard** | Today's entries and exits (with the change against the same time yesterday), the approximate on-campus count, the review count, the live camera of your choice, **Gates today** (IN/OUT per gate, cameras online) and the last vehicle, big, with earlier vehicles below. Timings (camera fps, AI fps, time per stage, reconnects) sit under the video. |
+| **Cameras** | Every camera, grouped by gate, labelled Entry, Exit or Both ways, with a live/offline dot. Show one gate or all, in 1, 2×2 or 3×3 layouts. Tiles refresh about once a second (one picture at a time, so many cameras never block the dashboard); select a tile for full live video. |
 | **History** | Search by plate (partial, e.g. `TN45`), date and time, direction, vehicle type, recognition status, camera. Click a row for the evidence (full frame, vehicle, plate crop), per-character OCR confidence, OCR candidates, review history and *All visits of this plate*. **Export CSV** exports every matching row (no row limit). |
 | **Analytics** | Entries, exits, unknown direction, unique trusted plates, traffic by hour (stacked IN/OUT/unknown), last 7 days, vehicle types, recognition outcomes, frequent vehicles, and the **approximate** on-campus count. |
 | **Vehicles** | The list of registered vehicles: plate, owner or label, category (staff, student, college bus, visitor, service / delivery, blocked) and a note. Everyone can search it; admins add, edit, delete and **Import CSV** (columns `plate,owner,category,note`; `name` is accepted for `owner`); operators and admins **Export CSV**. See [registered vehicles](#registered-vehicles). |
 | **Review** (operator, admin) | Readings the system was not sure about. See [review workflow](#review-workflow). |
-| **Settings** (admin) | Cameras (add, test, draw line), detection and recognition thresholds, storage and security, users, system health, activity log. |
+| **Settings** (admin) | Cameras (gate, name, role: Entry / Exit / Both ways; add, test, draw line), detection and recognition thresholds, storage and security, users, system health, activity log. |
 
 **Plates on screen.** A solid plate is trusted (auto-accepted, confirmed or corrected). A **dashed** plate
 is only the best guess for an uncertain reading; it is not a registration and is not counted as a trusted

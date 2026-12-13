@@ -32,9 +32,12 @@ with it.
 | **CCTV camera** | **Add camera** → **CCTV / IP camera (RTSP)**, paste the RTSP address from the camera's manual. |
 | **Nothing yet** | **Add camera** → **Demo picture**. |
 
-For a gate camera, choose the **Direction mode**: *Virtual line* for one camera that sees both
-directions (open the camera again after saving and click two points on its picture to draw the
-line), or *Entry lane* / *Exit lane* for a camera that only sees one direction.
+Give every camera its **Gate** (for example *Main gate*, *Hostel gate*) and a name (*Entry 1*,
+*Exit 1*). The Dashboard counts each gate separately and the **Cameras** page groups them by gate.
+
+For a gate camera, choose its **Role at the gate**: *Entry camera* (every vehicle it sees is IN),
+*Exit camera* (every vehicle is OUT), or *Both ways* for one camera that sees both directions (open
+the camera again after saving and click two points on its picture to draw the line).
 
 ## 4. Daily use
 

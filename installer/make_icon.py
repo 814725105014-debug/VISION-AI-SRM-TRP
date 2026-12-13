@@ -46,7 +46,7 @@ def welcome(out: Path) -> None:
 def header(out: Path) -> None:
     canvas = Image.new("RGBA", (150, 57), WHITE)
     badge = fit(logo("vision-ai-logo.png"), 51, 51)
-    crest = fit(logo("srm-crest.png"), 47, 47)
+    crest = fit(logo("srm-mark.png"), 47, 47)
     canvas.alpha_composite(badge, (150 - badge.width - 6, 3))
     canvas.alpha_composite(crest, (150 - badge.width - crest.width - 14, 5))
     canvas.convert("RGB").save(out, "BMP")

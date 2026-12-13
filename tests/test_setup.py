@@ -79,8 +79,43 @@ def test_setup_needs_csrf_header(app_db):
 def test_logos_are_served_without_login(app_db):
     app, _ = app_db
     c = local(app)
-    for name in ("vision-ai-logo.png", "srm-logo.png", "srm-crest.png", "favicon.png"):
+    for name in ("vision-ai-logo.png", "srm-logo.png", "srm-mark.png", "favicon.png"):
         r = c.get(f"/static/{name}")
         assert r.status_code == 200, name
         assert r.headers["content-type"] == "image/png"
     assert c.get("/static/../server.py").status_code == 404
+
+
+def test_camera_gate_defaults_and_is_saved(tmp_path):
+    from vision_ai.config import CameraConfig  # pylint: disable=import-outside-toplevel
+
+    assert CameraConfig(id="a", name="A", source="demo").gate == "Main gate"
+    db = Database(tmp_path / "v.db")
+    db.save_camera(
+        CameraConfig(id="h1", name="Entry 1", gate="Hostel gate", source="demo", mode="in")
+    )
+    assert db.get_camera("h1").gate == "Hostel gate"
+
+
+def test_analytics_has_per_camera_and_same_time_yesterday(tmp_path):
+    import time  # pylint: disable=import-outside-toplevel
+
+    from vision_ai.db import start_of_day  # pylint: disable=import-outside-toplevel
+
+    db = Database(tmp_path / "v.db")
+    now = time.time()
+    for cam, d in (("e1", "IN"), ("e1", "IN"), ("x1", "OUT")):
+        db.insert_event(
+            {
+                "ts": now,
+                "first_seen": now,
+                "last_seen": now,
+                "camera_id": cam,
+                "direction": d,
+                "status": "accepted",
+            }
+        )
+    a = db.analytics(start_of_day(now), days=1)
+    assert a["by_camera"]["e1"]["IN"] == 2
+    assert a["by_camera"]["x1"]["OUT"] == 1
+    assert a["entries_yesterday_by_now"] == 0
