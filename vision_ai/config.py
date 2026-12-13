@@ -61,7 +61,9 @@ class OcrSettings(_Section):
 class RecognitionSettings(_Section):
     accept_conf: float = Field(0.80, ge=0.0, le=1.0)
     min_char_conf: float = Field(0.50, ge=0.0, le=1.0)
-    min_agreement: float = Field(0.60, ge=0.0, le=1.0)
+    # Share of the reads that must agree. 0.70 since v0.8: on test footage the only wrong
+    # auto-accepts had 0.65-0.66 agreement (docs/reports/VISION_AI_v0.8_Model_Update.md).
+    min_agreement: float = Field(0.70, ge=0.0, le=1.0)
     min_reads: int = Field(2, ge=1, le=50)
     reject_conf: float = Field(0.35, ge=0.0, le=1.0)
     require_valid_format: bool = True  # auto-accept only plates matching an Indian layout

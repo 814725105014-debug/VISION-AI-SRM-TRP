@@ -30,7 +30,7 @@ compared after a model change.
   logged: it marks auto-rickshaws, and drops "vehicles" with no plate that are not vehicles at all (a
   roadside planter was logged as a truck before). Car, motorcycle, bus and truck still come from YOLOX.
   Reviewers can still set `scooter`, `van` and `auto_rickshaw` by hand. Turn it off with
-  *Settings → Detection → Vehicle type model: none*.
+  **Settings** → *Vehicle-type model (autos, not-a-vehicle)*: `none`.
 - **Indian plates.** The stock OCR models' published training regions do not list India. `cct-xs-in` was
   fine-tuned on synthetic Indian plates (Tamil Nadu weighted) plus hand-labelled crops from one public
   Indian traffic video; measured results are in

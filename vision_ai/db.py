@@ -183,11 +183,14 @@ MIGRATIONS: list[tuple[int, str, str]] = [
         4,
         "plate reader trained on Indian plates",
         # Installations still on a global plate reader (the earlier defaults) move to the one
-        # fine-tuned on Indian plates. Nothing else in the settings changes.
+        # fine-tuned on Indian plates, and the old default agreement (0.60) moves to the new 0.70.
+        # Values someone changed are kept.
         """
         UPDATE settings SET value = json_set(value, '$.ocr.ocr_model', 'cct-xs-in')
         WHERE key = 'app'
           AND json_extract(value, '$.ocr.ocr_model') IN ('cct-s-v2-global', 'cct-xs-v2-global');
+        UPDATE settings SET value = json_set(value, '$.recognition.min_agreement', 0.7)
+        WHERE key = 'app' AND json_extract(value, '$.recognition.min_agreement') = 0.6;
         """,
     ),
 ]

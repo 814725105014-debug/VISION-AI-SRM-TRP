@@ -18,7 +18,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 pip install -e ".[dashboard]" pytest
 python -m vision_ai models download          # all five models, offline afterwards
-python -m pytest -q                          # expect 198 passed (a few skipped, platform-specific)
+python -m pytest -q                          # expect 199 passed (a few skipped, platform-specific)
 ```
 
 (If `uv` is available, `uv sync --all-extras` also works; `uv.lock` is up to date.)
@@ -53,6 +53,11 @@ original MIT library: keep it unchanged with its licence.
 - Dashboard redesign (dark by default): sidebar app shell, KPIs against the same time yesterday,
   Gates today, a Cameras page (cameras grouped by gate, 1/2×2/3×3), vehicle log as table or photos.
   Cameras have a `gate` (default "Main gate").
+- v0.8 (see `docs/reports/VISION_AI_v0.8_Model_Update.md`): live video at camera speed without boxes
+  (boxes only via *System health → Detection check*), adaptive AI rate (`idle_fps`), edge plates not read,
+  bundled `cct-xs-in` plate reader (fine-tuned) and `vehicle-type-in` (autos, not-a-vehicle),
+  `min_agreement` 0.70, update installer (`installer/build_update.sh`). Measured on one public Delhi/UP
+  video only; no Tamil Nadu footage was available.
 - Scripted scenes: 15/15 pass. Two-row plates: 100 % clean, 93 % low light, 63 % at 45 px (synthetic).
 - No real gate footage or real Tamil Nadu plate photos exist yet. **No field accuracy has been measured.**
 - Development PC: 2-core AMD A4, 3.5 GB RAM, no GPU. One camera runs at about 92 % CPU.

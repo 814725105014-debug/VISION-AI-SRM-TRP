@@ -390,3 +390,25 @@ def test_cli_first_account_is_admin_and_short_password_is_explained(tmp_path, mo
     )
     r = client.post("/api/login", json={"username": "boss", "password": PW}, headers=H)
     assert r.status_code == 200 and r.json()["role"] == "admin"
+
+
+def test_dashboard_script_parses(tmp_path):
+    """A syntax error in the page script leaves the whole dashboard blank: check it with Node."""
+    import re
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js is not installed")
+    page = (Path(__file__).parents[1] / "vision_ai" / "static" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", page, re.S)
+    assert scripts
+    for i, code in enumerate(scripts):
+        f = tmp_path / f"page{i}.js"
+        f.write_text(code, encoding="utf-8")
+        r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True, check=False)
+        assert r.returncode == 0, r.stderr

@@ -1600,7 +1600,7 @@ async function setSystem(body){
       ["Disk free", `${sys.disk_free_gb} of ${sys.disk_total_gb} GB`], ["Uptime", `${Math.round(s.uptime_s / 60)} min`]]),
     card("Database", [["File", s.database.path], ["Schema version", s.database.schema_version], ["Journal", s.database.journal_mode], ["Size", gb(s.database.size_bytes)], ["WAL", gb(s.database.wal_bytes)]]),
     card("Evidence storage", [["Used", gb(s.storage.evidence_bytes)], ["Limit", gb(s.storage.limit_bytes)], ["Retention last ran", s.storage.retention_last_run ? when(s.storage.retention_last_run) : "not yet"]]),
-    ...cams)));
+    ...cams));
 }
 async function setAudit(body){
   const rows = await api("/api/audit?limit=300");
