@@ -463,7 +463,8 @@ def test_test_camera_results_stay_apart_and_are_deleted_with_it(api):
     test_ev = add_event(db, evidence, camera_id="trial", plate="TN01AB1234", status="accepted")
     real_ev = add_event(db, evidence, camera_id="gate", plate="TN02CD5678", status="accepted")
     assert test_ev["test"] == 1 and real_ev["test"] == 0
-    # real views: no test results
+    # after go-live (testing phase off) the real views show no test results
+    assert c.put("/api/settings", json={"testing": {"active": False}}, headers=H).status_code == 200
     plates = [e["plate"] for e in c.get("/api/events").json()["items"]]
     assert plates == ["TN02CD5678"]
     a = c.get("/api/analytics").json()
@@ -502,3 +503,75 @@ def test_clear_test_results_and_one_day_limit(api):
     assert client("guard").delete("/api/test-events", headers=H).status_code == 403
     assert client("op").delete("/api/test-events", headers=H).json()["deleted"] == 1
     assert db.get_event(new["id"]) is None and db.get_event(real["id"]) is not None
+
+
+def test_testing_phase_shows_trials_and_saves_them_to_excel_before_clearing(api, tmp_path):
+    from vision_ai.xlsx import read_xlsx_rows
+
+    client, db, _, evidence = api
+    admin, guard = client("admin"), client("guard")
+    c = admin
+    c.post(
+        "/api/cameras", json={"id": "phone", "name": "Phone", "source": "192.168.1.7"}, headers=H
+    )
+    c.post("/api/cameras", json={"id": "clip", "name": "Clip", "source": "demo"}, headers=H)
+    phone = add_event(
+        db, evidence, camera_id="phone", plate="TN45AB1234", status="confirmed", test=1
+    )
+    corrected = add_event(
+        db, evidence, camera_id="phone", plate="TN45AB1284", status="corrected", test=1
+    )
+    clip = add_event(db, evidence, camera_id="clip", plate="TN01AB1234", status="confirmed")
+    real = add_event(db, evidence, camera_id="phone", plate="TN09ZZ9999", status="accepted")
+    # testing phase (on by default): trial results are on the dashboard, log and counts
+    plates = {e["plate"]: e["test"] for e in guard.get("/api/events").json()["items"]}
+    assert plates == {"TN45AB1234": 1, "TN45AB1284": 1, "TN01AB1234": 1, "TN09ZZ9999": 0}
+    assert guard.get("/api/analytics").json()["entries_today"] == 4
+    # only an administrator clears; real results stay unless asked for explicitly
+    assert guard.post("/api/testing/clear", json={}, headers=H).status_code == 403
+    r = c.post("/api/testing/clear", json={}, headers=H).json()
+    assert r["deleted"] == 3 and r["training"] == 2  # the video's result is no training label
+    assert db.get_event(real["id"]) is not None
+    assert all(db.get_event(e["id"]) is None for e in (phone, corrected, clip))
+    # the Excel report and the training crops were saved first
+    listing = c.get("/api/testing/archives").json()
+    item = listing["items"][0]
+    assert item["events"] == 3 and listing["trial_results"] == 0
+    folder = tmp_path / "test-archive" / item["name"]
+    labels = (folder / "training" / "labels.csv").read_text(encoding="utf-8")
+    assert "TN45AB1234" in labels and "TN45AB1284" in labels and "TN01AB1234" not in labels
+    assert len(list((folder / "plates").glob("*.jpg"))) == 3
+    xlsx = guard.get(f"/api/testing/archives/{item['name']}/report.xlsx")
+    assert xlsx.status_code == 403  # reports are for operators and administrators
+    xlsx = c.get(f"/api/testing/archives/{item['name']}/report.xlsx")
+    assert xlsx.status_code == 200 and xlsx.content[:2] == b"PK"
+    summary = read_xlsx_rows(folder / item["report"], 1)
+    assert ["Vehicles", "3"] in summary
+    results = read_xlsx_rows(folder / item["report"], 2)
+    assert results[0][0] == "Time" and len(results) == 4
+    assert c.get("/api/testing/archives/..%2F..%2Fetc/report.xlsx").status_code == 404
+    # real results only on request, and never after go-live
+    c.put("/api/settings", json={"testing": {"active": False}}, headers=H)
+    assert c.post("/api/testing/clear", json={"include_real": True}, headers=H).status_code == 409
+    c.put("/api/settings", json={"testing": {"active": True}}, headers=H)
+    assert (
+        c.post("/api/testing/clear", json={"include_real": True}, headers=H).json()["deleted"] == 1
+    )
+    assert db.get_event(real["id"]) is None
+
+
+def test_automatic_clear_saves_to_excel_first(api, tmp_path):
+    from vision_ai.evidence import RetentionWorker
+
+    client, db, engine, evidence = api
+    client("admin").post(
+        "/api/cameras", json={"id": "clip", "name": "Clip", "source": "demo"}, headers=H
+    )
+    old = add_event(db, evidence, camera_id="clip", ts=time.time() - 25 * 3600)
+    new = add_event(db, evidence, camera_id="clip")
+    worker = RetentionWorker(db, evidence, engine.get_settings, data_dir=tmp_path)
+    result = worker.run_once()
+    assert result["test_events"] == 1 and result["test_archive"]
+    assert db.get_event(old["id"]) is None and db.get_event(new["id"]) is not None
+    report = list((tmp_path / "test-archive").rglob("*.xlsx"))
+    assert len(report) == 1

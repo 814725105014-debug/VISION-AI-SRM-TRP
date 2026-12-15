@@ -2,15 +2,16 @@
 
 ## 1. Install (once)
 
-**Windows 10/11:** double-click **`VISION-AI-Setup-<version>.exe`** and click **Next** until
-**Finish**. It contains everything (Python, libraries, AI models): no internet, no administrator
-rights, nothing else to install. Windows may show *"Windows protected your PC"* because the setup
-file is not signed: click **More info → Run anyway**.
+**Windows 10/11:** download **[VISION-AI-Setup-0.9.0.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.9.0.exe)**,
+double-click it and click **Next** until **Finish**. It contains everything (Python, libraries, AI
+models): no internet, no administrator rights, nothing else to install. Windows may show *"Windows
+protected your PC"* because the setup file is not signed: click **More info → Run anyway**.
 
-**Already installed? Update instead.** Close VISION AI, double-click **`VISION-AI-Update-<version>.exe`**
-and click **Update**. It replaces only the program files inside the existing installation; your
-database, photos, cameras, users and settings in `%LOCALAPPDATA%\VISION AI\data` stay as they are. It
-refuses to run if VISION AI is not installed.
+**Already installed?** Run the same setup file. It finds the installed copy and **updates it in
+place**: same folder, same shortcuts, and your database, photos, cameras, users and settings in
+`%LOCALAPPDATA%\VISION AI\data` stay as they are (it shows *Update VISION AI* instead of the install
+pages). The small **`VISION-AI-Update-<version>.exe`** does the same faster when only the program
+changed; it refuses to run if VISION AI is not installed.
 
 To build the setup file yourself (on Linux): `installer/build_windows.sh` → `dist/`; the update file:
 `installer/build_update.sh` → `dist/`.
@@ -32,7 +33,7 @@ with it.
 | To test with | Do this |
 |---|---|
 | **A photo** | **Test** tab → **Choose a photo**. It shows the plates read, with boxes. Nothing is saved. |
-| **A video** | **Test** tab → **Upload a video** → **Use as camera** → **Save camera**. It plays in a loop like a live camera. Its vehicles are **test results**: they appear under **Test → Test results**, never in the real log, counts or reports, and are deleted when you remove that camera (you are also asked whether to delete the video file), with **Clear test results**, or after 24 hours. |
+| **A video** | **Test** tab → **Upload a video** → **Use as camera** → **Save camera**. It plays in a loop like a live camera. Its vehicles are **trial results** with a **TEST** mark: during the testing phase they show on the dashboard and in the log like the phone's; after go-live only under **Test → Test results**. They are saved to an Excel report and cleared when you remove that camera (you are also asked whether to delete the video file), with **Save to Excel and clear**, or after 24 hours. |
 | **USB or laptop webcam** | **Settings → Cameras → Add camera** → Camera type **USB or built-in webcam** → **Test connection** → **Save camera**. |
 | **Phone as a camera** | Install **IP Webcam** (Android) or **DroidCam** on the phone, join the same Wi-Fi as the PC, start the server in the app. Then **Add camera** → **Phone camera over Wi-Fi**, type the IP address the app shows → **Test connection** → **Save camera**. |
 | **CCTV camera** | **Add camera** → **CCTV / IP camera (RTSP)**, paste the RTSP address from the camera's manual. |
@@ -55,6 +56,22 @@ the camera again after saving and click two points on its picture to draw the li
   Add them one by one or **Import CSV** (a spreadsheet saved as CSV with the columns
   `plate, owner, category, note`). A blocked plate at the gate turns the top of the screen red and beeps.
 - **Settings → Users**: add guards (*security*: view only) and operators (can review).
+- **Several cameras on the dashboard**: on the *Live camera* panel pick a layout (**1, 2×2, 2×3, 3×3,
+  3×4, 4×4**) and choose the cameras with **Cameras**. Each tile shows its gate, name and
+  **ENTRY / EXIT**; select a tile to see that camera alone.
+
+## 5. Testing phase (now) and going live (later)
+
+Until the gate goes live, **Settings → Testing phase** is on: every vehicle, from the phone or any
+camera, is a *trial result* with a **TEST** mark, shown on the dashboard, log and reports.
+
+- To build training data from the phone camera, open **Review** and **confirm** or **correct** the
+  phone's readings. Only plates a person checked become training plates.
+- **Save to Excel and clear** (same page) writes an Excel report (summary, every vehicle, training
+  list) plus the plate photos to `%LOCALAPPDATA%\VISION AI\data\test-archive`, downloads the report, and
+  then clears the trial results. Trial results older than 24 hours are saved and cleared the same way
+  automatically (change the hours there; 0 keeps them).
+- **Going live:** untick *Testing phase* and **Save**. From then on every result is real and is kept.
 
 ## If something goes wrong
 

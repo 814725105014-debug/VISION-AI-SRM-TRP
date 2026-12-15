@@ -11,29 +11,50 @@ Open <http://127.0.0.1:8000> and sign in. Tabs depend on your role.
 
 | Tab | What it shows |
 |---|---|
-| **Dashboard** | Today's entries and exits (with the change against the same time yesterday), the approximate on-campus count, the review count, the live camera of your choice, **Gates today** (IN/OUT per gate, cameras online) and the last vehicle, big, with earlier vehicles below. Timings (camera fps, AI fps, time per stage, reconnects) sit under the video. |
-| **Cameras** | Every camera, grouped by gate, labelled Entry, Exit or Both ways, with a live/offline dot. Show one gate or all, in 1, 2×2 or 3×3 layouts. Tiles refresh about once a second (one picture at a time, so many cameras never block the dashboard); select a tile for full live video. |
+| **Dashboard** | Today's entries and exits (with the change against the same time yesterday), the approximate on-campus count, the review count, the live camera of your choice or a grid of the cameras you pick (**1, 2×2, 2×3, 3×3, 3×4, 4×4**; *Cameras* chooses which, remembered in this browser), **Gates today** (IN/OUT per gate, cameras online) and the last vehicle, big, with earlier vehicles below. Timings (camera fps, AI fps, time per stage, reconnects) sit under the video. |
+| **Cameras** | Every camera, grouped by gate, labelled Entry, Exit or Both ways, with a live/offline dot. Show one gate or all, in 1, 2×2, 2×3, 3×3, 3×4 or 4×4 layouts, all live video; select a camera to see it alone. |
 | **History** | Search by plate (partial, e.g. `TN45`), date and time, direction, vehicle type, recognition status, camera. Click a row for the evidence (full frame, vehicle, plate crop), per-character OCR confidence, OCR candidates, review history and *All visits of this plate*. **Export CSV** exports every matching row (no row limit). |
 | **Analytics** | Entries, exits, unknown direction, unique trusted plates, traffic by hour (stacked IN/OUT/unknown), last 7 days, vehicle types, recognition outcomes, frequent vehicles, and the **approximate** on-campus count. |
 | **Vehicles** | The list of registered vehicles: plate, owner or label, category (staff, student, college bus, visitor, service / delivery, blocked) and a note. Everyone can search it; admins add, edit, delete and **Import CSV** (columns `plate,owner,category,note`; `name` is accepted for `owner`); operators and admins **Export CSV**. See [registered vehicles](#registered-vehicles). |
 | **Review** (operator, admin) | Readings the system was not sure about. See [review workflow](#review-workflow). |
-| **Settings** (admin) | Cameras (gate, name, role: Entry / Exit / Both ways; add, test, draw line), detection and recognition thresholds, storage and security, users, system health, activity log. |
+| **Settings** (admin) | Cameras (gate, name, role: Entry / Exit / Both ways; add, test, draw line), detection and recognition thresholds, storage and security, users, **testing phase** (save to Excel and clear), system health, activity log. |
 
-**Live video.** The live picture is the camera as it is, at its own speed (up to 25 frames a second,
-1280 px wide on the dashboard), without boxes drawn on it. Recognition runs separately: at *max fps*
+**Live video.** The live picture is the camera as it is, at its own speed (every frame the camera
+sends, up to 60 a second; 1280 px wide on the dashboard), without boxes drawn on it. Several viewers of
+one camera share one encoded picture. A grid of cameras is drawn by the gate PC into **one** stream
+(up to 30 pictures a second, each camera's tile updated when that camera has a new frame), because a
+browser keeps only about six connections open to one server. Measured on the 4-core test PC with 7
+cameras recognising at the same time: each stream ran at its video's own rate (30.1 fps for a 30 fps
+video, 10.3 for a 10 fps video) while recognition held 7.8 frames/s per camera. Recognition runs separately: at *max fps*
 while vehicles or plates are in view, and at *idle fps* (default 3) when the road is empty, so a vehicle
 entering the picture is picked up within a third of a second and then followed at full rate. To check
 what the detector sees, an admin can tick *System health → Detection check → Show detection boxes on
 the live video*; this only affects that browser tab and is cleared at sign-out.
 
-**Test results are not real data.** A camera that plays a recorded video (or the demo picture) is a
-*test camera*. Its vehicles are marked as tests (`events.test = 1`): they are left out of the
-dashboard, vehicle log, review queue, reports, on-campus count, CSV export and the blocked-vehicle
-alarm, and are listed only under **Test → Test results**. They are deleted with their photos when the
-test camera is removed, with **Clear test results**, or automatically after 24 hours. USB, phone and
-CCTV cameras are never test cameras, and their events are never deleted this way. (On update,
-events already recorded by video cameras, including removed `video-…` cameras made by *Use as
-camera*, are marked as tests.)
+**Testing phase and trial results.** While *Settings → Testing phase* is on (the default until the
+gate goes live), every vehicle from every camera, the phone included, is recorded as a **trial
+result** (`events.test = 1`). Trial results show on the dashboard, in the vehicle log, review queue,
+reports and counts with a **TEST** mark. A camera that plays a recorded video (or the demo picture)
+is always a test camera, also after go-live.
+
+Trial results are **saved before they are cleared**: *Save to Excel and clear* (Settings → Testing
+phase, administrators; *Test → Save to Excel and clear* for operators), removing a test camera, and
+the automatic clear of results older than *auto_clear_hours* (default 24; 0 keeps them) each write a
+folder `data\test-archive\<date_time>\` with an Excel report (Summary, one row per vehicle,
+Training sheet) and the plate photos, then delete the results and their photos. The report also
+downloads in the browser and stays listed under *Saved reports*. Plates a person **confirmed or
+corrected** on a live camera are copied to `training\` with `labels.csv`: these are the phone-camera
+training data. Unchecked readings are never training labels, and recorded videos are left out.
+Real results are cleared only if an administrator ticks *Also clear the real results* during the
+testing phase. After go-live (testing phase off) new results are real and kept; recorded-video
+results stay out of the real views and are listed only under **Test → Test results**.
+
+**One vehicle, one passage.** A vehicle is recorded once even when its track breaks in two, or when
+two cameras of the same gate see it (a front and a rear camera on one lane). Within *dedup_window_s*
+(30 s), an event with the same direction and a plate within the edit distance is merged into the first
+one. Across cameras the rule is stricter: same gate, same direction, and two different plates that
+were each read with confidence stay two vehicles. Entry and exit cameras never merge with each
+other.
 
 **Plates on screen.** A solid plate is trusted (auto-accepted, confirmed or corrected). A **dashed** plate
 is only the best guess for an uncertain reading; it is not a registration and is not counted as a trusted
@@ -172,7 +193,8 @@ session cookie; every request that changes something must also send the header `
 | `GET /api/plates/{plate}/history` | security | All events of a plate |
 | `GET /api/analytics?days=7` | security | Counts, hourly, daily, types, frequent plates, on-campus estimate (`approximate: true`) |
 | `GET /api/cameras` | security | Cameras with redacted addresses |
-| `GET /api/cameras/{id}/snapshot.jpg`, `GET /video/{id}?width=960&overlay=0` | security | Latest frame / MJPEG live video (every camera frame, up to 25 fps; `overlay=1` draws the detection boxes) |
+| `GET /api/cameras/{id}/snapshot.jpg`, `GET /video/{id}?width=960&overlay=0` | security | Latest frame / MJPEG live video (every camera frame, up to 60 fps; `overlay=1` draws the detection boxes) |
+| `GET /video-grid?cams=a,b,c&cols=3&rows=2&width=1280&overlay=0` | security | Several cameras as one MJPEG stream (up to 4×4) |
 | `GET /events` | security | Server-sent events: `event`, `event_updated`, `cameras` |
 | `GET /api/review?status=pending` | operator | Review queue |
 | `POST /api/events/{id}/review` `{action: confirm\|correct\|reject, plate?, direction?, vehicle_type?, note?}` | operator | Review a reading |
@@ -189,7 +211,10 @@ session cookie; every request that changes something must also send the header `
 | `POST /api/setup` `{username, password}` | nobody signed in | Create the first administrator; only while no account exists, and only from the gate PC itself (`127.0.0.1`) |
 | `POST /api/test/photo` (raw image body) | operator | Read the plates in one photo; returns plates and an annotated JPEG. Nothing is saved |
 | `GET /api/videos`, `POST /api/videos?name=` (raw body, ≤ 2 GB), `DELETE /api/videos/{name}` | admin | Test videos in `data/videos`; a video used by a camera cannot be deleted |
-| `GET /api/events?test=true`, `DELETE /api/test-events` | security / operator | Test results (events from test cameras), and deleting all of them |
+| `GET /api/events?test=true` | security | Trial results only. Without `test`, searches return real results, plus trial results while the testing phase is on (`test: 1` on each) |
+| `DELETE /api/test-events` | operator | Save all trial results to Excel, then clear them |
+| `POST /api/testing/clear` `{include_real}` | admin | The same; `include_real: true` (testing phase only) also clears real results |
+| `GET /api/testing/archives`, `GET /api/testing/archives/{name}/report.xlsx` | operator | Saved reports and counts / download one report |
 | `GET /api/entries?q=&limit=` | security | Prototype-compatible event list (newest first) |
 
 ## Security

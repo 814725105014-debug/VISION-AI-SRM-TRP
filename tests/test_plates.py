@@ -67,3 +67,28 @@ def test_mean_confidence_accepts_float_list_or_none():
 def test_valid_looking_plates_are_never_rewritten():
     # TN4SAB1234 is a legal shape (1-digit district, 3-letter series): a human checks it.
     assert correct_indian("TN4SAB1234") == "TN4SAB1234"
+
+
+@pytest.mark.parametrize("plate", ["TN45AO1234", "TN45IB1234", "22BH1234OA"])
+def test_series_letters_never_use_i_or_o(plate):
+    # I and O are not issued in series letters (they look like 1 and 0): such a reading is wrong.
+    assert not is_valid_indian(plate)
+
+
+@pytest.mark.parametrize(
+    "ocr,fixed",
+    [
+        ("DL1C12B4", "DL1C1284"),  # 8-character Delhi plate
+        ("DL1CA81234", "DL1CAB1234"),  # 1-digit district, 3-letter series
+        ("22BH12B4AA", "22BH1284AA"),  # Bharat series
+        ("0D02AB1234", "OD02AB1234"),  # 0 becomes O in a state code
+    ],
+)
+def test_correct_indian_more_layouts(ocr, fixed):
+    assert correct_indian(ocr) == fixed
+
+
+def test_zero_in_a_series_position_is_left_for_a_person():
+    # 0 could be D, Q or O there; series letters never use O, so it is not guessed.
+    assert correct_indian("UP14E07862") == "UP14E07862"
+    assert not is_valid_indian(correct_indian("UP14E07862"))

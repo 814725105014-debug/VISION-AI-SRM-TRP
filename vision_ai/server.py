@@ -31,6 +31,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Streamin
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
+from vision_ai import live, testdata
 from vision_ai import models as model_registry
 from vision_ai.auth import (
     MIN_LOGIN_LENGTH,
@@ -47,7 +48,7 @@ from vision_ai.config import CameraConfig, LineConfig
 from vision_ai.db import DIRECTIONS, VEHICLE_CATEGORIES, EventQuery, start_of_day
 from vision_ai.detectors import VEHICLE_TYPES
 from vision_ai.engine import Engine, public_event
-from vision_ai.evidence import KINDS, RetentionWorker, delete_test_events
+from vision_ai.evidence import KINDS, RetentionWorker
 from vision_ai.metrics import SystemMonitor
 from vision_ai.photo import MAX_PHOTO_BYTES, PhotoError, annotate, decode_photo, read_photo
 from vision_ai.plates import normalize
@@ -71,21 +72,6 @@ VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v"}
 MAX_VIDEO_BYTES = 2 * 1024**3
 
 
-MAX_STREAM_FPS = 25.0
-
-
-def _encode_stream_frame(worker, width: int, overlay: bool) -> bytes | None:
-    """The newest camera frame as a JPEG for the live stream, at most `width` pixels wide."""
-    frame = worker.frame_with_overlay() if overlay else worker.snapshot()
-    if frame is None:
-        return None
-    h, w = frame.shape[:2]
-    if w > width:
-        frame = cv2.resize(frame, (width, int(h * width / w)), interpolation=cv2.INTER_AREA)
-    ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
-    return buf.tobytes() if ok else None
-
-
 def safe_video_name(name: str) -> str | None:
     """A plain file name for an uploaded video, or None if the extension is not a video."""
     base = re.sub(r"[^A-Za-z0-9._-]+", "-", Path(name.replace("\\", "/")).name).strip(".-")[:80]
@@ -98,6 +84,10 @@ def safe_video_name(name: str) -> str | None:
 class LoginBody(BaseModel):
     username: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=1, max_length=256)
+
+
+class ClearBody(BaseModel):
+    include_real: bool = False
 
 
 class ReviewBody(BaseModel):
@@ -295,6 +285,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
             "retention_last_run": retention.last_run if retention else None,
         }
         out["user"] = user
+        out["testing"] = engine.settings.testing.active
         return out
 
     # ---- events -----------------------------------------------------------------------------
@@ -308,12 +299,16 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         camera_id: str | None = None,
         limit: int = Query(50, ge=1, le=1000),
         offset: int = Query(0, ge=0),
-        test: bool = False,  # the Test tab asks for test events; everything else gets real ones
+        # True: trial results only (Test tab). Not given: real results, plus the trial results
+        # while the testing phase is on (they are shown with a TEST mark).
+        test: bool | None = None,
     ) -> EventQuery:
         if direction and direction not in DIRECTIONS:
             raise HTTPException(422, "direction must be IN, OUT or UNKNOWN")
         if vehicle_type and vehicle_type not in VEHICLE_TYPES:
             raise HTTPException(422, "unknown vehicle type")
+        if test is None:
+            test = None if engine.settings.testing.active else False
         return EventQuery(
             plate[:16], start, end, direction, vehicle_type, status, camera_id, limit, offset, test
         )
@@ -483,7 +478,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     # ---- analytics --------------------------------------------------------------------------
     @app.get("/api/analytics")
     def analytics(_: Security, days: int = Query(7, ge=1, le=90)) -> dict:
-        return db.analytics(start_of_day(), days)
+        return db.analytics(start_of_day(), days, include_test=engine.settings.testing.active)
 
     # ---- settings ---------------------------------------------------------------------------
     @app.get("/api/settings")
@@ -572,19 +567,55 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     @app.delete("/api/cameras/{camera_id}")
     def delete_camera(camera_id: str, user: Admin, request: Request) -> dict:
         cam = db.get_camera(camera_id)
-        if not cam or not db.delete_camera(camera_id):
+        if not cam:
+            raise HTTPException(404, "Camera not found")
+        # A recorded video's results were only a test: saved to Excel, they go with it.
+        saved = testdata.clear(db, engine.evidence, data_dir, user["username"], camera=cam)
+        if not db.delete_camera(camera_id):
             raise HTTPException(404, "Camera not found")
         engine.reload_cameras()
-        # a test camera's events were only a test: they go with it (real cameras keep theirs)
-        tests = delete_test_events(db, engine.evidence, camera_id=camera_id) if cam.is_test else 0
-        audit(user, "camera_deleted", request, camera=camera_id, test_events_deleted=tests)
-        return {"ok": True, "test": cam.is_test, "test_events_deleted": tests}
+        audit(user, "camera_deleted", request, camera=camera_id, test_events=saved["events"])
+        return {"ok": True, "test": cam.is_test, "test_events_deleted": saved["events"], **saved}
+
+    def clear_trials(user: dict, request: Request, include_real: bool) -> dict:
+        saved = testdata.clear(
+            db, engine.evidence, data_dir, user["username"], include_real=include_real
+        )
+        audit(user, "test_events_cleared", request, include_real=include_real, **saved)
+        return {"ok": True, "deleted": saved["events"], **saved}
 
     @app.delete("/api/test-events")
     def clear_test_events(user: Operator, request: Request) -> dict:
-        removed = delete_test_events(db, engine.evidence)
-        audit(user, "test_events_cleared", request, events=removed)
-        return {"ok": True, "deleted": removed}
+        """Trial results only: saved to Excel first."""
+        return clear_trials(user, request, include_real=False)
+
+    @app.post("/api/testing/clear")
+    def clear_testing(body: ClearBody, user: Admin, request: Request) -> dict:
+        """Administrator: save to Excel and clear. Real results only on request, and only while
+        the testing phase is on (from go-live, real results are kept)."""
+        if body.include_real and not engine.settings.testing.active:
+            raise HTTPException(409, "Real results can only be cleared during the testing phase")
+        return clear_trials(user, request, include_real=body.include_real)
+
+    @app.get("/api/testing/archives")
+    def test_archives(_: Operator) -> dict:
+        return {
+            "items": testdata.list_archives(data_dir),
+            "testing": engine.settings.testing.model_dump(),
+            "trial_results": db.count_events(EventQuery(test=True)),
+            "real_results": db.count_events(EventQuery(test=False)),
+        }
+
+    @app.get("/api/testing/archives/{name}/report.xlsx")
+    def test_archive_report(name: str, _: Operator) -> FileResponse:
+        path = testdata.report_path(data_dir, name)
+        if path is None:
+            raise HTTPException(404, "Report not found")
+        return FileResponse(
+            path,
+            filename=path.name,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
 
     @app.post("/api/cameras/test")
     async def test_source(body: SourceTestBody, user: Admin, request: Request) -> dict:
@@ -636,40 +667,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
             buf.tobytes(), media_type="image/jpeg", headers={"Cache-Control": "no-store"}
         )
 
-    @app.get("/video/{camera_id}")
-    async def video(
-        camera_id: str,
-        _: Security,
-        width: int = Query(960, ge=160, le=1920),
-        # Detection boxes are for checking the system (Settings), not for the gate staff's view.
-        overlay: bool = Query(False),
-    ) -> StreamingResponse:
-        if camera_id not in engine.workers:
-            raise HTTPException(404, "Camera not running")
-
-        async def frames() -> AsyncIterator[bytes]:
-            # Every new camera frame is sent (up to MAX_STREAM_FPS), whatever the recognition
-            # rate: the picture stays smooth while detection runs at its own pace.
-            last_frames = -1
-            min_gap = 1.0 / MAX_STREAM_FPS
-            while True:
-                started = time.monotonic()
-                worker = engine.workers.get(camera_id)
-                if worker is None:
-                    return
-                src = worker.source.status() if worker.source else None
-                if src is None or src.frames == last_frames:
-                    await asyncio.sleep(0.01)
-                    continue
-                last_frames = src.frames
-                data = await asyncio.to_thread(_encode_stream_frame, worker, width, overlay)
-                if data is None:
-                    await asyncio.sleep(0.2)
-                    continue
-                yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + data + b"\r\n"
-                await asyncio.sleep(max(0.0, min_gap - (time.monotonic() - started)))
-
-        return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame")
+    app.include_router(live.video_routes(engine, need("security")))
 
     @app.get("/events")
     async def events(_: Security) -> StreamingResponse:

@@ -22,6 +22,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from vision_ai import dedup
 from vision_ai import models as model_registry
 from vision_ai.cameras import open_address, redact
 from vision_ai.config import CameraConfig, Settings
@@ -34,7 +35,6 @@ from vision_ai.detectors import (
     refine_vehicle_type,
 )
 from vision_ai.direction import (
-    ONE_SIDED_REASON,
     DirectionDecision,
     LineJudge,
     fixed_direction,
@@ -57,7 +57,7 @@ from vision_ai.plates import format_plate
 from vision_ai.recognition import decide
 from vision_ai.source import CameraSource
 from vision_ai.tracker import Track, Tracker, TrackInput
-from vision_ai.voting import read_weight, similar, vote
+from vision_ai.voting import read_weight, vote
 
 log = logging.getLogger("vision_ai.engine")
 
@@ -69,8 +69,6 @@ TWO_ROW_SHAPE_MAX_ASPECT = 2.8
 TWO_ROW_WIDTH_FACTOR = 0.6
 # Replace the evidence photo when the vehicle has grown by this factor since it was taken.
 CLOSER_EVIDENCE_GROWTH = 1.25
-
-STATUS_RANK = {"rejected": 0, "pending": 1, "accepted": 2, "confirmed": 3, "corrected": 3}
 
 
 @dataclass
@@ -487,22 +485,26 @@ class CameraPipeline:
             "status_reason": verdict.reason,
             "candidates": v.candidates,
             "model_version": self.bundle.version,
-            "test": self.camera.is_test,  # recorded video or demo picture: kept apart, deleted
+            # a trial: recorded video, demo picture, or any camera during the testing phase
+            "test": self.camera.is_test or s.testing.active,
             "track_boxes": [[round(bt, 3), *bb] for bt, bb in boxes],
         }
-        merged = self._merge_duplicate(event, s)
-        if merged is not None:
-            self.stats.merged += 1
-            return None
-        for kind, data in (
-            ("frame", st.frame_jpeg),
-            ("plate", st.plate_jpeg),
-            ("vehicle", st.vehicle_jpeg),
-        ):
-            event[f"{kind}_image"] = self.evidence.save(
-                str(event["id"]), kind, data, ts if ts > 1e9 else time.time()
+        with dedup.LOCK:  # one vehicle, one passage, also across the cameras of a gate
+            merged = dedup.merge_duplicate(
+                self.db, self.camera, event, s, self.publish, public_event
             )
-        saved = self.db.insert_event(event)
+            if merged is not None:
+                self.stats.merged += 1
+                return None
+            for kind, data in (
+                ("frame", st.frame_jpeg),
+                ("plate", st.plate_jpeg),
+                ("vehicle", st.vehicle_jpeg),
+            ):
+                event[f"{kind}_image"] = self.evidence.save(
+                    str(event["id"]), kind, data, ts if ts > 1e9 else time.time()
+                )
+            saved = self.db.insert_event(event)
         self.stats.events += 1
         if self.live:
             self.event_latency.add((time.time() - t.last_seen) * 1000)
@@ -528,61 +530,6 @@ class CameraPipeline:
             return None
         with self.timer.stage("vehicle_type"):
             return model.predict(img)
-
-    def _merge_duplicate(self, event: dict, s: Settings) -> dict | None:
-        """A track that broke in two (occlusion, missed frames) must not create two passages.
-        Same camera, same direction, plate within the edit distance, inside the dedup window."""
-        window = s.events.dedup_window_s
-        if window <= 0 or not event["plate_candidate"]:
-            return None
-        for other in self.db.recent_events(self.camera.id, event["first_seen"] - window):
-            if other["status"] in ("confirmed", "corrected"):
-                continue
-            one_sided = _is_one_sided(other) or _is_one_sided(event)
-            if other["direction"] != event["direction"] and not one_sided:
-                continue
-            if not similar(
-                other["plate_candidate"], event["plate_candidate"], s.recognition.max_edit_distance
-            ):
-                continue
-            fields: dict = {
-                "merged_tracks": other["merged_tracks"] + 1,
-                "last_seen": max(other["last_seen"], event["last_seen"]),
-            }
-            if _is_one_sided(other) and not _is_one_sided(event):
-                # The other piece of this vehicle saw the actual crossing: its direction wins.
-                fields |= {
-                    "direction": event["direction"],
-                    "direction_reason": event["direction_reason"],
-                    "ts": event["ts"],
-                }
-            better = (STATUS_RANK[event["status"]], event["ocr_confidence"]) > (
-                STATUS_RANK[other["status"]],
-                other["ocr_confidence"],
-            )
-            if better:
-                for key in [
-                    "plate",
-                    "plate_raw",
-                    "plate_normalized",
-                    "plate_candidate",
-                    "ocr_confidence",
-                    "min_char_confidence",
-                    "char_confidences",
-                    "det_confidence",
-                    "agreement",
-                    "format_valid",
-                    "status",
-                    "status_reason",
-                    "candidates",
-                ]:
-                    fields[key] = event[key]
-                fields["reads"] = other["reads"] + event["reads"]
-            updated = self.db.update_event(other["id"], fields)
-            if updated:
-                self.publish({"type": "event_updated", "event": public_event(updated)})
-            return updated
-        return None
 
     # ---- overlay -----------------------------------------------------------------------------
     def _set_overlay(self, tracks: list[Track], plates: list[Detection]) -> None:
@@ -667,12 +614,6 @@ def public_event(e: dict) -> dict:
     for kind in ("frame", "plate", "vehicle"):
         out[f"has_{kind}_image"] = bool(e.get(f"{kind}_image"))
     return out
-
-
-def _is_one_sided(event: dict) -> bool:
-    return event["direction"] == "UNKNOWN" and str(event.get("direction_reason", "")).startswith(
-        ONE_SIDED_REASON
-    )
 
 
 def _assign_plates(tracks: list[Track], plates: list[Detection]) -> dict[int, Detection]:

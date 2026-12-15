@@ -145,7 +145,7 @@ def _run(args, data_dir, models_dir) -> int:
 
     evidence = EvidenceStore(data_dir / "evidence")
     engine = Engine(db, evidence, model_dir=models_dir)
-    retention = RetentionWorker(db, evidence, engine.get_settings)
+    retention = RetentionWorker(db, evidence, engine.get_settings, data_dir=data_dir)
     engine.start()
     retention.start()
     if db.count_users() == 0:
@@ -350,6 +350,7 @@ def _replay_setup(args):
         settings = Database(args.settings_from).load_settings()
     if getattr(args, "no_motion_gate", False):
         settings.detection.motion_gate = False
+    settings.testing.active = False  # a replay stands in for a live gate: its results are scored
     line = LineConfig()
     if args.line:
         x1, y1, x2, y2 = (float(v) for v in args.line.split(","))

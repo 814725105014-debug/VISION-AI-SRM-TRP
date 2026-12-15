@@ -1,10 +1,15 @@
 ; VISION AI Windows installer (NSIS 3, Modern UI 2). Built by installer/build_windows.sh.
 ; Per-user install: no administrator rights needed. Everything (Python, libraries, AI models)
 ; is inside the installer, so it installs without internet.
+; One installer for both cases: on a PC without VISION AI it installs it; on a PC that has it,
+; it updates that copy in place (same folder, same shortcuts) and keeps the recorded vehicles,
+; photos, settings and accounts, which live in %LOCALAPPDATA%\VISION AI\data.
 
 Unicode true
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
+!include "LogicLib.nsh"
+!include "Sections.nsh"
 
 !ifndef VERSION
   !define VERSION "0.0.0"
@@ -49,9 +54,13 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 
 !define MUI_WELCOMEPAGE_TITLE "Install ${APP}"
 !define MUI_WELCOMEPAGE_TEXT "${APP} reads number plates at the campus gate and keeps an entry and exit log with photos.$\r$\n$\r$\nEverything runs on this PC. No internet connection or administrator rights are needed, and no data leaves this computer.$\r$\n$\r$\nClick Next to continue."
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW WelcomeShow
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipWhenUpdating
 !insertmacro MUI_PAGE_LICENSE "LICENSE.txt"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipWhenUpdating
 !insertmacro MUI_PAGE_COMPONENTS
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipWhenUpdating
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "${APP} is installed"
@@ -65,6 +74,22 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !insertmacro MUI_UNPAGE_INSTFILES
 
 !insertmacro MUI_LANGUAGE "English"
+
+Var OldVersion  ; version already installed on this PC ("" = new install)
+
+Function SkipWhenUpdating
+  ; An update keeps the folder, licence acceptance and shortcut choices of the first install.
+  ${If} $OldVersion != ""
+    Abort
+  ${EndIf}
+FunctionEnd
+
+Function WelcomeShow
+  ${If} $OldVersion != ""
+    SendMessage $mui.WelcomePage.Title ${WM_SETTEXT} 0 "STR:Update ${APP}"
+    SendMessage $mui.WelcomePage.Text ${WM_SETTEXT} 0 "STR:${APP} $OldVersion is installed on this PC. This setup updates it to version ${VERSION}.$\r$\n$\r$\nRecorded vehicles, photos, settings, cameras and accounts are kept. ${APP} is stopped during the update; start it again on the last page.$\r$\n$\r$\nClick Next to update."
+  ${EndIf}
+FunctionEnd
 
 Function StopRunning
   ; An older copy that is running would lock its files.
@@ -116,6 +141,25 @@ SectionEnd
 Section /o "Start ${APP} when Windows starts" SecStartup
   CreateShortcut "$SMSTARTUP\${APP}.lnk" "${LAUNCHER}" "${LAUNCH_ARGS} --no-browser" "$INSTDIR\vision_ai.ico" 0
 SectionEnd
+
+Function .onInit
+  ReadRegStr $OldVersion HKCU "${UNINST_KEY}" "DisplayVersion"
+  ReadRegStr $0 HKCU "Software\VISION AI" "InstallDir"
+  ${If} $OldVersion != ""
+  ${AndIf} $0 != ""
+  ${AndIf} ${FileExists} "$0\python\VISION AI.exe"
+    ; update in place: same folder, and the shortcuts the user chose the first time
+    StrCpy $INSTDIR $0
+    ${IfNot} ${FileExists} "$DESKTOP\${APP}.lnk"
+      !insertmacro UnselectSection ${SecDesktop}
+    ${EndIf}
+    ${If} ${FileExists} "$SMSTARTUP\${APP}.lnk"
+      !insertmacro SelectSection ${SecStartup}
+    ${EndIf}
+  ${Else}
+    StrCpy $OldVersion ""  ; nothing usable installed: a fresh install
+  ${EndIf}
+FunctionEnd
 
 Section "Uninstall"
   Call un.StopRunning

@@ -247,6 +247,9 @@ RetentionWorker (hourly): image/event retention and storage cap
 | `imaging.py` | Crops, sharpness, low-light enhancement, two-row split, motion gate |
 | `db.py` | Schema migrations, events, reviews, settings, cameras, users, sessions, audit, analytics |
 | `evidence.py` | Safe evidence storage and retention |
+| `dedup.py` | One vehicle, one passage: merges duplicate events of one camera or of the cameras of one gate |
+| `live.py` | Live video: one shared encode per camera frame, camera grids drawn into one stream |
+| `testdata.py`, `xlsx.py` | Testing phase: trial results saved to an Excel report (plus plate photos and checked training plates) before clearing |
 | `cameras.py`, `source.py` | Camera address policy and redaction; reconnecting capture thread |
 | `auth.py`, `server.py` | Passwords, sessions, throttling; HTTP API and dashboard |
 | `config.py` | Validated settings and camera configuration |

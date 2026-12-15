@@ -218,10 +218,26 @@ button.kpi{cursor:pointer;font:inherit;color:inherit}button.kpi:hover{background
 .camlist .camrow[aria-pressed="true"]{background:var(--blue-soft)}
 .camlist .camrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .camlist .all{margin:12px 16px 0;width:calc(100% - 32px)}
-.wall{display:grid;gap:10px;padding:14px 16px 16px}
-.wall[data-lay="1"]{grid-template-columns:1fr}
-.wall[data-lay="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-.wall[data-lay="9"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wall{display:grid;gap:10px;padding:14px 16px 16px;grid-template-columns:minmax(0,1fr)}
+/* several cameras as one live stream drawn by the server; the buttons on top are the cameras */
+.gridview{position:relative;width:100%;background:#03060b;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.gridview>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gridview .gcells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr))}
+.gcell{position:relative;margin:0;padding:0;border:1px solid transparent;background:none;cursor:pointer;color:#fff;min-width:0}
+.gcell:hover,.gcell:focus-visible{border-color:var(--blue)}
+.gcap{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;padding:18px 10px 8px;background:linear-gradient(transparent,rgba(3,6,11,.88));font-size:13px;font-weight:600;text-align:left}
+.gcap .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcap .role{margin-left:auto}
+.gridview[data-small] .gcap{font-size:11px;gap:5px;padding:12px 6px 5px}
+.gridview[data-small] .gcap .role{height:17px;font-size:10px;padding:0 5px}
+.gridview .tmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9fb0c4;font-size:14px;pointer-events:none}
+.tag.test{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:rgba(245,166,35,.2);color:#f5a623;font:700 10px var(--display);letter-spacing:.08em;flex:none}
+.pick{position:relative}
+.pick>summary{list-style:none;cursor:pointer}
+.pick>summary::-webkit-details-marker{display:none}
+.pickbox{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:260px;max-height:360px;overflow:auto;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.pickbox label{display:flex;align-items:center;gap:8px;min-height:34px;font-size:14px;cursor:pointer}
+.pickbox h4{margin:8px 0 2px;color:var(--muted);font:700 11px var(--display);letter-spacing:.1em;text-transform:uppercase}
 .tile{position:relative;margin:0;aspect-ratio:16/9;background:#03060b;border-radius:10px;overflow:hidden;cursor:pointer;border:1px solid var(--line)}
 .tile:hover{border-color:var(--blue)}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -388,7 +404,6 @@ dialog::backdrop{background:rgba(3,6,11,.65)}
   .titles h1{font-size:18px}
   .lastv{grid-template-columns:1fr;grid-template-areas:"plate" "info" "photo"}.lastv .photo{width:100%;height:auto;aspect-ratio:3/2}
   .live>[aria-label="Vehicles at the gate"]{order:-1}
-  .wall[data-lay="9"],.wall[data-lay="4"]{grid-template-columns:1fr}
   .sysgrid .wide{grid-column:auto}
   .vehfilters{grid-template-columns:1fr}
 }
@@ -488,12 +503,15 @@ dialog::backdrop{background:rgba(3,6,11,.65)}
     <div class="grid live">
       <div class="grid" style="align-content:start">
         <section class="panel" aria-label="Live camera">
-          <header><h2>Live camera</h2><div class="camtabs" id="camTabs"></div><span class="spacer"></span><span class="sub" id="camMode"></span></header>
+          <header><h2>Live camera</h2><div class="camtabs" id="camTabs"></div><span class="spacer"></span><span class="sub" id="camMode"></span>
+            <div class="seg" role="group" aria-label="Cameras on the dashboard" id="dashLay"></div>
+            <details class="pick" id="dashPick"><summary class="btn" title="Choose the cameras shown here">Cameras</summary><div class="pickbox" id="dashPickBox"></div></details></header>
           <div class="feed" id="feed" data-state="down">
             <img id="video" alt="Live camera view">
             <span class="live-tag"><i class="dot"></i>LIVE</span>
             <div class="offline"><strong id="offTitle">No camera yet</strong><p id="offBody">An administrator can add one under Settings → Cameras.</p></div>
           </div>
+          <div id="dashGrid" style="margin-top:12px" hidden></div>
           <div class="hud" id="hud"></div>
         </section>
         <section class="panel" aria-label="Gates today">
@@ -521,11 +539,11 @@ dialog::backdrop{background:rgba(3,6,11,.65)}
       <section class="panel">
         <header><h2 id="wallTitle">All cameras</h2><span class="sub" id="wallSub"></span><span class="spacer"></span>
           <div class="seg" role="group" aria-label="Layout">
-            <button class="btn" type="button" data-lay="1" aria-pressed="false" title="One camera, live video">1</button><button class="btn" type="button" data-lay="4" aria-pressed="true" title="Four cameras">2×2</button><button class="btn" type="button" data-lay="9" aria-pressed="false" title="Nine cameras">3×3</button>
+            <button class="btn" type="button" data-lay="1" aria-pressed="false" title="One camera">1</button><button class="btn" type="button" data-lay="4" aria-pressed="true" title="Four cameras">2×2</button><button class="btn" type="button" data-lay="6" aria-pressed="false" title="Six cameras">2×3</button><button class="btn" type="button" data-lay="9" aria-pressed="false" title="Nine cameras">3×3</button><button class="btn" type="button" data-lay="12" aria-pressed="false" title="Twelve cameras">3×4</button><button class="btn" type="button" data-lay="16" aria-pressed="false" title="Sixteen cameras">4×4</button>
           </div>
           <div class="seg" id="wallPager" hidden><button class="btn" type="button" id="wallPrev" aria-label="Previous cameras">‹</button><button class="btn" type="button" id="wallNext" aria-label="Next cameras">›</button></div></header>
         <div class="wall" id="wall" data-lay="4"></div>
-        <p class="hint" style="padding:0 16px 14px">Tiles refresh about once a second. Select a tile for full live video of that camera.</p>
+        <p class="hint" style="padding:0 16px 14px">Live video at each camera's own speed. Select a camera to see it alone; select it again to go back.</p>
       </section>
     </div>
   </section>
@@ -604,9 +622,9 @@ dialog::backdrop{background:rgba(3,6,11,.65)}
     </section>
     <section class="panel">
       <header><h2>Test results</h2><span class="sub" id="testCount"></span><span class="spacer"></span>
-        <button class="btn danger" type="button" id="testClear" hidden>Clear test results</button></header>
+        <button class="btn danger" type="button" id="testClear" hidden>Save to Excel and clear</button></header>
       <div class="body grid">
-        <p class="hint">Vehicles seen by test cameras (recorded videos, the demo picture). They are not counted, logged or reported as real, and are deleted when the test camera is removed, with <b>Clear test results</b>, or after 24 hours.</p>
+        <p class="hint">Trial results: vehicles seen by recorded videos and the demo picture, and by every camera while the testing phase is on (Settings → Testing phase). They are saved to an Excel report before they are cleared: with <b>Save to Excel and clear</b>, when a test camera is removed, or automatically after the time set by an administrator.</p>
         <ul class="cards" id="testResults"></ul>
       </div>
     </section>
@@ -638,7 +656,7 @@ dialog::backdrop{background:rgba(3,6,11,.65)}
     <nav class="settings-nav" id="setNav">
       <button class="btn" data-set="cameras">Cameras</button><button class="btn" data-set="recognition">Detection and recognition</button>
       <button class="btn" data-set="storage">Storage and security</button><button class="btn" data-set="users">Users</button>
-      <button class="btn" data-set="system">System health</button><button class="btn" data-set="audit">Activity log</button>
+      <button class="btn" data-set="testing">Testing phase</button><button class="btn" data-set="system">System health</button><button class="btn" data-set="audit">Activity log</button>
     </nav>
     <div id="setBody"></div>
   </section>
@@ -722,6 +740,10 @@ function plateEl(e, size = "s"){
 }
 const STATUS_TEXT = {accepted: "Auto-accepted", confirmed: "Confirmed", corrected: "Corrected", pending: "Needs review", rejected: "Rejected"};
 const badge = (s) => h("span", {class: `badge ${s}`, text: STATUS_TEXT[s] || s});
+/* status, plus a TEST mark on trial results (testing phase, recorded videos, demo picture) */
+const testTag = () => h("span", {class: "tag test", title: "Trial result: saved to Excel and cleared after testing", text: "TEST"});
+const stat = (e) => [badge(e.status), e.test ? testTag() : null];
+const testingOn = () => !!lastStatus?.testing;
 const CATS = {staff: "Staff", student: "Student", college_bus: "College bus", visitor: "Visitor", service: "Service / delivery", blocked: "Blocked"};
 const catEl = (c) => h("span", {class: `cat ${c}`, text: CATS[c] || c});
 function vehEl(e){
@@ -819,7 +841,7 @@ function showTab(name){
   const [title, sub] = PAGES[name] || [name, ""];
   $("#pageTitle").textContent = title; $("#pageSub").textContent = sub; document.title = `${title} · VISION AI`;
   closeMenu();
-  if (name !== "live"){ $("#video").removeAttribute("src"); videoFor = null; }  // free the browser's connections
+  if (name !== "live"){ $("#video").removeAttribute("src"); videoFor = null; $("#dashGrid").replaceChildren(); dashKey = ""; }  // free the browser's connections
   if (name !== "cameras") stopWall();
   ({live: loadLive, cameras: loadWall, history: loadHistory, analytics: loadAnalytics, vehicles: loadVehicles, review: loadReview, test: loadTest, settings: () => showSettings("cameras")})[name]?.();
 }
@@ -843,7 +865,7 @@ async function loadCameras(){
   const cam = cameras.find((c) => c.id === activeCam);
   $("#camMode").textContent = cam ? `${cam.gate} · ${{in: "Entry camera: every vehicle is IN", out: "Exit camera: every vehicle is OUT", line: "Virtual line: direction from crossing"}[cam.mode]}` : "";
   $("#fCam").replaceChildren(h("option", {value: ""}, "All"), ...gatesOf().map((g) => h("optgroup", {label: g}, cameras.filter((c) => c.gate === g).map((c) => h("option", {value: c.id}, `${c.name} (${ROLE[c.mode]})`)))));
-  setVideo();
+  drawDash();
 }
 let videoFor = null;
 /* Detection boxes on the video are a check for administrators (Settings → System health),
@@ -852,13 +874,14 @@ const boxesOn = () => can("admin") && tryLS(() => sessionStorage.getItem("vai-bo
 const boxesQ = () => boxesOn() ? "&overlay=1" : "";
 function setVideo(){
   const v = $("#video");
+  if (dash.lay !== "1" || $("#view-live").hidden){ v.removeAttribute("src"); videoFor = null; return; }
   if (!activeCam){ v.removeAttribute("src"); videoFor = null; return; }
   const want = activeCam + boxesQ();
   if (videoFor !== want){ v.src = `/video/${encodeURIComponent(activeCam)}?width=1280${boxesQ()}&t=${Date.now()}`; videoFor = want; }
 }
 $("#video").addEventListener("error", () => { videoFor = null; });
 async function loadLive(){
-  setVideo();
+  drawDash();
   const r = await api("/api/events?limit=15").catch(() => ({items: []}));
   latest = r.items; renderLatest(); loadLiveKpis();
 }
@@ -869,7 +892,7 @@ function eventCard(e, isNew){
   return h("li", {class: `card${isNew ? " new" : ""}`, tabindex: "0", onclick: () => openDetail(e.id), onkeydown: (k) => { if (k.key === "Enter") openDetail(e.id); }},
     th, h("div", {class: "meta"},
       h("div", {class: "line1"}, dirEl(e.direction), plateEl(e, "s"), vehEl(e)),
-      h("div", {class: "line1"}, badge(e.status), h("span", {class: "muted", text: `${typeName(e.vehicle_type)} · ${when(e.ts)} · ${camLabel(e.camera_id)}`}))));
+      h("div", {class: "line1"}, stat(e), h("span", {class: "muted", text: `${typeName(e.vehicle_type)} · ${when(e.ts)} · ${camLabel(e.camera_id)}`}))));
 }
 function lastCard(e, isNew){
   const photo = h("span", {class: "photo"});
@@ -879,7 +902,7 @@ function lastCard(e, isNew){
     onclick: () => openDetail(e.id), onkeydown: (k) => { if (k.key === "Enter" || k.key === " "){ k.preventDefault(); openDetail(e.id); } }},
     plateEl(e, "l"),
     h("div", {class: "info"},
-      h("div", {class: "row"}, dirEl(e.direction, true), h("span", {class: "when", text: when(e.ts)}), badge(e.status)),
+      h("div", {class: "row"}, dirEl(e.direction, true), h("span", {class: "when", text: when(e.ts)}), stat(e)),
       e.vehicle ? h("div", {class: "row"}, vehEl(e), e.vehicle.note ? h("span", {class: "muted", text: e.vehicle.note}) : null) : null,
       h("div", {class: "row muted", text: `${camLabel(e.camera_id)} · ${typeName(e.vehicle_type)} (detected) · OCR ${pct(e.ocr_confidence)}`})),
     photo);
@@ -942,7 +965,7 @@ function hud(cam){
 async function pollStatus(){
   try {
     const s = await api("/api/status");
-    lastStatus = s; renderGates();
+    lastStatus = s; renderGates(); markGridDots();
     const cam = s.cameras.find((c) => c.id === activeCam);
     const modelsOk = s.models.loaded;
     if (cam){
@@ -968,7 +991,8 @@ function listen(){
   es = new EventSource("/events");
   es.onmessage = (m) => {
     const ev = JSON.parse(m.data);
-    if (ev.event?.test){ if (!$("#view-test").hidden) loadTestResults(); return; } // tests stay out of the real view
+    if (ev.event?.test && !$("#view-test").hidden) loadTestResults();
+    if (ev.event?.test && !testingOn()) return; // after go-live, recorded-video tests stay out of the real view
     if (ev.type === "event"){
       latest = [ev.event, ...latest.filter((e) => e.id !== ev.event.id)].slice(0, 15);
       renderLatest(ev.event.id); loadLiveKpis(); refreshReviewCount();
@@ -979,8 +1003,71 @@ function listen(){
     } else if (ev.type === "cameras"){ loadCameras(); }
   };
 }
-/* ---------- camera wall: tiles refresh one snapshot at a time (browsers allow ~6 connections) ---------- */
-let wall = {lay: tryLS(() => localStorage.getItem("vai-lay")) || "4", gate: null, cam: null, page: 0, timer: null, gen: 0};
+/* ---------- camera grids: several cameras as ONE live stream drawn by the server (a browser
+   keeps only about six connections open to one server, so one stream per camera would stall) ---------- */
+const LAYOUTS = {"1": [1, 1], "4": [2, 2], "6": [3, 2], "9": [3, 3], "12": [4, 3], "16": [4, 4]};
+const LAY_NAMES = {"1": "1", "4": "2×2", "6": "2×3", "9": "3×3", "12": "3×4", "16": "4×4"};
+const layOf = (v, dflt = "4") => LAYOUTS[v] ? v : dflt;
+function gridView(cams, lay, onPick){
+  const cols = LAYOUTS[lay][0], rows = Math.min(LAYOUTS[lay][1], Math.max(1, Math.ceil(cams.length / cols)));  // no empty rows
+  const view = h("div", {class: "gridview"});
+  view.style.aspectRatio = `${cols * 16} / ${rows * 9}`;
+  view.style.setProperty("--cols", cols); view.style.setProperty("--rows", rows);
+  if (cols >= 3) view.dataset.small = "";
+  const url = () => `/video-grid?cams=${cams.map((c) => encodeURIComponent(c.id)).join(",")}&cols=${cols}&rows=${rows}&width=${cols >= 3 ? 1920 : 1280}${boxesQ()}&t=${Date.now()}`;
+  const im = h("img", {alt: `Live video: ${cams.map((c) => c.name).join(", ")}`});
+  const msg = h("div", {class: "tmsg", text: "Connecting…"});
+  im.onload = () => { msg.hidden = true; };
+  im.onerror = () => { msg.hidden = false; msg.textContent = "No picture. Trying again…"; setTimeout(() => { if (view.isConnected) im.src = url(); }, 3000); };
+  const cells = h("div", {class: "gcells"}, cams.map((c) => h("button", {class: "gcell", type: "button", "data-cam": c.id, title: `${c.gate} · ${c.name} · ${ROLE[c.mode]}`,
+    "aria-label": `${c.gate}, ${c.name}, ${ROLE[c.mode]} camera: show this camera alone`, onclick: () => onPick(c)},
+    h("span", {class: "gcap"}, h("i", {class: "dot live"}), h("span", {class: "nm", text: `${c.gate} · ${c.name}`}),
+      c.test ? h("span", {class: "tag test", text: "TEST"}) : null, roleEl(c.mode)))));
+  view.append(im, cells, msg);
+  if (cams.length) im.src = url();
+  return view;
+}
+function markGridDots(){
+  const live = new Map((lastStatus?.cameras || []).map((c) => [c.id, c.connected]));
+  $$(".gcell").forEach((b) => { const d = b.querySelector(".dot"); if (d) d.className = `dot ${live.get(b.dataset.cam) ? "live" : "down"}`; });
+}
+/* dashboard: one camera, or a grid of the cameras the user picked */
+const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+let dash = {lay: layOf(tryLS(() => localStorage.getItem("vai-dash-lay")), "1"), cams: readJSON("vai-dash-cams")}, dashKey = "";
+const saveDash = () => tryLS(() => { localStorage.setItem("vai-dash-lay", dash.lay); localStorage.setItem("vai-dash-cams", JSON.stringify(dash.cams)); });
+function dashCams(){
+  const on = cameras.filter((c) => c.enabled);
+  const picked = Array.isArray(dash.cams) ? dash.cams.map(camOf).filter((c) => c && c.enabled) : [];
+  return (picked.length ? picked : on).slice(0, Number(dash.lay));
+}
+$("#dashLay").replaceChildren(...Object.keys(LAYOUTS).map((k) => h("button", {class: "btn", type: "button", "data-dlay": k, title: k === "1" ? "One camera" : `${k} cameras`,
+  onclick: () => { dash.lay = k; saveDash(); drawDash(); }}, LAY_NAMES[k])));
+function drawPick(){
+  const chosen = new Set(Array.isArray(dash.cams) ? dash.cams : []);
+  const on = cameras.filter((c) => c.enabled);
+  const change = () => { dash.cams = $$("#dashPickBox input:checked").map((i) => i.value); saveDash(); drawDash(); };
+  $("#dashPickBox").replaceChildren(h("p", {class: "hint", text: "Cameras on the dashboard, in this order. None ticked: all cameras."}),
+    ...gatesOf().flatMap((g) => { const cams = on.filter((c) => c.gate === g); return cams.length ? [h("h4", {text: g}), ...cams.map((c) =>
+      h("label", {}, h("input", {type: "checkbox", value: c.id, checked: chosen.has(c.id), onchange: change}), h("span", {class: "nm", text: c.name}), roleEl(c.mode)))] : []; }));
+}
+function drawDash(){
+  if ($("#view-live").hidden) return;
+  $$("#dashLay [data-dlay]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dlay === dash.lay)));
+  const multi = dash.lay !== "1";
+  $("#feed").hidden = multi; $("#hud").hidden = multi; $("#camTabs").hidden = multi; $("#camMode").hidden = multi;
+  $("#dashPick").hidden = !multi; drawPick();
+  const box = $("#dashGrid"); box.hidden = !multi;
+  if (!multi){ box.replaceChildren(); dashKey = ""; setVideo(); return; }
+  setVideo();  // stops the single-camera stream
+  const cams = dashCams(), key = `${dash.lay}|${cams.map((c) => c.id).join(",")}|${boxesQ()}`;
+  if (key === dashKey && box.firstChild) return;
+  dashKey = key;
+  box.replaceChildren(cams.length ? gridView(cams, dash.lay, (c) => { activeCam = c.id; dash.lay = "1"; saveDash(); loadCameras(); })
+    : h("div", {class: "empty"}, h("strong", {text: "No cameras to show"}), "An administrator adds them under Settings → Cameras."));
+  markGridDots();
+}
+/* ---------- camera wall ---------- */
+let wall = {lay: layOf(tryLS(() => localStorage.getItem("vai-lay"))), back: "4", gate: null, cam: null, page: 0, gen: 0};
 async function loadWall(){
   cameras = await api("/api/cameras").catch(() => cameras);
   const st = await api("/api/status").catch(() => lastStatus); lastStatus = st || lastStatus;
@@ -988,16 +1075,15 @@ async function loadWall(){
   $("#camCount").textContent = `${gatesOf().length} gate${gatesOf().length === 1 ? "" : "s"} · ${cameras.length} camera${cameras.length === 1 ? "" : "s"}`;
   $("#camList").replaceChildren(...(cameras.length ? gatesOf().flatMap((g) => {
     const cams = cameras.filter((c) => c.gate === g);
-    return [h("button", {class: "gatehead", type: "button", "data-gate": g, "aria-pressed": String(wall.gate === g && !wall.cam), onclick: () => { Object.assign(wall, {gate: g, cam: null, page: 0}); if (wall.lay === "1") wall.lay = "4"; drawWall(); }}, g, h("span", {text: cams.length})),
-      ...cams.map((c) => h("button", {class: "camrow", type: "button", "data-cam": c.id, "aria-pressed": String(wall.cam === c.id), onclick: () => { Object.assign(wall, {cam: c.id, lay: "1"}); drawWall(); }},
+    return [h("button", {class: "gatehead", type: "button", "data-gate": g, "aria-pressed": String(wall.gate === g && !wall.cam), onclick: () => { Object.assign(wall, {gate: g, cam: null, page: 0}); if (wall.lay === "1") wall.lay = wall.back; drawWall(); }}, g, h("span", {text: cams.length})),
+      ...cams.map((c) => h("button", {class: "camrow", type: "button", "data-cam": c.id, "aria-pressed": String(wall.cam === c.id), onclick: () => { if (wall.lay !== "1") wall.back = wall.lay; Object.assign(wall, {cam: c.id, lay: "1"}); drawWall(); }},
         h("i", {class: `dot ${c.enabled && live.get(c.id) ? "live" : "down"}`, title: c.enabled ? (live.get(c.id) ? "Live" : "Offline") : "Switched off"}), h("span", {class: "nm", text: c.name}), roleEl(c.mode)))];
   }) : [h("p", {class: "hint", style: "padding:12px 16px", text: "No cameras yet. An administrator adds them under Settings → Cameras."})]));
   drawWall();
 }
-function stopWall(){ clearTimeout(wall.timer); wall.gen++; $$("#wall img").forEach((i) => i.removeAttribute("src")); }
+function stopWall(){ wall.gen++; $$("#wall img").forEach((i) => i.removeAttribute("src")); }
 function drawWall(){
   stopWall();
-  const gen = wall.gen;
   $$(".seg [data-lay]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lay === wall.lay)));
   $$("#camList .gatehead").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.gate === wall.gate && wall.lay !== "1")));
   let list = cameras.filter((c) => c.enabled && (!wall.gate || c.gate === wall.gate));
@@ -1010,36 +1096,23 @@ function drawWall(){
   $("#wallTitle").textContent = wall.lay === "1" && shown[0] ? `${shown[0].gate} · ${shown[0].name}` : wall.gate || "All cameras";
   $("#wallSub").textContent = pages > 1 ? `page ${wall.page + 1} of ${pages}` : "";
   const box = $("#wall"); box.dataset.lay = wall.lay;
-  const tiles = shown.map((c) => {
-    const im = h("img", {alt: `${c.gate}, ${c.name}`});
-    const msg = h("div", {class: "tmsg", text: "Connecting…"});
-    im.onload = () => { msg.hidden = true; }; im.onerror = () => { msg.hidden = false; msg.textContent = "No picture from this camera"; };
-    const fig = h("figure", {class: "tile", tabindex: "0", role: "button", "aria-label": `${c.gate}, ${c.name}: open live video`,
-      onclick: () => { Object.assign(wall, {cam: c.id, lay: wall.lay === "1" ? "4" : "1"}); drawWall(); }, onkeydown: (k) => { if (k.key === "Enter" || k.key === " "){ k.preventDefault(); fig.click(); } }},
-      im, msg, h("figcaption", {}, h("i", {class: "dot live"}), h("span", {class: "nm", text: `${c.gate} · ${c.name}`}), roleEl(c.mode)));
-    fig._cam = c; fig._img = im;
-    return fig;
-  });
-  while (wall.lay !== "1" && tiles.length && tiles.length < n && list.length > n) tiles.push(h("div", {class: "tile empty-slot"}));
-  box.replaceChildren(...(tiles.length ? tiles : [h("div", {class: "empty", style: "grid-column:1/-1"}, h("strong", {text: "No cameras to show"}), cameras.length ? "The cameras here are switched off." : "An administrator adds them under Settings → Cameras.")]));
-  const real = tiles.filter((t) => t._cam);
-  // One or four tiles: smooth live video. Nine: rotating stills (a browser keeps only about six
-  // connections open to one server, and the dashboard needs one for its updates).
-  if (wall.lay !== "9"){ real.forEach((t) => { t._img.src = `/video/${encodeURIComponent(t._cam.id)}?width=${wall.lay === "1" ? 1280 : 640}${boxesQ()}&t=${Date.now()}`; }); return; }
-  let i = 0;
-  const next = () => {
-    if (gen !== wall.gen || !real.length || $("#view-cameras").hidden) return;
-    const t = real[i++ % real.length], url = `/api/cameras/${encodeURIComponent(t._cam.id)}/snapshot.jpg?width=640${boxesQ()}&t=${Date.now()}`;
-    const pre = new Image();
-    const go = () => { if (gen === wall.gen) wall.timer = setTimeout(next, Math.max(120, 1000 / real.length)); };
-    pre.onload = () => { if (gen === wall.gen) t._img.src = pre.src; go(); };
-    pre.onerror = () => { if (gen === wall.gen && !t._img.src) t._img.dispatchEvent(new Event("error")); go(); };
-    pre.src = url;
-  };
-  next();
+  if (!shown.length){ box.replaceChildren(h("div", {class: "empty"}, h("strong", {text: "No cameras to show"}), cameras.length ? "The cameras here are switched off." : "An administrator adds them under Settings → Cameras.")); return; }
+  if (wall.lay !== "1"){
+    box.replaceChildren(gridView(shown, wall.lay, (c) => { wall.back = wall.lay; Object.assign(wall, {cam: c.id, lay: "1"}); drawWall(); }));
+    markGridDots(); return;
+  }
+  const c = shown[0];
+  const im = h("img", {alt: `${c.gate}, ${c.name}`});
+  const msg = h("div", {class: "tmsg", text: "Connecting…"});
+  im.onload = () => { msg.hidden = true; }; im.onerror = () => { msg.hidden = false; msg.textContent = "No picture from this camera"; };
+  const fig = h("figure", {class: "tile", tabindex: "0", role: "button", "aria-label": `${c.gate}, ${c.name}: back to all cameras`,
+    onclick: () => { Object.assign(wall, {cam: null, lay: wall.back}); drawWall(); }, onkeydown: (k) => { if (k.key === "Enter" || k.key === " "){ k.preventDefault(); fig.click(); } }},
+    im, msg, h("figcaption", {}, h("i", {class: "dot live"}), h("span", {class: "nm", text: `${c.gate} · ${c.name}`}), c.test ? h("span", {class: "tag test", text: "TEST"}) : null, roleEl(c.mode)));
+  box.replaceChildren(fig);
+  im.src = `/video/${encodeURIComponent(c.id)}?width=1280${boxesQ()}&t=${Date.now()}`;
 }
 $$(".seg [data-lay]").forEach((b) => b.onclick = () => { wall.lay = b.dataset.lay; wall.page = 0; if (b.dataset.lay !== "1") wall.cam = null; tryLS(() => localStorage.setItem("vai-lay", wall.lay)); drawWall(); });
-$("#wallAll").onclick = () => { Object.assign(wall, {gate: null, cam: null, page: 0}); if (wall.lay === "1") wall.lay = "4"; drawWall(); };
+$("#wallAll").onclick = () => { Object.assign(wall, {gate: null, cam: null, page: 0}); if (wall.lay === "1") wall.lay = wall.back; drawWall(); };
 $("#wallPrev").onclick = () => { wall.page = Math.max(0, wall.page - 1); drawWall(); };
 $("#wallNext").onclick = () => { wall.page++; drawWall(); };
 
@@ -1155,7 +1228,7 @@ async function openDetail(id){
     ["Camera / track", `${e.camera_id} / #${e.track_id}`], ["Merged tracks", e.merged_tracks], ["Model", e.model_version],
     ["Reviewed", e.reviewed_by ? `${e.reviewed_by}, ${new Date(e.reviewed_at * 1000).toLocaleString()}` : "—"]];
   body.replaceChildren(
-    h("div", {class: "actions", style: "justify-content:space-between"}, h("h2", {id: "dTitle"}, plateEl(e, "m"), " ", dirEl(e.direction), " ", badge(e.status)),
+    h("div", {class: "actions", style: "justify-content:space-between"}, h("h2", {id: "dTitle"}, plateEl(e, "m"), " ", dirEl(e.direction), " ", stat(e)),
       h("button", {class: "btn", type: "button", onclick: () => $("#detail").close()}, "Close")),
     h("div", {class: "evidence"}, pic("frame", "full frame"), h("div", {class: "side"}, pic("vehicle", "vehicle photo"), pic("plate", "plate crop"))),
     h("dl", {class: "kv"}, kv.flatMap(([k, v]) => [h("dt", {text: k}), h("dd", {text: v})])),
@@ -1191,14 +1264,14 @@ async function loadHistory(){
   tb.replaceChildren(...(r.items.length ? r.items.map((e) => h("tr", {tabindex: "0", onclick: () => openDetail(e.id), onkeydown: (k) => { if (k.key === "Enter") openDetail(e.id); }},
     h("td", {class: "num", text: when(e.ts)}), h("td", {}, dirEl(e.direction)), h("td", {}, h("div", {class: "line1"}, plateEl(e, "s"), vehEl(e))),
     h("td", {}, e.has_plate_image ? h("span", {class: "tthumb"}, h("img", {alt: "", loading: "lazy", src: img(e, "plate")})) : h("span", {class: "muted", text: "—"})),
-    h("td", {text: typeName(e.vehicle_type)}), h("td", {}, badge(e.status)), h("td", {class: "num", text: pct(e.ocr_confidence)}),
+    h("td", {text: typeName(e.vehicle_type)}), h("td", {}, stat(e)), h("td", {class: "num", text: pct(e.ocr_confidence)}),
     h("td", {text: camLabel(e.camera_id)})))
     : [h("tr", {}, h("td", {colspan: 8, class: "empty"}, h("strong", {text: "No matching events"}), "Try a wider date range or fewer characters."))]));
   $("#histShots").replaceChildren(...(r.items.length ? r.items.map((e) => {
     const kind = e.has_vehicle_image ? "vehicle" : e.has_frame_image ? "frame" : e.has_plate_image ? "plate" : null;
     return h("article", {class: "shot", tabindex: "0", onclick: () => openDetail(e.id), onkeydown: (k) => { if (k.key === "Enter") openDetail(e.id); }},
       h("div", {class: "pic"}, kind ? h("img", {alt: "", loading: "lazy", src: img(e, kind)}) : null, dirEl(e.direction)),
-      h("div", {class: "meta"}, h("div", {class: "line1"}, plateEl(e, "s"), vehEl(e)), h("span", {class: "muted", text: `${when(e.ts)} · ${camLabel(e.camera_id)}`}), h("div", {class: "line1"}, badge(e.status), h("span", {class: "muted", text: typeName(e.vehicle_type)}))));
+      h("div", {class: "meta"}, h("div", {class: "line1"}, plateEl(e, "s"), vehEl(e)), h("span", {class: "muted", text: `${when(e.ts)} · ${camLabel(e.camera_id)}`}), h("div", {class: "line1"}, stat(e), h("span", {class: "muted", text: typeName(e.vehicle_type)}))));
   }) : [h("div", {class: "empty", style: "grid-column:1/-1"}, h("strong", {text: "No matching vehicles"}), "Try a wider date range or fewer characters.")]));
   $("#histCount").textContent = `${r.total} event${r.total === 1 ? "" : "s"}`;
   $("#pageInfo").textContent = r.total ? `${page * 50 + 1}–${Math.min(r.total, page * 50 + 50)} of ${r.total}` : "";
@@ -1287,7 +1360,7 @@ function reviewItem(e){
       h("div", {class: "side"}, e.has_plate_image ? h("a", {href: img(e, "plate"), target: "_blank", rel: "noopener"}, h("img", {src: img(e, "plate"), alt: "Plate crop", loading: "lazy"})) : h("div", {class: "empty", text: "No plate crop"}),
         e.has_vehicle_image ? h("a", {href: img(e, "vehicle"), target: "_blank", rel: "noopener"}, h("img", {src: img(e, "vehicle"), alt: "Vehicle", loading: "lazy"})) : null)),
     h("div", {class: "form"},
-      h("div", {class: "line1"}, badge(e.status), h("span", {class: "muted", text: `${when(e.ts)} · ${e.camera_id}`})),
+      h("div", {class: "line1"}, stat(e), h("span", {class: "muted", text: `${when(e.ts)} · ${e.camera_id}`})),
       h("div", {class: "muted", text: `Why: ${e.status_reason}`}),
       h("div", {class: "muted", text: `Raw OCR: ${e.plate_raw || "—"} · OCR ${pct(e.ocr_confidence)} · weakest character ${pct(e.min_char_confidence)} · ${e.reads} reads`}),
       (e.candidates || []).length > 1 ? h("div", {class: "chips"}, e.candidates.map((c) => h("button", {class: "chip", type: "button", onclick: () => { plateIn.value = c.plate; plateIn.dispatchEvent(new Event("input")); }}, `${c.plate} (${c.reads})`))) : null,
@@ -1308,8 +1381,8 @@ async function loadTestResults(){
     : [h("li", {class: "empty", text: "No test results. Use a video as a camera (or the demo picture) and its vehicles appear here, not in the real log."})]));
 }
 $("#testClear").onclick = async () => {
-  if (!confirm("Delete all test results (events and photos from test videos and the demo picture)? Real events are not touched.")) return;
-  try { const r = await api("/api/test-events", {method: "DELETE"}); toast(`${r.deleted} test result${r.deleted === 1 ? "" : "s"} deleted`); loadTestResults(); } catch (e){ toast(e.message); }
+  if (!confirm("Save all trial results to an Excel report, then clear them (events and photos)? Real results are not touched.")) return;
+  try { const r = await api("/api/test-events", {method: "DELETE"}); clearedToast(r); loadTestResults(); } catch (e){ toast(e.message); }
 };
 async function sendPhoto(file){
   const msg = $("#photoMsg");
@@ -1384,7 +1457,7 @@ $$("#setNav .btn").forEach((b) => b.onclick = () => showSettings(b.dataset.set))
 async function showSettings(which){
   $$("#setNav .btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === which)));
   const body = $("#setBody"); body.replaceChildren(h("p", {class: "hint", text: "Loading…"}));
-  try { await ({cameras: setCameras, recognition: setRecognition, storage: setStorage, users: setUsers, system: setSystem, audit: setAudit})[which](body); }
+  try { await ({cameras: setCameras, recognition: setRecognition, storage: setStorage, users: setUsers, testing: setTesting, system: setSystem, audit: setAudit})[which](body); }
   catch (e){ body.replaceChildren(h("p", {class: "result bad", text: e.message})); }
 }
 const LABELS = {
@@ -1435,6 +1508,51 @@ function settingsForm(sections, all, title){
     catch (e){ msg.className = "result bad"; msg.textContent = e.message; }
   }}, "Save settings");
   return h("div", {class: "grid"}, title ? h("p", {class: "hint", text: title}) : null, ...panels, h("div", {class: "actions"}, msg, save));
+}
+/* ---------- testing phase: trial results, Excel reports, clearing ---------- */
+const reportUrl = (name) => `/api/testing/archives/${encodeURIComponent(name)}/report.xlsx`;
+function clearedToast(r){
+  if (!r.events){ toast("Nothing to clear"); return; }
+  toast(`${r.events} result${r.events === 1 ? "" : "s"} saved to Excel and cleared${r.training ? ` · ${r.training} checked plate${r.training === 1 ? "" : "s"} kept for training` : ""}`);
+  if (r.archive) h("a", {href: reportUrl(r.archive), download: r.report || ""}).click();  // the report downloads at once
+}
+const mb = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+async function setTesting(body){
+  const [s, a] = await Promise.all([api("/api/settings"), api("/api/testing/archives")]);
+  const t = s.settings.testing;
+  const active = h("input", {type: "checkbox", id: "tActive", checked: t.active});
+  const hours = h("input", {type: "number", id: "tHours", min: "0", max: "2160", step: "1", value: t.auto_clear_hours});
+  const msg = h("div", {class: "result", role: "status"});
+  const save = h("button", {class: "btn primary", type: "button", onclick: async () => {
+    if (t.active && !active.checked && !confirm("Switch the testing phase off? From now on every vehicle is recorded as a real result and kept. Trial results already recorded stay until they are cleared.")) return;
+    try { await api("/api/settings", {method: "PUT", body: {testing: {active: active.checked, auto_clear_hours: Number(hours.value)}}}); toast("Saved"); await pollStatus(); setTesting(body); }
+    catch (e){ msg.className = "result bad"; msg.textContent = e.message; }
+  }}, "Save");
+  const withReal = h("input", {type: "checkbox", id: "tReal"});
+  const clear = h("button", {class: "btn danger", type: "button", disabled: !(a.trial_results || (t.active && a.real_results)), onclick: async () => {
+    const n = a.trial_results + (withReal.checked ? a.real_results : 0);
+    if (!confirm(`Save ${n} result${n === 1 ? "" : "s"} to an Excel report, then clear ${n === 1 ? "it" : "them"} with ${n === 1 ? "its" : "their"} photos?${withReal.checked ? " This includes real results." : ""}`)) return;
+    if (withReal.checked && !confirm(`Really clear the ${a.real_results} REAL result${a.real_results === 1 ? "" : "s"} too? Only the Excel report and plate photos are kept.`)) return;
+    try { clearedToast(await api("/api/testing/clear", {method: "POST", body: {include_real: withReal.checked}})); setTesting(body); loadTestResults(); }
+    catch (e){ toast(e.message); }
+  }}, "Save to Excel and clear");
+  const rows = a.items.map((x) => h("tr", {style: "cursor:default"}, h("td", {text: when(x.created)}), h("td", {text: x.why}), h("td", {text: x.events}), h("td", {text: x.training}),
+    h("td", {text: mb(x.bytes)}), h("td", {}, h("a", {class: "btn", href: reportUrl(x.name), download: x.report}, icon("i-down"), "Excel"))));
+  body.replaceChildren(h("div", {class: "grid"},
+    h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Testing phase"}), h("span", {class: "spacer"}), h("span", {class: `badge ${t.active ? "pending" : "accepted"}`, text: t.active ? "Testing" : "Live: results are real"})),
+      h("div", {class: "body grid"},
+        h("p", {class: "hint", text: "While the gate is being tested, every vehicle is recorded as a trial result. Trial results show on the dashboard, in the log and in the reports with a TEST mark, and can be saved to Excel and cleared. When the gate goes live, switch this off: from then on results are real and are kept."}),
+        h("label", {class: "check"}, active, "Testing phase (every camera's vehicles are trial results)"),
+        h("div", {class: "field", style: "max-width:340px"}, h("label", {for: "tHours", text: "Save to Excel and clear trial results older than (hours, 0 = keep)"}), hours),
+        h("div", {class: "actions"}, msg, save))),
+    h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Save to Excel and clear"}), h("span", {class: "spacer"}), h("span", {class: "sub", text: `${a.trial_results} trial · ${a.real_results} real`})),
+      h("div", {class: "body grid"},
+        h("p", {class: "hint", text: "Writes an Excel report (summary, one row per vehicle, training list) with the plate photos to the data folder, downloads the report, then clears the results and their photos. Plates a person confirmed or corrected on a live camera (the phone included) are kept as training images; unchecked readings and recorded videos are not."}),
+        t.active && a.real_results ? h("label", {class: "check"}, withReal, `Also clear the ${a.real_results} real result${a.real_results === 1 ? "" : "s"} recorded before the testing phase`) : null,
+        h("div", {class: "actions"}, clear))),
+    h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Saved reports"}), h("span", {class: "sub", text: "data\\test-archive"})),
+      h("div", {class: "tablewrap"}, h("table", {}, h("thead", {}, h("tr", {}, ["Saved", "Why", "Vehicles", "Training plates", "Size", "Report"].map((x) => h("th", {text: x})))),
+        h("tbody", {}, rows.length ? rows : [h("tr", {}, h("td", {colspan: 6, class: "empty", text: "No reports yet. They appear here each time results are saved and cleared."}))]))))));
 }
 async function setRecognition(body){
   const s = await api("/api/settings");
@@ -1569,10 +1687,10 @@ function cameraForm(body, cam, preset){
   }}, "Save camera");
   const del = !isNew ? h("button", {class: "btn danger", type: "button", onclick: async () => {
     const video = cam.video || "", isTest = !!cam.test;
-    if (!confirm(isTest ? `Remove test camera ${cam.name}? Its test results (events and photos) are deleted. Real events are not touched.` : `Remove camera ${cam.name}? Its recorded events are kept.`)) return;
+    if (!confirm(isTest ? `Remove test camera ${cam.name}? Its trial results are saved to an Excel report, then cleared. Real results are not touched.` : `Remove camera ${cam.name}? Its recorded results are kept.`)) return;
     try {
       const r = await api(`/api/cameras/${encodeURIComponent(cam.id)}`, {method: "DELETE"});
-      toast(r.test ? `Camera removed · ${r.test_events_deleted} test result${r.test_events_deleted === 1 ? "" : "s"} deleted` : "Camera removed");
+      if (r.test) clearedToast(r); else toast("Camera removed");
       if (video && confirm(`Also delete the video file ${video} to free disk space?`)){
         await api(`/api/videos/${encodeURIComponent(video)}`, {method: "DELETE"}).then(() => toast(`Deleted ${video}`)).catch((e) => toast(e.message));
       }
@@ -1628,7 +1746,7 @@ async function setSystem(body){
       ["Plates too small to read", c.pipeline ? `${c.pipeline.counters.ocr_skipped_small ?? 0} (below Minimum plate width)` : "—"],
       ["Counters", c.pipeline ? Object.entries(c.pipeline.counters).filter(([k]) => k !== "last_error").map(([k, v]) => `${k}=${v}`).join(", ") : "—"],
       ["Last error", c.error || c.pipeline?.counters?.last_error || "none"]], true); });
-  const boxes = h("input", {type: "checkbox", checked: boxesOn(), onchange: () => { tryLS(() => boxes.checked ? sessionStorage.setItem("vai-boxes", "1") : sessionStorage.removeItem("vai-boxes")); videoFor = null; toast(boxes.checked ? "Detection boxes are shown on the live video in this browser tab." : "Detection boxes are hidden."); }});
+  const boxes = h("input", {type: "checkbox", checked: boxesOn(), onchange: () => { tryLS(() => boxes.checked ? sessionStorage.setItem("vai-boxes", "1") : sessionStorage.removeItem("vai-boxes")); videoFor = null; dashKey = ""; toast(boxes.checked ? "Detection boxes are shown on the live video in this browser tab." : "Detection boxes are hidden."); }});
   body.replaceChildren(h("section", {class: "panel", style: "margin-bottom:14px"}, h("header", {}, h("h2", {text: "Detection check"})),
       h("div", {class: "body"}, h("label", {class: "check"}, boxes, "Show detection boxes on the live video"),
         h("p", {class: "sub", text: "For checking what the system sees: vehicle and plate boxes with the plate read so far. Only in this browser tab, and only until you sign out; the gate staff always see the plain video."}))),

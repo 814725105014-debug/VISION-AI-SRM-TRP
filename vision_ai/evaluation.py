@@ -294,15 +294,18 @@ def export_verified(db, evidence_root: Path, out: Path, *, include_auto: bool = 
     person)."""
     from vision_ai.db import EventQuery  # noqa: PLC0415
     from vision_ai.evidence import EvidenceStore  # noqa: PLC0415
+    from vision_ai.testdata import is_recorded_video  # noqa: PLC0415
 
     store = EvidenceStore(evidence_root)
     statuses = "confirmed,corrected" + (",accepted" if include_auto else "")
     img_dir = out / "images"
     img_dir.mkdir(parents=True, exist_ok=True)
     rows, manifest = [], {}
-    for e in db.iter_events(EventQuery(status=statuses)):
+    # Trial results of live cameras (the phone during the testing phase) count once a person
+    # has checked them; recorded videos (often downloaded) never do.
+    for e in db.iter_events(EventQuery(status=statuses, test=None)):
         src = store.resolve(e.get("plate_image"))
-        if not src or not e["plate"]:
+        if not src or not e["plate"] or (e["test"] and is_recorded_video(db, e)):
             continue
         name = f"{e['id']}.jpg"
         shutil.copyfile(src, img_dir / name)

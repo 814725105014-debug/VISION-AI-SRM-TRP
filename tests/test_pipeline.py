@@ -31,6 +31,7 @@ def rig(tmp_path, gate_scene):
         )
         s = settings or Settings()
         s.detection.motion_gate = False
+        s.testing.active = False  # these scenes stand in for a live gate
         pipe = CameraPipeline(cam, make_bundle(sc), db, ev, lambda: s, live=False)
         last = frames if frames is not None else max(v.end for v in vehicles) + 25
         events = []

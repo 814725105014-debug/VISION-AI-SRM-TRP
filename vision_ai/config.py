@@ -120,6 +120,16 @@ class SecuritySettings(_Section):
         return out
 
 
+class TestingSettings(_Section):
+    # Testing phase: every vehicle is recorded as a trial result. Trial results show on the
+    # dashboard, log and reports with a TEST mark, and an administrator can save them to Excel
+    # and clear them. Switch it off when the gate goes live: from then on results are real.
+    # (Recorded videos and the demo picture are always trials.)
+    active: bool = True
+    # Trial results older than this are saved to Excel and then cleared (0 = keep them).
+    auto_clear_hours: float = Field(24.0, ge=0.0, le=2160.0)
+
+
 class Settings(_Section):
     detection: DetectionSettings = Field(default_factory=DetectionSettings)
     ocr: OcrSettings = Field(default_factory=OcrSettings)
@@ -129,6 +139,7 @@ class Settings(_Section):
     processing: ProcessingSettings = Field(default_factory=ProcessingSettings)
     storage: StorageSettings = Field(default_factory=StorageSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
+    testing: TestingSettings = Field(default_factory=TestingSettings)
 
     def merged(self, patch: dict) -> Settings:
         """Return new validated settings with `patch` (nested dict) applied on top."""

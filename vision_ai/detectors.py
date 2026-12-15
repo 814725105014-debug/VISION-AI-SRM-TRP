@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -68,6 +69,22 @@ def onnx_providers(preference: str = "auto") -> list[str]:
     return [*chosen, "CPUExecutionProvider"]
 
 
+def session_options():
+    """ONNX Runtime options shared by every model.
+
+    Each camera runs recognition on its own thread. Left at the defaults, every model would use
+    all CPU cores and spin while waiting, so several cameras (plus the video decoding) fight over
+    the same cores and the live picture stutters. Half the cores per model, without spinning,
+    keeps decoding and playback smooth while the models still run in parallel."""
+    import onnxruntime as ort  # noqa: PLC0415
+
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = max(1, (os.cpu_count() or 2) // 2)
+    opts.inter_op_num_threads = 1
+    opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    return opts
+
+
 def _nms(boxes: np.ndarray, scores: np.ndarray, iou: float) -> list[int]:
     """Plain IoU non-maximum suppression over xyxy boxes."""
     order = scores.argsort()[::-1]
@@ -114,7 +131,9 @@ class YoloxVehicleDetector:
         self.iou = iou
         self.classes = set(classes or ["car", "motorcycle", "bus", "truck"])
         self.session = ort.InferenceSession(
-            str(model_path), providers=providers or ["CPUExecutionProvider"]
+            str(model_path),
+            sess_options=session_options(),
+            providers=providers or ["CPUExecutionProvider"],
         )
         inp = self.session.get_inputs()[0]
         self.input_name = inp.name
@@ -182,6 +201,7 @@ class PlateDetector:
             class_labels=("License Plate",),
             conf_thresh=conf,
             providers=providers,
+            sess_options=session_options(),
         )
 
     def predict(self, frame: np.ndarray) -> list[Detection]:
@@ -230,7 +250,10 @@ class PlateReader:
 
         self.name = name
         self._ocr = LicensePlateRecognizer(
-            onnx_model_path=model_path, plate_config_path=config_path, providers=providers
+            onnx_model_path=model_path,
+            plate_config_path=config_path,
+            providers=providers,
+            sess_options=session_options(),
         )
         self._rgb = self._ocr.config.image_color_mode == "rgb"
         self.max_slots = int(self._ocr.config.max_plate_slots)
@@ -348,7 +371,9 @@ class VehicleTypeClassifier:
         self.classes: list[str] = list(cfg["classes"])
         self.size = int(cfg["size"])
         self.session = ort.InferenceSession(
-            str(model_path), providers=providers or ["CPUExecutionProvider"]
+            str(model_path),
+            sess_options=session_options(),
+            providers=providers or ["CPUExecutionProvider"],
         )
         self.input_name = self.session.get_inputs()[0].name
 

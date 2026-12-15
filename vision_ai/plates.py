@@ -50,6 +50,8 @@ INDIAN_STATE_CODES = frozenset(
 
 _STANDARD = re.compile(r"^([A-Z]{2})(\d{1,2})([A-Z]{1,3})(\d{4})$")
 _BH_SERIES = re.compile(r"^(\d{2})BH(\d{4})([A-Z]{1,2})$")
+# Series letters never use I or O (they would be mistaken for 1 and 0), on state and BH plates.
+SERIES_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 # Characters the OCR commonly confuses, used only to repair a known position type.
 _TO_DIGIT = {
@@ -63,6 +65,8 @@ _TO_DIGIT = {
     "B": "8",
     "G": "6",
 }
+# 0 and 1 become O and I only in a state code (OD, OR): series letters never use them, so there
+# a 0 stays a 0 and the reading stays invalid for a person to check.
 _TO_LETTER = {"0": "O", "1": "I", "2": "Z", "5": "S", "8": "B", "6": "G"}
 
 
@@ -86,9 +90,10 @@ def _repair(text: str, kinds: str) -> str:
 # Position maps for the common Indian layouts, keyed by total length.
 # L = letter, D = digit.  Example: TN45AB1234 -> LLDDLLDDDD
 _LAYOUTS = {
-    9: ("LLDDLDDDD", "LLDLLDDDD"),
-    10: ("LLDDLLDDDD", "LLDDLDDDDD"),
-    11: ("LLDDLLLDDDD",),
+    8: ("LLDLDDDD",),  # DL1C1234
+    9: ("LLDDLDDDD", "LLDLLDDDD", "DDLLDDDDL"),  # TN45A1234, DL1CA1234, 22BH1234A
+    10: ("LLDDLLDDDD", "LLDLLLDDDD", "DDLLDDDDLL"),  # TN45AB1234, DL1CAB1234, 22BH1234AA
+    11: ("LLDDLLLDDDD",),  # MH12ABC1234
 }
 
 
@@ -109,12 +114,18 @@ def correct_indian(text: str) -> str:
 
 
 def is_valid_indian(text: str) -> bool:
-    """True if the text looks like a real Indian registration (state code checked)."""
+    """True if the text looks like a real Indian registration: known state code, and no I or O
+    among the series letters."""
     text = normalize(text)
-    if _BH_SERIES.match(text):
-        return True
+    match = _BH_SERIES.match(text)
+    if match:
+        return _series_ok(match.group(3))
     match = _STANDARD.match(text)
-    return bool(match and match.group(1) in INDIAN_STATE_CODES)
+    return bool(match and match.group(1) in INDIAN_STATE_CODES and _series_ok(match.group(3)))
+
+
+def _series_ok(series: str) -> bool:
+    return all(ch in SERIES_LETTERS for ch in series)
 
 
 def format_plate(text: str) -> str:

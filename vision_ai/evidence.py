@@ -15,6 +15,7 @@ import threading
 import time
 from pathlib import Path
 
+from vision_ai import testdata
 from vision_ai.db import Database
 
 log = logging.getLogger("vision_ai.evidence")
@@ -86,13 +87,23 @@ def delete_test_events(
 
 
 def apply_retention(
-    db: Database, store: EvidenceStore, *, image_days: int, event_days: int, max_bytes: float
+    db: Database,
+    store: EvidenceStore,
+    *,
+    image_days: int,
+    event_days: int,
+    max_bytes: float,
+    test_keep_s: float | None = TEST_KEEP_S,
 ) -> dict:
     """Delete images older than `image_days`, events older than `event_days`, and the oldest
-    images while the evidence folder is above `max_bytes`. Returns counts for the log."""
+    images while the evidence folder is above `max_bytes`. Returns counts for the log.
+    Test events older than `test_keep_s` are deleted too; None leaves them to the test archive
+    (`testdata.archive_and_clear`), which saves them to Excel first."""
     now = time.time()
     removed_images = removed_events = 0
-    removed_tests = delete_test_events(db, store, older_than=now - TEST_KEEP_S)
+    removed_tests = (
+        delete_test_events(db, store, older_than=now - test_keep_s) if test_keep_s else 0
+    )
     img_cutoff = now - image_days * 86400
     rows = db.query(
         "SELECT id, frame_image, plate_image, vehicle_image FROM events WHERE ts < ? AND "
@@ -190,7 +201,12 @@ class RetentionWorker:
     """Runs `apply_retention` every `interval_s` on a background thread."""
 
     def __init__(
-        self, db: Database, store: EvidenceStore, settings_getter, interval_s: float = 3600.0
+        self,
+        db: Database,
+        store: EvidenceStore,
+        settings_getter,
+        interval_s: float = 3600.0,
+        data_dir: str | Path | None = None,
     ) -> None:
         self.db, self.store, self.get_settings, self.interval_s = (
             db,
@@ -198,20 +214,35 @@ class RetentionWorker:
             settings_getter,
             interval_s,
         )
+        self.data_dir = data_dir  # with it, trial results are saved to Excel before clearing
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.last_result: dict = {}
         self.last_run = 0.0
 
     def run_once(self) -> dict:
-        s = self.get_settings().storage
+        settings = self.get_settings()
+        s, t = settings.storage, settings.testing
+        archived: dict = {}
+        if self.data_dir is not None and t.auto_clear_hours > 0:
+            archived = testdata.archive_and_clear(
+                self.db,
+                self.store,
+                self.data_dir,
+                older_than=time.time() - t.auto_clear_hours * 3600,
+                why=f"Cleared automatically after {t.auto_clear_hours:g} hours",
+            )
         self.last_result = apply_retention(
             self.db,
             self.store,
             image_days=s.retention_days_images,
             event_days=s.retention_days_events,
             max_bytes=s.max_storage_gb * 1024**3,
+            test_keep_s=None if self.data_dir is not None else TEST_KEEP_S,
         )
+        if archived.get("events"):
+            self.last_result["test_events"] = archived["events"]
+            self.last_result["test_archive"] = archived["archive"]
         self.last_run = time.time()
         return self.last_result
 

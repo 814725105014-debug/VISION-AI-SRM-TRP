@@ -56,6 +56,9 @@ uv build -q --wheel -o "$BUILD/wheel"
 uv pip install -q --target "$SITE" --python-platform x86_64-pc-windows-msvc \
   --python-version "${PY_VERSION%.*}" --no-deps "$BUILD"/wheel/vision_ai-*.whl
 rm -rf "$SITE/bin"  # console-script stubs built for Linux
+# onnxruntime lists sympy (and mpmath) for its model-conversion tools; running models never
+# imports them. Leaving them out keeps the installer under GitHub's 100 MB file limit.
+rm -rf "$SITE/sympy" "$SITE"/sympy-*.dist-info "$SITE/mpmath" "$SITE"/mpmath-*.dist-info "$SITE/isympy.py"
 
 echo "==> AI models (checked against pinned SHA-256)"
 MODELS="$CACHE/models"

@@ -18,7 +18,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 pip install -e ".[dashboard]" pytest
 python -m vision_ai models download          # all five models, offline afterwards
-python -m pytest -q                          # expect 203 passed (a few skipped, platform-specific)
+python -m pytest -q                          # expect 220 passed (a few skipped, platform-specific)
 ```
 
 (If `uv` is available, `uv sync --all-extras` also works; `uv.lock` is up to date.)
@@ -33,7 +33,8 @@ python -m pytest -q                          # expect 203 passed (a few skipped,
    `assets/test_image.png`, real models, real pipeline).
 
 Code: `vision_ai/` (engine.py = per-camera pipeline, detectors.py = models + PlateReader, voting.py,
-recognition.py, direction.py, tracker.py, db.py, server.py, static/index.html). `fast_alpr/` is the
+recognition.py, direction.py, tracker.py, db.py, server.py, static/index.html; dedup.py, live.py,
+testdata.py and xlsx.py since 0.9). `fast_alpr/` is the
 original MIT library: keep it unchanged with its licence.
 
 ## State at hand-over
@@ -58,6 +59,11 @@ original MIT library: keep it unchanged with its licence.
   bundled `cct-xs-in` plate reader (fine-tuned) and `vehicle-type-in` (autos, not-a-vehicle),
   `min_agreement` 0.70, update installer (`installer/build_update.sh`). Measured on one public Delhi/UP
   video only; no Tamil Nadu footage was available.
+- v0.9 (see `docs/reports/VISION_AI_v0.9_Update.md`): testing phase (trial results with a TEST mark,
+  saved to Excel with plate photos and checked training plates before clearing), camera grids up to
+  4×4 as one stream, live video at the source frame rate, ONNX threads per model capped (multi-camera
+  throughput 15.8 → 40.6 frames/s for 3 cameras), cross-camera duplicates merged per gate, I/O never
+  accepted as series letters, one setup file that installs or updates.
 - Scripted scenes: 15/15 pass. Two-row plates: 100 % clean, 93 % low light, 63 % at 45 px (synthetic).
 - No real gate footage or real Tamil Nadu plate photos exist yet. **No field accuracy has been measured.**
 - Development PC: 2-core AMD A4, 3.5 GB RAM, no GPU. One camera runs at about 92 % CPU.

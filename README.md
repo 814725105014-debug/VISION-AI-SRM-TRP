@@ -2,6 +2,20 @@
 
 > **VISION AI** is the SRM TRP ANPR engine, built on the open-source [FastALPR](https://github.com/ankandrew/fast-alpr) project by ankandrew (MIT License).
 
+## ⬇️ Download for Windows
+
+**[Download VISION-AI-Setup-0.9.0.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.9.0.exe)** (97 MB, Windows 10/11, 64-bit)
+
+Double-click it. On a PC without VISION AI it **installs** it; on a PC that already has it, it
+**updates** that copy in place and keeps every recorded vehicle, photo, camera, user and setting.
+No internet and no administrator rights are needed, and nothing else has to be installed. Windows
+may say *"Windows protected your PC"* (the file is not signed): click **More info → Run anyway**.
+Then follow [START_HERE.md](START_HERE.md).
+
+All setup files and their SHA-256 checksums are on the
+[`downloads` branch](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/tree/downloads).
+What is new: [0.9 report](docs/reports/VISION_AI_v0.9_Update.md).
+
 [![Actions status](https://github.com/ankandrew/fast-alpr/actions/workflows/test.yaml/badge.svg)](https://github.com/ankandrew/fast-alpr/actions)
 [![Actions status](https://github.com/ankandrew/fast-alpr/actions/workflows/release.yaml/badge.svg)](https://github.com/ankandrew/fast-alpr/actions)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)

@@ -14,7 +14,7 @@ import sqlite3
 import threading
 import time
 import uuid
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -269,7 +269,8 @@ class EventQuery:
     camera_id: str | None = None
     limit: int = 100
     offset: int = 0
-    test: bool = False  # real events only, unless asked for the test ones
+    # False: real events only; True: test (trial) events only; None: both (testing phase).
+    test: bool | None = False
 
 
 def _row_to_event(row: sqlite3.Row) -> dict:
@@ -629,8 +630,11 @@ class Database:
         return _row_to_event(rows[0]) if rows else None
 
     def _where(self, q: EventQuery) -> tuple[str, list]:
-        clauses: list[str] = ["test = ?"]
-        args: list[Any] = [int(q.test)]
+        clauses: list[str] = []
+        args: list[Any] = []
+        if q.test is not None:
+            clauses.append("test = ?")
+            args.append(int(q.test))
         if q.plate:
             plate = "".join(ch for ch in q.plate.upper() if ch.isalnum())
             if plate:
@@ -655,7 +659,7 @@ class Database:
             if statuses:
                 clauses.append(f"status IN ({','.join('?' * len(statuses))})")
                 args += statuses
-        return " WHERE " + " AND ".join(clauses), args
+        return (" WHERE " + " AND ".join(clauses) if clauses else ""), args
 
     def list_events(self, q: EventQuery) -> list[dict]:
         where, args = self._where(q)
@@ -687,10 +691,14 @@ class Database:
                 yield _row_to_event(r)
             last_ts, last_id = rows[-1]["ts"], rows[-1]["id"]
 
-    def recent_events(self, camera_id: str, since: float) -> list[dict]:
+    def recent_events(self, camera_ids: str | Sequence[str], since: float) -> list[dict]:
+        """Events of these cameras seen since `since`, newest first."""
+        ids = [camera_ids] if isinstance(camera_ids, str) else list(camera_ids)
+        marks = ",".join("?" * len(ids))
         rows = self.query(
-            "SELECT * FROM events WHERE camera_id = ? AND last_seen >= ? ORDER BY ts DESC",
-            (camera_id, since),
+            f"SELECT * FROM events WHERE camera_id IN ({marks}) AND last_seen >= ? "
+            "ORDER BY ts DESC",
+            (*ids, since),
         )
         return [_row_to_event(r) for r in rows]
 
@@ -718,6 +726,20 @@ class Database:
         with self.tx() as db:
             db.execute(f"DELETE FROM events {where}", args)
         return rows
+
+    def delete_events(self, event_ids: Sequence[str]) -> list[dict]:
+        """Delete these events; returns them so their photos can be deleted too."""
+        removed = []
+        for chunk in range(0, len(event_ids), 500):
+            ids = list(event_ids[chunk : chunk + 500])
+            marks = ",".join("?" * len(ids))
+            removed += [
+                _row_to_event(r)
+                for r in self.query(f"SELECT * FROM events WHERE id IN ({marks})", ids)
+            ]
+            with self.tx() as db:
+                db.execute(f"DELETE FROM events WHERE id IN ({marks})", ids)
+        return removed
 
     def delete_event(self, event_id: str) -> dict | None:
         event = self.get_event(event_id)
@@ -759,33 +781,40 @@ class Database:
         ]
 
     # ---- analytics ----------------------------------------------------------------------------
-    def analytics(self, day_start: float, days: int = 7) -> dict:
+    def _counted(self, include_test: bool) -> Callable[..., list[sqlite3.Row]]:
+        """`query` for the analytics: real events only, or (testing phase) test events too."""
+        if not include_test:
+            return self.query
+        return lambda sql, args=(): self.query(sql.replace("test = 0", "test IN (0, 1)"), args)
+
+    def analytics(self, day_start: float, days: int = 7, include_test: bool = False) -> dict:
+        query = self._counted(include_test)
         day_end = day_start + 86400
-        today = self.query(
+        today = query(
             "SELECT direction, COUNT(*) AS n FROM events "
             "WHERE test = 0 AND ts >= ? AND ts < ? "
             "AND status != 'rejected' GROUP BY direction",
             (day_start, day_end),
         )
         by_dir = {r["direction"]: r["n"] for r in today}
-        unique = self.query(
+        unique = query(
             "SELECT COUNT(DISTINCT plate) FROM events "
             "WHERE test = 0 AND ts >= ? AND ts < ? AND plate != '' "
             "AND status IN ('accepted','confirmed','corrected')",
             (day_start, day_end),
         )[0][0]
-        types = self.query(
+        types = query(
             "SELECT vehicle_type, COUNT(*) AS n FROM events "
             "WHERE test = 0 AND ts >= ? AND ts < ? "
             "AND status != 'rejected' GROUP BY vehicle_type ORDER BY n DESC",
             (day_start, day_end),
         )
-        statuses = self.query(
+        statuses = query(
             "SELECT status, COUNT(*) AS n FROM events "
             "WHERE test = 0 AND ts >= ? AND ts < ? GROUP BY status",
             (day_start, day_end),
         )
-        hourly_rows = self.query(
+        hourly_rows = query(
             "SELECT ts, direction FROM events "
             "WHERE test = 0 AND ts >= ? AND ts < ? AND status != 'rejected'",
             (day_start, day_end),
@@ -797,7 +826,7 @@ class Database:
         for i in range(days - 1, -1, -1):
             start = _shift_days(day_start, -i)
             end = _shift_days(start, 1)
-            rows = self.query(
+            rows = query(
                 "SELECT direction, COUNT(*) AS n FROM events "
                 "WHERE test = 0 AND ts >= ? AND ts < ? "
                 "AND status != 'rejected' GROUP BY direction",
@@ -812,7 +841,7 @@ class Database:
                     "UNKNOWN": counts.get("UNKNOWN", 0),
                 }
             )
-        frequent = self.query(
+        frequent = query(
             "SELECT plate, COUNT(*) AS n, MAX(ts) AS last FROM events "
             "WHERE test = 0 AND ts >= ? AND plate != '' "
             "AND status IN ('accepted','confirmed','corrected') "
@@ -821,14 +850,14 @@ class Database:
         )
         # yesterday up to the same time of day, so "vs yesterday" compares like with like
         now = min(time.time(), day_end)
-        before = self.query(
+        before = query(
             "SELECT direction, COUNT(*) AS n FROM events "
             "WHERE test = 0 AND ts >= ? AND ts < ? "
             "AND status != 'rejected' GROUP BY direction",
             (_shift_days(day_start, -1), _shift_days(day_start, -1) + (now - day_start)),
         )
         by_dir_before = {r["direction"]: r["n"] for r in before}
-        cams = self.query(
+        cams = query(
             "SELECT camera_id, direction, COUNT(*) AS n FROM events "
             "WHERE test = 0 AND ts >= ? AND ts < ? "
             "AND status != 'rejected' GROUP BY camera_id, direction",
@@ -847,7 +876,7 @@ class Database:
             "exits_today": by_dir.get("OUT", 0),
             "unknown_today": by_dir.get("UNKNOWN", 0),
             "unique_today": unique,
-            "on_campus_estimate": self.on_campus_estimate(day_start),
+            "on_campus_estimate": self.on_campus_estimate(day_start, include_test),
             "vehicle_types": {r["vehicle_type"]: r["n"] for r in types},
             "statuses": {r["status"]: r["n"] for r in statuses},
             "unverified_today": sum(r["n"] for r in statuses if r["status"] == "pending"),
@@ -856,10 +885,10 @@ class Database:
             "frequent": [dict(r) for r in frequent],
         }
 
-    def on_campus_estimate(self, since: float) -> dict:
+    def on_campus_estimate(self, since: float, include_test: bool = False) -> dict:
         """Plates whose latest trusted event since `since` is IN. Approximate by design: a missed
         or misread exit keeps a vehicle "on campus", and unread plates are not counted."""
-        rows = self.query(
+        rows = self._counted(include_test)(
             "SELECT plate, direction FROM events e WHERE test = 0 AND ts >= ? AND plate != '' "
             "AND direction != 'UNKNOWN' "
             "AND status IN ('accepted','confirmed','corrected') "
