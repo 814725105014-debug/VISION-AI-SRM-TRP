@@ -2,7 +2,7 @@
 
 ## 1. Install (once)
 
-**Windows 10/11:** download **[VISION-AI-Setup-0.9.0.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.9.0.exe)**,
+**Windows 10/11:** download **[VISION-AI-Setup-0.10.0.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.10.0.exe)**,
 double-click it and click **Next** until **Finish**. It contains everything (Python, libraries, AI
 models): no internet, no administrator rights, nothing else to install. Windows may show *"Windows
 protected your PC"* because the setup file is not signed: click **More info → Run anyway**.
@@ -78,6 +78,8 @@ camera, is a *trial result* with a **TEST** mark, shown on the dashboard, log an
 | Problem | Fix |
 |---|---|
 | Phone camera test fails | Open `http://PHONE-IP:8080` in the PC's browser. If that fails too, the phone and PC are not on the same Wi-Fi (guest Wi-Fi often blocks this). |
+| Phone plates are blurry or not read | In **IP Webcam** → *Video preferences*: resolution **1280×720** or **1920×1080**, quality **80–90**, focus mode **continuous video** (or tap to focus where vehicles stop). Fix the phone on a stand 2–5 m from the stopping point, plate area in the middle of the picture. At night add light. The **Cameras** page says when the picture is too small, blurred, or the plates are too far away. |
+| A plate in a photo is tilted (bike on its side stand) | The **Test → Read a photo** check turns the picture and reads it again by itself. For a live camera that sees tilted plates, tick **Settings → Recognition → Live cameras: also look for tilted plates** (uses about twice the CPU). |
 | Webcam test fails | Close other apps using the camera (Zoom, Teams, Camera app), or try Camera 1. |
 | Forgot the admin password | Open a Command Prompt and run: `"%LOCALAPPDATA%\Programs\VISION AI\python\python.exe" -m vision_ai --data-dir "%LOCALAPPDATA%\VISION AI\data" user passwd admin` |
 | VISION AI does not start | The reason is in `%LOCALAPPDATA%\VISION AI\data\vision_ai.log`. |

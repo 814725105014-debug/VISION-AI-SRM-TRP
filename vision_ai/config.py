@@ -53,9 +53,24 @@ class OcrSettings(_Section):
     # When no valid number is read, also read the box extended downwards as two rows (the plate
     # detector often boxes only the top row of a motorcycle plate).
     two_row_extend: bool = True
+    # Live cameras: when no plate is found on a vehicle, also search its picture turned by
+    # +-15 and +-30 degrees (tilted plates; vision_ai/tilt.py). Off by default: on test footage
+    # it nearly doubled the recognition time and changed no result; turn it on for a camera that
+    # sees tilted plates. The photo test always does this second look.
+    tilt_search_live: bool = False
     indian_repair: bool = True
     max_reads_per_track: int = Field(12, ge=1, le=100)  # OCR budget per vehicle
     settle_reads: int = Field(5, ge=1, le=50)  # stop reading once this many reads agree
+
+    def read_options(self) -> dict:
+        """The keyword arguments of PlateReader.read that come from these settings."""
+        return {
+            "indian_repair": self.indian_repair,
+            "low_light_enhance": self.low_light_enhance,
+            "low_light_brightness": self.low_light_brightness,
+            "two_row_split": self.two_row_split,
+            "two_row_max_aspect": self.two_row_max_aspect,
+        }
 
 
 class RecognitionSettings(_Section):

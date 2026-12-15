@@ -12,10 +12,11 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
+from vision_ai import tilt
 from vision_ai.config import Settings
-from vision_ai.detectors import Detection, ModelBundle
+from vision_ai.detectors import Detection, ModelBundle, PlateRead
 from vision_ai.engine import _extended_plate_crop
-from vision_ai.imaging import crop, downscale, to_jpeg
+from vision_ai.imaging import Box, box_center, contains, crop, downscale, to_jpeg
 from vision_ai.plates import format_plate
 
 MAX_SIDE = 4096  # larger photos are scaled down before detection
@@ -39,7 +40,8 @@ class PhotoPlate:
     min_char_confidence: float
     valid_format: bool
     clear: bool
-    reasons: list[str] = field(default_factory=list)
+    reasons: list[str] = field(default_factory=list)  # why it is not a clear read
+    notes: list[str] = field(default_factory=list)  # how it was read
     box: tuple[int, int, int, int] = (0, 0, 0, 0)
 
 
@@ -70,55 +72,78 @@ def _judge(read, s: Settings) -> tuple[bool, list[str]]:
     return not reasons, reasons
 
 
+def _entry(read, box, s: Settings) -> PhotoPlate:
+    o = s.ocr
+    clear, reasons = _judge(read, s)
+    width = box[2] - box[0]
+    if width < o.min_plate_width_px and not read.mode.startswith("tilt"):
+        reasons.append(
+            f"plate is {width} px wide; the live camera skips plates under "
+            f"{o.min_plate_width_px} px"
+        )
+    notes = []
+    if read.mode.startswith("tilt"):
+        notes.append(f"The plate is tilted: read after turning the picture {read.mode[4:]}°.")
+    return PhotoPlate(
+        plate=read.corrected,
+        shown=format_plate(read.corrected),
+        raw=read.raw,
+        confidence=round(read.confidence, 3),
+        min_char_confidence=round(read.min_char_conf, 3),
+        valid_format=read.valid,
+        clear=clear,
+        reasons=reasons,
+        notes=notes,
+        box=tuple(int(v) for v in box),  # type: ignore[arg-type]
+    )
+
+
 def read_photo(
-    img: np.ndarray, bundle: ModelBundle, s: Settings
+    img: np.ndarray, bundle: ModelBundle, s: Settings, *, tilt_search: bool = True
 ) -> tuple[list[PhotoPlate], dict, list[Detection]]:
-    """Detect vehicles and plates in `img` and read every plate once."""
+    """Detect vehicles and plates in `img` and read every plate once. A vehicle whose plate was
+    not found or not read well gets a second look for a tilted plate (vision_ai/tilt.py)."""
     o = s.ocr
     vehicles = bundle.vehicle.predict(img)
     plates: list[Detection] = bundle.plate.predict(img)
-    found: list[PhotoPlate] = []
+    reads: list[tuple[Box, PlateRead]] = []
     for p in plates:
-        plate_img = crop(img, p.box, 0.04, 0.08)
+        plate_img = crop(img, p.box, *tilt.PLATE_PAD)
         if plate_img is None:
             continue
         read = bundle.reader.read(
             plate_img,
             det_conf=p.confidence,
-            indian_repair=o.indian_repair,
-            low_light_enhance=o.low_light_enhance,
-            low_light_brightness=o.low_light_brightness,
-            two_row_split=o.two_row_split,
-            two_row_max_aspect=o.two_row_max_aspect,
             extended_img=(_extended_plate_crop(img, p.box) if o.two_row_extend else None),
+            **o.read_options(),
         )
-        if read is None or not read.corrected:
-            continue
-        clear, reasons = _judge(read, s)
-        width = p.box[2] - p.box[0]
-        if width < o.min_plate_width_px:
-            reasons.append(
-                f"plate is {width} px wide; the live camera skips plates under "
-                f"{o.min_plate_width_px} px"
+        if read is not None and read.corrected:
+            reads.append((p.box, read))
+    tilted = 0
+    if tilt_search:
+        for v in vehicles:
+            mine = [i for i, (b, _) in enumerate(reads) if contains(v.box, box_center(b))]
+            straight = max((reads[i][1] for i in mine), key=tilt.score, default=None)
+            if not tilt.is_weak(straight, s.recognition.accept_conf):
+                continue
+            found_tilted = tilt.search(img, v.box, bundle.plate)
+            r = s.recognition
+            hit = tilt.best_read(
+                bundle.reader, found_tilted, r.accept_conf, r.min_char_conf, **o.read_options()
             )
-        found.append(
-            PhotoPlate(
-                plate=read.corrected,
-                shown=format_plate(read.corrected),
-                raw=read.raw,
-                confidence=round(read.confidence, 3),
-                min_char_confidence=round(read.min_char_conf, 3),
-                valid_format=read.valid,
-                clear=clear,
-                reasons=reasons,
-                box=tuple(int(v) for v in p.box),  # type: ignore[arg-type]
-            )
-        )
+            if hit is None or not tilt.better(hit[1], straight):
+                continue
+            # The tilted plate replaces the weak readings inside this vehicle.
+            reads = [r for i, r in enumerate(reads) if i not in mine]
+            reads.append((hit[0].det.box, hit[1]))
+            tilted += 1
+    found = [_entry(read, box, s) for box, read in reads]
     summary = {
         "width": int(img.shape[1]),
         "height": int(img.shape[0]),
         "vehicles": [{"label": v.label, "confidence": round(v.confidence, 3)} for v in vehicles],
-        "plates_detected": len(plates),
+        "plates_detected": len(plates) + tilted,
+        "tilted_plates": tilted,
         "model_version": bundle.version,
     }
     return found, summary, vehicles

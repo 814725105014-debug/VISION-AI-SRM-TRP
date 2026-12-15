@@ -92,6 +92,10 @@ details). The list is checked when an event is shown, so a change applies at onc
 3. **Read.** Each plate is assigned to the vehicle that contains it. Plates that are too small or too blurry
    are skipped. Up to *Max OCR reads per vehicle* readings are taken, and reading stops early once
    *Stop after N agreeing reads* readings agree. The sharpest frames are kept as evidence.
+   With *Live cameras: also look for tilted plates* on (off by default), a vehicle on which no plate was
+   found is searched again with its picture turned by ±15° and ±30°, up to 3 times as it comes closer;
+   only a confident reading in an Indian format is used. *Test → Read a photo* always does this second
+   look (`vision_ai/tilt.py`, measurements in `docs/reports/VISION_AI_v0.10_Update.md`).
 4. **Vote.** When the vehicle leaves, readings that differ by at most one character are grouped as the same
    plate, and each character position is voted on, weighted by OCR confidence, sharpness and plate size. One
    bad frame (`TN45AB1Z34` among several `TN45AB1234`) does not split the vehicle into two.

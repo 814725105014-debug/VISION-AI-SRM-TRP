@@ -143,6 +143,7 @@ button.kpi{cursor:pointer;font:inherit;color:inherit}button.kpi:hover{background
 .offline strong{font:600 20px/1.2 var(--display)}
 .hud{display:flex;flex-wrap:wrap;gap:6px 20px;padding:11px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
 .hud b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.hud .advice{flex-basis:100%;color:var(--amber)}
 
 /* gates today */
 .gates{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding:14px 16px 16px}
@@ -960,7 +961,20 @@ function hud(cam){
     ["Camera", cam.connected ? `${cam.camera_fps} fps` : "offline"], ["AI", `${cam.processing_fps} fps`],
     ["Vehicle det.", ms("vehicle_detection")], ["Plate det.", ms("plate_detection")], ["OCR", ms("ocr")],
     ["Frame total", ms("frame_total")], ["Tracks", p.active_tracks ?? 0], ["Reconnects", cam.reconnects]];
-  $("#hud").replaceChildren(...items.map(([k, v]) => h("span", {}, `${k} `, h("b", {text: v}))));
+  $("#hud").replaceChildren(...items.map(([k, v]) => h("span", {}, `${k} `, h("b", {text: v}))),
+    ...pictureAdvice(cam).map((t) => h("span", {class: "advice", role: "status", text: t})));
+}
+/* What to change at the camera when plates are hard to read (from the live counters). */
+function pictureAdvice(cam){
+  const out = [], c = cam.pipeline?.counters || {};
+  if (cam.connected && cam.height && cam.height < 720)
+    out.push(`The picture is only ${cam.width}×${cam.height}. Plates read far better at 1280×720 or more: raise the resolution in the camera or phone app.`);
+  const tried = (c.ocr_reads || 0) + (c.ocr_skipped_small || 0);
+  if (tried >= 20 && (c.ocr_skipped_blur || 0) / Math.max(1, c.ocr_reads || 0) > 0.3)
+    out.push("Many plates are blurred. Hold the camera still, focus on the plate area, raise the JPEG quality, and use a faster shutter or more light at night.");
+  if (tried >= 20 && (c.ocr_skipped_small || 0) / tried > 0.5)
+    out.push("Most plates look too small to read. Move the camera closer to where vehicles stop, or zoom in.");
+  return out;
 }
 async function pollStatus(){
   try {
@@ -1401,7 +1415,8 @@ async function sendPhoto(file){
       plateEl({plate: p.clear ? p.plate : "", plate_candidate: p.plate}, "m"),
       h("div", {class: "line1"}, h("span", {class: `badge ${p.clear ? "accepted" : "pending"}`, text: p.clear ? "Clear read" : "Uncertain"}),
         h("span", {class: "muted", text: `OCR ${pct(p.confidence)} · weakest character ${pct(p.min_char_confidence)}${p.valid_format ? "" : " · not an Indian format"}`})),
-      p.reasons.length ? h("div", {class: "muted", text: `Why: ${p.reasons.join("; ")}`}) : null))
+      p.reasons.length ? h("div", {class: "muted", text: `Why: ${p.reasons.join("; ")}`}) : null,
+      (p.notes || []).length ? h("div", {class: "muted", text: p.notes.join(" ")}) : null))
       : [h("div", {class: "empty"}, h("strong", {text: "No plate read"}), d.plates_detected ? "A plate was found but could not be read. Try a sharper or closer photo." : "No number plate was found. Plates need to be at least about 60 pixels wide.")]),
       h("p", {class: "hint", text: "At the gate the system waits for several matching readings of the same vehicle before it accepts a plate, so a photo can only show the quality of one reading."}));
     $("#photoOut").hidden = false;
@@ -1466,6 +1481,7 @@ const LABELS = {
   motion_threshold: "Motion threshold", plate_only_tracks: "Track plates seen without a vehicle box", ocr_model: "OCR model",
   min_plate_width_px: "Minimum plate width (px)", min_sharpness: "Minimum sharpness (0 = off)", low_light_enhance: "Enhance dark plates",
   low_light_brightness: "Dark below brightness", two_row_split: "Also read as two-row plate", two_row_max_aspect: "Two-row if width/height ≤", two_row_extend: "Look below the plate for a second row",
+  tilt_search_live: "Live cameras: also look for tilted plates (about twice the CPU)",
   indian_repair: "Repair look-alike characters (O/0, I/1…)", max_reads_per_track: "Max OCR reads per vehicle", settle_reads: "Stop after N agreeing reads",
   accept_conf: "Auto-accept confidence", min_char_conf: "Weakest character at least", min_agreement: "Reading agreement at least",
   min_reads: "Matching reads needed", reject_conf: "Reject below confidence", require_valid_format: "Auto-accept only Indian formats",

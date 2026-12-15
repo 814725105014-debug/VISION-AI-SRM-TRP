@@ -4,7 +4,7 @@
 
 ## ⬇️ Download for Windows
 
-**[Download VISION-AI-Setup-0.9.0.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.9.0.exe)** (97 MB, Windows 10/11, 64-bit)
+**[Download VISION-AI-Setup-0.10.0.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.10.0.exe)** (97 MB, Windows 10/11, 64-bit)
 
 Double-click it. On a PC without VISION AI it **installs** it; on a PC that already has it, it
 **updates** that copy in place and keeps every recorded vehicle, photo, camera, user and setting.
