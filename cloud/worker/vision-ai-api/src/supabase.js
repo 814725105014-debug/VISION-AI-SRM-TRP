@@ -12,9 +12,10 @@
 // The worker reads the secret from env.SUPABASE_SECRET_KEY (a Wrangler secret).
 
 export class SupabaseError extends Error {
-  constructor(message, status = 502) {
+  constructor(message, status = 502, code = "supabase_error") {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -23,7 +24,9 @@ const baseUrl = (env) => (env.SUPABASE_URL || "").replace(/\/+$/, "");
 /** The modern Supabase secret key (server-side only). Throws if not configured. */
 export function supabaseSecretKey(env) {
   const key = env.SUPABASE_SECRET_KEY;
-  if (!key) throw new SupabaseError("SUPABASE_SECRET_KEY is not configured", 500);
+  if (!key) {
+    throw new SupabaseError("SUPABASE_SECRET_KEY is not configured", 500, "supabase_not_configured");
+  }
   return key;
 }
 
@@ -49,7 +52,7 @@ export function serverKeyHeaders(env, extra = {}) {
 /** Service-role REST call against PostgREST (public schema; RLS bypassed by service_role). */
 export async function sbRest(env, path, { method = "GET", body, prefer, headers = {} } = {}) {
   const base = baseUrl(env);
-  if (!base) throw new SupabaseError("SUPABASE_URL is not configured", 500);
+  if (!base) throw new SupabaseError("SUPABASE_URL is not configured", 500, "supabase_not_configured");
   const res = await fetch(`${base}/rest/v1/${path}`, {
     method,
     headers: serverKeyHeaders(env, {
@@ -83,8 +86,13 @@ export async function validateJwt(env, bearer) {
   const base = baseUrl(env);
   // User-token verification uses the public publishable key on `apikey` and the real user JWT
   // on `Authorization: Bearer`. The secret key is never used for this call.
+  // The publishable key is public and shipped in wrangler.toml [vars]; if it is missing the
+  // deployment is misconfigured, so fail loudly (500) rather than reporting every user as
+  // unauthenticated.
   const anonKey = supabasePublishableKey(env);
-  if (!anonKey) throw new SupabaseError("SUPABASE_PUBLISHABLE_KEY is not configured", 500);
+  if (!anonKey) {
+    throw new SupabaseError("SUPABASE_PUBLISHABLE_KEY is not configured", 500, "supabase_not_configured");
+  }
   const res = await fetch(`${base}/auth/v1/user`, {
     headers: { apikey: anonKey, authorization: `Bearer ${token}` },
   });
@@ -104,6 +112,45 @@ export async function validateJwt(env, bearer) {
     campus_id: pick("campus_id"),
     claims: app,
   };
+}
+
+// ---- shared table helpers (ALL privileged access goes through sbRest -> apikey-only) --------
+/**
+ * List rows with simple equality filters. `filters` values are raw PostgREST values
+ * (e.g. `eq.srm-trp`); `order` is an optional `column` or `column.desc` ordering.
+ */
+export async function selectRows(env, table, filters = {}, { order = null } = {}) {
+  const parts = Object.entries(filters).map(([k, v]) => `${k}=${encodeURIComponent(v)}`);
+  parts.push("select=*");
+  if (order) parts.push(`order=${order}`);
+  const rows = await sbRest(env, `${table}?${parts.join("&")}`);
+  return Array.isArray(rows) ? rows : [];
+}
+
+/** First row matching the equality filters, or null. */
+export async function selectOneRow(env, table, filters = {}) {
+  const rows = await selectRows(env, table, filters);
+  return rows[0] || null;
+}
+
+/** Insert one row (returns the stored row). */
+export async function insertRow(env, table, row) {
+  const out = await sbRest(env, table, {
+    method: "POST",
+    body: row,
+    prefer: "return=representation",
+  });
+  return Array.isArray(out) ? out[0] : out;
+}
+
+/** Patch one row by primary key id (returns the updated row). */
+export async function updateRowById(env, table, id, patch) {
+  const out = await sbRest(env, `${table}?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: patch,
+    prefer: "return=representation",
+  });
+  return Array.isArray(out) ? out[0] : out;
 }
 
 // ---- devices --------------------------------------------------------------------------------
@@ -130,6 +177,19 @@ export async function touchDevice(env, id) {
     method: "PATCH",
     body: { last_seen_at: new Date().toISOString() },
   }).catch(() => null);
+}
+
+/** Devices of one campus, oldest first (GET /v1/admin/devices). */
+export async function listCampusDevices(env, campusId) {
+  return selectRows(env, "campus_devices", { campus_id: `eq.${campusId}` }, { order: "created_at" });
+}
+
+export async function insertDevice(env, row) {
+  return insertRow(env, "campus_devices", row);
+}
+
+export async function updateDevice(env, id, patch) {
+  return updateRowById(env, "campus_devices", id, patch);
 }
 
 export async function claimNonce(env, deviceRowId, nonce, keepSeconds = 900) {
@@ -191,6 +251,10 @@ export async function deleteEventMediaRow(env, id) {
 export async function findContinuousById(env, id) {
   const rows = await sbRest(env, `continuous_recordings?id=eq.${encodeURIComponent(id)}&select=*`);
   return Array.isArray(rows) ? rows[0] || null : null;
+}
+
+export async function findContinuousByStorageKey(env, storageKey) {
+  return selectOneRow(env, "continuous_recordings", { storage_key: `eq.${storageKey}` });
 }
 
 export async function insertContinuous(env, row) {

@@ -164,6 +164,11 @@ npx wrangler secret put R2_ACCOUNT_ID           # 32-hex account id (Dashboard U
 | Publishable (`sb_publishable_...`) | `SUPABASE_PUBLISHABLE_KEY` | `wrangler.toml` `[vars]` (public) | `apikey: <publishable>` on GoTrue `/auth/v1/user` token verification only |
 | Secret (`sb_secret_...`) | `SUPABASE_SECRET_KEY` | Wrangler secret (server-only) | `apikey: <secret>` **only** on server-side PostgREST `/rest/v1/*` and RPC calls |
 
+All privileged PostgREST/RPC access is centralised in `cloud/worker/vision-ai-api/src/supabase.js`
+(`serverKeyHeaders` → `sbRest`/`sbRpc` → typed helpers such as `listCampusDevices`,
+`insertDevice`, `updateDevice`, `findEventMediaByEventKind`, `upsertContinuousRow`); `index.js`
+contains no inline PostgREST helpers and never builds Supabase URLs or headers itself.
+
 The modern keys are **not JWTs**. The Worker never sends `SUPABASE_SECRET_KEY` as
 `Authorization: Bearer` (Supabase rejects a non-JWT bearer token as *Invalid JWT*);
 `Authorization: Bearer` is used only for real signed-in user JWTs (the dashboard/API user
@@ -348,12 +353,12 @@ Three separate layers, counted separately (no overlap between them):
 
 | Layer | Command | Count |
 | --- | --- | --- |
-| Node Worker unit + route tests | `cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs` | **39 tests** = 15 unit (`tests/worker.test.mjs`, pure functions: validation, signing, SigV4 goldens, `keyIsAllowed`, `safeEqual`, Supabase key headers) + 24 route (`tests/worker.routes.test.mjs`, the full Worker `fetch` against an in-memory Supabase/R2 mock, incl. modern `sb_secret_` header discipline) |
+| Node Worker unit + route tests | `cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs` | **46 tests** = 17 unit (`tests/worker.test.mjs`, pure functions: validation, signing, SigV4 goldens, `keyIsAllowed`, `safeEqual`, Supabase key headers, static guards against legacy keys/duplicated DB helpers) + 29 route (`tests/worker.routes.test.mjs`, the full Worker `fetch` against an in-memory Supabase/R2 mock, incl. modern `sb_secret_` header discipline and admin/device regressions) |
 | Python integration tests | `python3 cloud/gate_client/test_gate_uploader.py` | **22 tests** (real `gate_uploader.py` client + CLI against the real Worker code running on the Node dev server; includes activation, event rejection, upload/idempotency, multipart, integrity, continuous retry, auth/replay, admin, and cross-platform credential protection: POSIX 0600, Windows NTFS ACL by SID, simulated Windows save/load/remediation, secret-redaction, and unauthorized-access checks; the Windows-only NTFS test is skipped on Linux and runs on Windows) |
 | Synthetic end-to-end script | `python3 cloud/tools/local_e2e.py` | **1 script** uploading all 5 synthetic files (`cloud/synthetic/`) through the Worker mock and downloading one back; not a unit/integration test suite and not counted in either number above |
 
 ```bash
-# Node Worker unit + route tests: 39 (15 unit + 24 route)
+# Node Worker unit + route tests: 46 (17 unit + 29 route)
 cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs
 
 # Python gate client integration tests: 22 (21 pass + 1 Windows-only skip on Linux)

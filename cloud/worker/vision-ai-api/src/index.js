@@ -39,9 +39,20 @@ import { sha256HexOf } from "./sigv4.js";
 import {
   SupabaseError,
   findContinuousById,
+  findContinuousByStorageKey,
+  findDeviceByDeviceId,
+  findEventMediaByEventKind,
+  findEventMediaById,
+  insertContinuous,
+  insertDevice,
+  insertEventMedia,
+  listCampusDevices,
   listEventMedia,
   lookupEvent,
-  serverKeyHeaders,
+  updateContinuous,
+  updateDevice,
+  updateEventMedia,
+  updateRowById,
   validateJwt,
 } from "./supabase.js";
 import {
@@ -192,7 +203,10 @@ export default {
       if (err instanceof SupabaseError) {
         // e.g. SUPABASE_SECRET_KEY / SUPABASE_PUBLISHABLE_KEY not configured, or PostgREST error.
         return finish(
-          json({ error: { code: "supabase_error", message: err.message } }, err.status || 502),
+          json(
+            { error: { code: err.code || "supabase_error", message: err.message } },
+            err.status || 502,
+          ),
         );
       }
       return finish(handleError(err));
@@ -223,9 +237,7 @@ async function route(request, env) {
   // device activation: the one-time activation code is the credential (no keys yet)
   if (method === "POST" && path === "/v1/devices/activate") {
     const data = parseJson(await readBody(request));
-    const device = await sbSelectOne(env, "campus_devices", {
-      device_id: `eq.${String(data.device_id || "")}`,
-    });
+    const device = await findDeviceByDeviceId(env, String(data.device_id || ""));
     // Uniform failure for unknown, revoked, expired and wrong-code devices: the response
     // must not disclose whether a device exists or has been revoked.
     const activationFailed = () => new HttpError(401, "activation_invalid", "Activation failed");
@@ -243,7 +255,7 @@ async function route(request, env) {
     const keyId = newKeyId();
     const secret = newSecret();
     const keyHash = await sha256HexOf(secret);
-    const updated = await sbPatch(env, "campus_devices", device.id, {
+    const updated = await updateDevice(env, device.id, {
       key_id: keyId,
       key_hash: keyHash,
       activated_at: new Date().toISOString(),
@@ -316,10 +328,7 @@ async function route(request, env) {
     // F8: device signatures for this route MUST be computed over an EMPTY request body
     // (sha256("")), regardless of anything sent. See cloud/README.md ("Device request signing").
     const auth = await deviceOrUser(request, env, limits, new Uint8Array());
-    const row = await sbSelectOne(env, "event_media", {
-      event_id: `eq.${eventId}`,
-      kind: `eq.${kind}`,
-    });
+    const row = await findEventMediaByEventKind(env, eventId, kind);
     if (!row || row.campus_id !== auth.campus_id) {
       throw new HttpError(404, "not_found", "No media found for this event");
     }
@@ -360,10 +369,7 @@ async function route(request, env) {
     const user = await validateJwt(env, request.headers.get("authorization"));
     if (!user) throw new HttpError(401, "auth_required", "Sign in required");
     requireCampusAdmin(user);
-    const rows = await sbSelect(env, "campus_devices", {
-      campus_id: `eq.${user.campus_id}`,
-      order: "created_at",
-    });
+    const rows = await listCampusDevices(env, user.campus_id);
     return json({ campus_id: user.campus_id, items: rows.map(devicePublic) });
   }
 
@@ -380,12 +386,12 @@ async function route(request, env) {
     if (!/^[a-z0-9][a-z0-9_-]{0,31}$/.test(gateId)) {
       throw new HttpError(422, "invalid_request", "gate_id must be lowercase a-z, 0-9, - or _");
     }
-    const existing = await sbSelectOne(env, "campus_devices", { device_id: `eq.${deviceId}` });
+    const existing = await findDeviceByDeviceId(env, deviceId);
     if (existing) throw new HttpError(409, "exists", "A device with this device_id already exists");
     const code = newActivationCode();
     const codeHash = await sha256HexOf(code);
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    const row = await sbInsert(env, "campus_devices", {
+    const row = await insertDevice(env, {
       device_id: deviceId,
       campus_id: user.campus_id,
       gate_id: gateId,
@@ -403,12 +409,12 @@ async function route(request, env) {
     const user = await validateJwt(env, request.headers.get("authorization"));
     if (!user) throw new HttpError(401, "auth_required", "Sign in required");
     requireCampusAdmin(user);
-    const device = await sbSelectOne(env, "campus_devices", { device_id: `eq.${m[1]}` });
+    const device = await findDeviceByDeviceId(env, m[1]);
     if (!device || device.campus_id !== user.campus_id) {
       throw new HttpError(404, "not_found", "Device not found");
     }
     if (device.revoked_at) return json({ ok: true, device: devicePublic(device) });
-    const updated = await sbPatch(env, "campus_devices", device.id, {
+    const updated = await updateDevice(env, device.id, {
       revoked_at: new Date().toISOString(),
       revoked_reason: String(data.reason || "revoked by admin").slice(0, 200),
     });
@@ -449,10 +455,7 @@ async function uploadInit(env, device, data, limits) {
     const eventId = String(data.event_id || "");
     validateEventId(eventId);
     const association = await checkEventAssociation(env, device, eventId, gateId);
-    let row = await sbSelectOne(env, "event_media", {
-      event_id: `eq.${eventId}`,
-      kind: `eq.${kind}`,
-    });
+    let row = await findEventMediaByEventKind(env, eventId, kind);
     if (row && row.status === "ready") {
       return json(
         {
@@ -490,8 +493,8 @@ async function uploadInit(env, device, data, limits) {
       created_by: device.id,
     };
     row = row
-      ? await sbPatch(env, "event_media", row.id, { ...base, attempt: (row.attempt || 1) + 1 })
-      : await sbInsert(env, "event_media", base);
+      ? await updateEventMedia(env, row.id, { ...base, attempt: (row.attempt || 1) + 1 })
+      : await insertEventMedia(env, base);
     const plan = await buildUploadPlan(env, "event_media", row, limits);
     return json({ ok: true, mode, media: mediaPublic(row), upload: plan }, 201);
   }
@@ -540,31 +543,29 @@ async function uploadInit(env, device, data, limits) {
  * duplicate. Only the owning device may reuse a row.
  */
 async function upsertContinuousRow(env, storageKey, base, device) {
-  let row = await sbSelectOne(env, "continuous_recordings", {
-    storage_key: `eq.${storageKey}`,
-  });
+  let row = await findContinuousByStorageKey(env, storageKey);
   if (row && row.created_by && row.created_by !== device.id) {
     throw new HttpError(403, "device_scope", "This recording belongs to another device");
   }
   if (row && row.status === "ready") return { row, ready: true };
   if (row) {
-    const updated = await sbPatch(env, "continuous_recordings", row.id, {
+    const updated = await updateContinuous(env, row.id, {
       ...base,
       attempt: (row.attempt || 1) + 1,
     });
     return { row: updated, ready: false };
   }
   try {
-    return { row: await sbInsert(env, "continuous_recordings", base), ready: false };
+    return { row: await insertContinuous(env, base), ready: false };
   } catch (err) {
     // A concurrent request inserted the same storage_key first (unique constraint): reuse it.
-    row = await sbSelectOne(env, "continuous_recordings", { storage_key: `eq.${storageKey}` });
+    row = await findContinuousByStorageKey(env, storageKey);
     if (!row) throw err;
     if (row.created_by && row.created_by !== device.id) {
       throw new HttpError(403, "device_scope", "This recording belongs to another device");
     }
     if (row.status === "ready") return { row, ready: true };
-    const updated = await sbPatch(env, "continuous_recordings", row.id, {
+    const updated = await updateContinuous(env, row.id, {
       ...base,
       attempt: (row.attempt || 1) + 1,
     });
@@ -612,7 +613,7 @@ async function buildUploadPlan(env, table, row, limits) {
   if (row.upload_id) {
     // A previous attempt left an unfinished multipart upload behind: clean it up.
     await abortMultipart(env, row.storage_key, row.upload_id).catch(() => null);
-    await sbPatch(env, table, row.id, { upload_id: null });
+    await updateRowById(env, table, row.id, { upload_id: null });
     row = { ...row, upload_id: null };
   }
   if (row.upload_mode === "single") {
@@ -627,7 +628,7 @@ async function buildUploadPlan(env, table, row, limits) {
     contentType: row.content_type,
     sha256Hex: row.sha256_expected,
   });
-  await sbPatch(env, table, row.id, { upload_id: uploadId });
+  await updateRowById(env, table, row.id, { upload_id: uploadId });
   const partsCount = Math.ceil(row.bytes_expected / limits.partSize);
   const first = Math.min(partsCount, MAX_PARTS_PER_RESPONSE);
   const part_urls = [];
@@ -653,7 +654,7 @@ async function buildUploadPlan(env, table, row, limits) {
 
 async function loadDeviceMedia(env, device, mediaId) {
   let table = "event_media";
-  let row = await sbSelectOne(env, "event_media", { id: `eq.${mediaId}` });
+  let row = await findEventMediaById(env, mediaId);
   if (!row) {
     table = "continuous_recordings";
     row = await findContinuousById(env, mediaId);
@@ -743,7 +744,7 @@ async function uploadComplete(env, device, mediaId, data) {
     uploaded_at: nowIso,
     verified_at: nowIso,
   };
-  const updated = await sbPatch(env, table, row.id, patch);
+  const updated = await updateRowById(env, table, row.id, patch);
   return json({
     ok: true,
     verified: true,
@@ -763,83 +764,11 @@ async function uploadAbort(env, device, mediaId) {
 }
 
 async function markFailed(env, table, id, reason) {
-  await sbPatch(env, table, id, { status: "failed", error: String(reason || "").slice(0, 300) });
+  await updateRowById(env, table, id, { status: "failed", error: String(reason || "").slice(0, 300) });
 }
 
 async function reloadMedia(env, table, id) {
-  return table === "continuous_recordings" ? findContinuousById(env, id) : sbSelectOne(env, "event_media", { id: `eq.${id}` });
-}
-
-// ---- tiny PostgREST helpers (server-side secret key only) ----------------------------------
-// The modern Supabase secret key (sb_secret_...) is sent on the `apikey` header ONLY.
-// It is NOT a JWT and must never be sent as `Authorization: Bearer` (Supabase rejects that).
-// Authorization: Bearer is reserved for real user JWTs (see validateJwt / deviceOrUser).
-function sbHeaders(env, body, prefer) {
-  let headers;
-  try {
-    headers = serverKeyHeaders(env, {
-      ...(body !== undefined ? { "content-type": "application/json" } : {}),
-      ...(prefer ? { prefer } : {}),
-    });
-  } catch {
-    throw new HttpError(
-      500,
-      "supabase_not_configured",
-      "Supabase secret key (SUPABASE_SECRET_KEY) is not configured",
-    );
-  }
-  return headers;
-}
-
-function sbUrl(env, table, filters) {
-  const base = (env.SUPABASE_URL || "").replace(/\/+$/, "");
-  const q = Object.entries(filters || {})
-    .map(([k, v]) => (k === "order" ? `order=${v}` : `${k}=${encodeURIComponent(v)}`))
-    .join("&");
-  return `${base}/rest/v1/${table}${q ? "?" + q : ""}`;
-}
-
-async function sbSelect(env, table, filters) {
-  const res = await fetch(sbUrl(env, table, { ...filters, select: "*" }), {
-    headers: sbHeaders(env),
-  });
-  if (!res.ok) throw new HttpError(502, "supabase_error", `Supabase select failed (${res.status})`);
-  const rows = await res.json();
-  return Array.isArray(rows) ? rows : [];
-}
-
-async function sbSelectOne(env, table, filters) {
-  const rows = await sbSelect(env, table, filters);
-  return rows[0] || null;
-}
-
-async function sbInsert(env, table, row) {
-  const res = await fetch(sbUrl(env, table, {}), {
-    method: "POST",
-    headers: sbHeaders(env, row, "return=representation"),
-    body: JSON.stringify(row),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new HttpError(502, "supabase_error", `Supabase insert failed (${res.status}): ${text.slice(0, 160)}`);
-  }
-  const out = await res.json();
-  return Array.isArray(out) ? out[0] : out;
-}
-
-async function sbPatch(env, table, id, patch) {
-  const url = sbUrl(env, table, { id: `eq.${id}` });
-  const res = await fetch(url, {
-    method: "PATCH",
-    headers: sbHeaders(env, patch, "return=representation"),
-    body: JSON.stringify(patch),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new HttpError(502, "supabase_error", `Supabase update failed (${res.status}): ${text.slice(0, 160)}`);
-  }
-  const out = await res.json();
-  return Array.isArray(out) ? out[0] : out;
+  return table === "continuous_recordings" ? findContinuousById(env, id) : findEventMediaById(env, id);
 }
 
 export { EVENT_KINDS };

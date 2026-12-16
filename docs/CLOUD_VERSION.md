@@ -28,7 +28,7 @@
 - `cloud/supabase/migrations/` — 4 SQL migrations, byte-identical to the statements applied in
   live `supabase_migrations.schema_migrations` (timestamps `20261216070339` … `20261216070434`).
 - `cloud/worker/vision-ai-api/` — Worker source (`src/`), config (`wrangler.toml`), tests
-  (`tests/`: 15 unit + 24 route = 39 Node tests; uses the modern Supabase keys
+  (`tests/`: 17 unit + 29 route = 46 Node tests; uses the modern Supabase keys
   `SUPABASE_PUBLISHABLE_KEY` in `[vars]` and `SUPABASE_SECRET_KEY` as a Worker secret, sent on
   the `apikey` header only — never as `Authorization: Bearer`).
 - `cloud/gate_client/` — Python gate uploader + 22 integration tests (incl. cross-platform credential-file protection).

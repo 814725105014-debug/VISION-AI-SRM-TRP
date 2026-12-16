@@ -314,3 +314,41 @@ test("Supabase key helpers require the modern env names and never fall back to t
   assert.equal(supabasePublishableKey({ SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x" }), "sb_publishable_x");
   assert.equal(supabasePublishableKey({}), "");
 });
+
+// ---- static guards: no legacy key, no duplicated PostgREST helpers, no key-as-Bearer ----------
+test("Worker source never references the legacy SUPABASE_SERVICE_ROLE_KEY (or anon key env)", async () => {
+  const { readdir, readFile } = await import("node:fs/promises");
+  const dir = new URL("../src/", import.meta.url);
+  const files = (await readdir(dir)).filter((f) => f.endsWith(".js"));
+  assert.ok(files.includes("index.js") && files.includes("supabase.js"));
+  for (const f of files) {
+    const src = await readFile(new URL(f, dir), "utf8");
+    assert.ok(!src.includes("SUPABASE_SERVICE_ROLE_KEY"), `${f} references SUPABASE_SERVICE_ROLE_KEY`);
+    assert.ok(!src.includes("SUPABASE_ANON_KEY"), `${f} references SUPABASE_ANON_KEY`);
+  }
+});
+
+test("all elevated PostgREST/RPC calls live in supabase.js; index.js has no duplicated helpers", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const index = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  const supa = await readFile(new URL("../src/supabase.js", import.meta.url), "utf8");
+  // index.js must not define or call the old inline helpers
+  for (const legacy of ["function sbHeaders", "function sbUrl", "function sbSelect", "function sbInsert", "function sbPatch", "sbHeaders(", "sbSelect(", "sbSelectOne(", "sbInsert(", "sbPatch(", "serverKeyHeaders"]) {
+    assert.ok(!index.includes(legacy), `index.js still contains ${legacy}`);
+  }
+  // index.js must not talk to Supabase REST/auth directly
+  assert.ok(!index.includes("/rest/v1/"), "index.js must not build PostgREST URLs directly");
+  assert.ok(!index.includes("/auth/v1/"), "index.js must not call GoTrue directly");
+  assert.ok(!/fetch\s*\(/.test(index.replace(/async fetch\(request, env\)/, "")), "index.js must not call fetch directly");
+  // supabase.js is the single place that builds elevated headers
+  assert.ok(supa.includes("export function serverKeyHeaders"));
+  assert.ok(supa.includes("apikey: key"));
+  assert.ok(supa.includes("delete headers.authorization"));
+  // and the only place that SENDS a Bearer header is the user-JWT verification call
+  const sendsBearer = supa.split("\n").filter((l) => /authorization:\s*`Bearer /.test(l));
+  assert.equal(sendsBearer.length, 1, `unexpected Bearer header usage:\n${sendsBearer.join("\n")}`);
+  assert.ok(sendsBearer[0].includes("Bearer ${token}"), "Bearer must carry the user JWT");
+  // the Bearer line must carry the user JWT token, never the secret key
+  assert.ok(!sendsBearer[0].includes("secretKey") && !sendsBearer[0].includes("supabaseSecretKey"));
+  assert.ok(sendsBearer[0].includes("apikey: anonKey"), "publishable key accompanies the user JWT on apikey");
+});

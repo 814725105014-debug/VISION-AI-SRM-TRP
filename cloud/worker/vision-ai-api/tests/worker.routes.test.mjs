@@ -1056,3 +1056,164 @@ test("elevated Supabase access fails closed when SUPABASE_SECRET_KEY is missing"
     world.restore();
   }
 });
+
+// ---- REGRESSION: Worker Supabase authentication mismatch (admin/devices on modern keys) -----
+test("REG: admin JWT validation + empty device list returns 200 (not 502)", async () => {
+  const world = makeWorld();
+  try {
+    addUser(world, "admin-jwt", { campus_id: "srm-trp", role: "admin" });
+    assert.equal(world.db.campus_devices.length, 0, "precondition: no devices registered");
+    const r = await call(world, "GET", "/v1/admin/devices", {
+      headers: { authorization: "Bearer admin-jwt" },
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.deepEqual(r.data, { campus_id: "srm-trp", items: [] });
+    // JWT validation hit GoTrue with the publishable key + real user JWT
+    const authCall = world.requests.find((q) => q.path === "/auth/v1/user");
+    assert.ok(authCall, "expected /auth/v1/user call");
+    assert.equal(authCall.headers.apikey, world.env.SUPABASE_PUBLISHABLE_KEY);
+    assert.equal(authCall.headers.authorization, "Bearer admin-jwt");
+    // the campus_devices list used the modern secret key on apikey only (no Bearer, no legacy key)
+    const listCall = world.requests.find((q) => q.path.startsWith("/rest/v1/campus_devices"));
+    assert.ok(listCall, "expected campus_devices REST call");
+    assert.equal(listCall.headers.apikey, world.env.SUPABASE_SECRET_KEY);
+    assert.equal(listCall.headers.authorization, null);
+    assert.ok(!("SUPABASE_SERVICE_ROLE_KEY" in world.env), "no legacy key in env");
+  } finally {
+    world.restore();
+  }
+});
+
+test("REG: device registration uses the modern secret key and needs no legacy key", async () => {
+  const world = makeWorld();
+  try {
+    addUser(world, "admin-jwt", { campus_id: "srm-trp", role: "admin" });
+    assert.ok(!("SUPABASE_SERVICE_ROLE_KEY" in world.env));
+    const r = await call(world, "POST", "/v1/admin/devices", {
+      headers: { authorization: "Bearer admin-jwt" },
+      body: { device_id: "reg-pc-01", gate_id: "main-gate", name: "Regression gate PC" },
+    });
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+    assert.match(r.data.activation_code, /^vac_[0-9a-f]{40}$/);
+    assert.equal(world.db.campus_devices.length, 1);
+    assert.equal(world.db.campus_devices[0].campus_id, "srm-trp");
+    const restCalls = world.requests.filter((q) => q.path.startsWith("/rest/v1/"));
+    assert.ok(restCalls.length >= 2, "lookup + insert");
+    for (const q of restCalls) {
+      assert.equal(q.headers.apikey, world.env.SUPABASE_SECRET_KEY, `${q.method} ${q.path}`);
+      assert.equal(q.headers.authorization, null, `${q.method} ${q.path} must not send Authorization`);
+    }
+    // Now the list shows the registered device (campus-scoped).
+    const list = await call(world, "GET", "/v1/admin/devices", {
+      headers: { authorization: "Bearer admin-jwt" },
+    });
+    assert.equal(list.status, 200);
+    assert.equal(list.data.items.length, 1);
+    assert.equal(list.data.items[0].device_id, "reg-pc-01");
+    assert.equal(list.data.items[0].activation_code_hash, undefined, "hash never returned");
+  } finally {
+    world.restore();
+  }
+});
+
+test("REG: invalid or missing JWTs are still rejected; non-admins are refused", async () => {
+  const world = makeWorld();
+  try {
+    addUser(world, "admin-jwt", { campus_id: "srm-trp", role: "admin" });
+    addUser(world, "op-jwt", { campus_id: "srm-trp", role: "operator" });
+    // unknown token -> 401
+    let r = await call(world, "GET", "/v1/admin/devices", { headers: { authorization: "Bearer not-a-real-jwt" } });
+    assert.equal(r.status, 401);
+    assert.equal(r.data.error.code, "auth_required");
+    // malformed header -> 401
+    r = await call(world, "GET", "/v1/admin/devices", { headers: { authorization: "Token admin-jwt" } });
+    assert.equal(r.status, 401);
+    r = await call(world, "GET", "/v1/admin/devices", { headers: { authorization: "Bearer " } });
+    assert.equal(r.status, 401);
+    // no header -> 401
+    r = await call(world, "GET", "/v1/admin/devices", {});
+    assert.equal(r.status, 401);
+    // signed-in non-admin -> 403
+    r = await call(world, "GET", "/v1/admin/devices", { headers: { authorization: "Bearer op-jwt" } });
+    assert.equal(r.status, 403);
+    assert.equal(r.data.error.code, "admin_required");
+    // and no admin data leaks on any of these
+    for (const res of [r]) assert.equal(res.data.items, undefined);
+  } finally {
+    world.restore();
+  }
+});
+
+test("REG: cross-campus access remains prohibited (admin + device scope)", async () => {
+  const world = makeWorld();
+  try {
+    addUser(world, "admin-jwt", { campus_id: "srm-trp", role: "admin" });
+    addUser(world, "other-admin-jwt", { campus_id: "other-campus", role: "admin" });
+    const created = await call(world, "POST", "/v1/admin/devices", {
+      headers: { authorization: "Bearer admin-jwt" },
+      body: { device_id: "srm-pc-01", gate_id: "main-gate" },
+    });
+    assert.equal(created.status, 201);
+    // other-campus admin lists only their own campus (empty), never srm-trp's device
+    const otherList = await call(world, "GET", "/v1/admin/devices", {
+      headers: { authorization: "Bearer other-admin-jwt" },
+    });
+    assert.equal(otherList.status, 200);
+    assert.deepEqual(otherList.data, { campus_id: "other-campus", items: [] });
+    // global device_id uniqueness still blocks re-registering the same id
+    const dup = await call(world, "POST", "/v1/admin/devices", {
+      headers: { authorization: "Bearer other-admin-jwt" },
+      body: { device_id: "srm-pc-01", gate_id: "main-gate" },
+    });
+    assert.equal(dup.status, 409);
+    // other-campus admin cannot revoke an srm-trp device (404, not 200)
+    const revoke = await call(world, "POST", "/v1/admin/devices/srm-pc-01/revoke", {
+      headers: { authorization: "Bearer other-admin-jwt" },
+      body: { reason: "cross-campus attempt" },
+    });
+    assert.equal(revoke.status, 404);
+    assert.ok(!world.db.campus_devices[0].revoked_at, "device must not be revoked by another campus");
+    // and the other-campus admin cannot see srm-trp media listings
+    const media = await call(world, "GET", "/v1/events/SYNTH-EVT-PHASE2-001/media", {
+      headers: { authorization: "Bearer other-admin-jwt" },
+    });
+    assert.equal(media.status, 200);
+    assert.equal(media.data.campus_id, "other-campus");
+    assert.deepEqual(media.data.items, []);
+  } finally {
+    world.restore();
+  }
+});
+
+test("REG: no request to Supabase ever carries the sb_secret_ key as a Bearer token", async () => {
+  const world = makeWorld();
+  try {
+    addUser(world, "admin-jwt", { campus_id: "srm-trp", role: "admin" });
+    const created = await call(world, "POST", "/v1/admin/devices", {
+      headers: { authorization: "Bearer admin-jwt" },
+      body: { device_id: "bearer-check", gate_id: "main-gate" },
+    });
+    assert.equal(created.status, 201);
+    await call(world, "GET", "/v1/admin/devices", { headers: { authorization: "Bearer admin-jwt" } });
+    await call(world, "POST", "/v1/devices/activate", {
+      body: { device_id: "bearer-check", activation_code: created.data.activation_code },
+    });
+    assert.ok(world.requests.length >= 5);
+    for (const q of world.requests) {
+      const bearer = q.headers.authorization || "";
+      assert.ok(!bearer.includes("sb_secret_"), `secret key sent as Bearer to ${q.path}`);
+      assert.ok(!bearer.includes(world.env.SUPABASE_SECRET_KEY), `secret key sent as Bearer to ${q.path}`);
+      assert.ok(!bearer.includes(world.env.SUPABASE_PUBLISHABLE_KEY), `publishable key sent as Bearer to ${q.path}`);
+      if (q.path.startsWith("/rest/v1/")) {
+        assert.equal(q.headers.authorization, null, `elevated call ${q.path} must not send Authorization`);
+        assert.equal(q.headers.apikey, world.env.SUPABASE_SECRET_KEY);
+      }
+      if (q.path === "/auth/v1/user") {
+        assert.equal(q.headers.apikey, world.env.SUPABASE_PUBLISHABLE_KEY);
+        assert.ok(bearer === "Bearer admin-jwt", `user JWT must be preserved, got ${bearer}`);
+      }
+    }
+  } finally {
+    world.restore();
+  }
+});
