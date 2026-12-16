@@ -12,16 +12,20 @@ Run:  python3 cloud/gate_client/test_gate_uploader.py
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+import urllib.error
 import urllib.request
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -105,12 +109,29 @@ class GateClientIntegration(unittest.TestCase):
     def creds_path(self, name: str) -> Path:
         return self.tmp / f"{name}.json"
 
+    def assert_credentials_protected(self, path: Path) -> None:
+        """Platform-appropriate check that ONLY the current user (plus SYSTEM/Administrators on
+        Windows) can read the credentials, and that the parent directory is locked down too."""
+        self.assertTrue(path.exists(), path)
+        self.assertTrue(gu.DeviceCredentials.is_protected(path), f"{path} is not protected")
+        if os.name == "nt":
+            # Windows: verify the real NTFS DACL by SID (never trust chmod bits here).
+            sddl = gu._read_windows_dacl_sddl(path)
+            problems = gu._windows_acl_violations(sddl, gu._current_windows_sid())
+            self.assertEqual(problems, [], f"insecure ACL on {path}: {sddl}")
+            # The parent directory is locked to the same principals.
+            dir_sddl = gu._read_windows_dacl_sddl(path.parent)
+            self.assertEqual(gu._windows_acl_violations(dir_sddl, gu._current_windows_sid()), [])
+        else:
+            # Linux/macOS: exact owner-only bits on the file, no group/other write on the dir.
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode) & 0o077, 0)
+
     def activate_dev_device(self) -> gu.GateClient:
         creds_path = self.creds_path("dev-gate-pc")
         client = gu.GateClient.activate(self.server.url, DEVICE_ID, DEVICE_CODE, creds_path=creds_path)
         self.assertTrue(creds_path.exists())
-        # credentials file must be owner-only
-        self.assertEqual(creds_path.stat().st_mode & 0o077, 0)
+        self.assert_credentials_protected(creds_path)
         return client
 
     # ---- 1. activation ------------------------------------------------------------------
@@ -433,6 +454,283 @@ class GateClientIntegration(unittest.TestCase):
             c2.media_for_event(EVENT_ID)
         self.assertEqual(ctx.exception.status, 403)
         self.assertEqual(ctx.exception.code, "device_revoked")
+
+
+    # ---- 9. credential file protection (cross-platform) -------------------------------------
+    def test_14_credentials_are_protected_on_this_platform(self):
+        """Activation persists credentials that only the current user can read (0600 on POSIX,
+        NTFS ACL with current user + SYSTEM + Administrators on Windows), and the parent
+        directory is locked down too."""
+        path = self.creds_path("acl-device")
+        # Register + activate a dedicated device for this test (independent of test order).
+        req = urllib.request.Request(
+            self.server.url + "/v1/admin/devices",
+            data=json.dumps({"device_id": "gate-pc-acl", "gate_id": "main-gate", "name": "ACL gate"}).encode(),
+            headers={"authorization": "Bearer dev-admin-jwt", "content-type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req) as r:
+            created = json.loads(r.read())
+        client = gu.GateClient.activate(self.server.url, "gate-pc-acl", created["activation_code"], creds_path=path)
+        self.assertEqual(client.creds.device_id, "gate-pc-acl")
+        self.assert_credentials_protected(path)
+        # Persistence: the stored file parses back to the same identity and can be used to call the API.
+        loaded = gu.DeviceCredentials.load(path)
+        self.assertEqual(loaded.key_id, client.creds.key_id)
+        self.assertEqual(loaded.secret, client.creds.secret)
+        self.assertEqual(loaded.api_url, self.server.url)
+        listing = gu.GateClient(loaded).media_for_event(EVENT_ID)
+        self.assertIn("items", listing)
+        # Reloading with a fresh object still authenticates (signature uses the persisted secret).
+        self.assertEqual(len(gu.derive_signing_key(loaded.secret)), 64)
+        self.assertNotEqual(loaded.signing_key, loaded.secret)
+
+        if os.name != "nt":
+            # Insecure POSIX permissions are refused at load time and can be remediated.
+            os.chmod(path, 0o644)
+            self.assertFalse(gu.DeviceCredentials.is_protected(path))
+            with self.assertRaises(gu.CredentialProtectionError):
+                gu.DeviceCredentials.load(path)
+            gu.secure_credentials_file(path)
+            self.assertTrue(gu.DeviceCredentials.is_protected(path))
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertEqual(gu.DeviceCredentials.load(path).device_id, "gate-pc-acl")
+            # Symlinks are never followed.
+            link = path.parent / "linked.json"
+            link.symlink_to(path)
+            with self.assertRaises(gu.CredentialProtectionError):
+                gu.DeviceCredentials.load(link)
+            link.unlink()
+
+    @unittest.skipUnless(os.name == "nt", "Windows NTFS ACL test (runs on Windows only)")
+    def test_15_windows_ntfs_acl_restricts_credentials(self):
+        """On Windows the credentials file/dir must carry an explicit NTFS DACL: inheritance
+        disabled, only the current user, SYSTEM and Administrators allowed, and icacls must
+        report success (no silent fallback to chmod)."""
+        self.assertTrue(gu._is_windows())
+        path = self.creds_path("win-acl")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        creds = gu.DeviceCredentials(self.server.url, "win-device", "vk_" + "a" * 18, "win-secret-value")
+        creds.save(path)
+        # 1. Explicit DACL: no inherited ACEs, no Everyone/Users/Authenticated Users.
+        sddl = gu._read_windows_dacl_sddl(path)
+        self.assertEqual(gu._windows_acl_violations(sddl, gu._current_windows_sid()), [], sddl)
+        self.assertNotIn("WD", sddl.upper())   # Everyone
+        self.assertNotIn("BU", sddl.upper())   # Builtin Users
+        self.assertNotIn("AU", sddl.upper())   # Authenticated Users
+        # 2. icacls itself reports the ACL successfully and shows the current user (the user name
+        #    is never localized; principal names are checked by SID above, not by localized text).
+        proc = gu._icacls(str(path))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn(gu._current_windows_user().split("\\")[-1].lower(), proc.stdout.lower(), proc.stdout)
+        # 3. Parent directory is likewise locked down.
+        ddir = gu._read_windows_dacl_sddl(path.parent)
+        self.assertEqual(gu._windows_acl_violations(ddir, gu._current_windows_sid()), [], ddir)
+        # 4. Protection survives a reload and load() refuses a tampered (inherited) ACL.
+        self.assertTrue(gu.DeviceCredentials.is_protected(path))
+        self.assertEqual(gu.DeviceCredentials.load(path).device_id, "win-device")
+        proc = gu._icacls(str(path), "/inheritance:e")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertFalse(gu.DeviceCredentials.is_protected(path))
+        with self.assertRaises(gu.CredentialProtectionError):
+            gu.DeviceCredentials.load(path)
+        gu.secure_credentials_file(path)
+        self.assertTrue(gu.DeviceCredentials.is_protected(path))
+        self.assertEqual(gu.DeviceCredentials.load(path).device_id, "win-device")
+
+    def test_16_windows_acl_parser_rejects_broad_or_inherited_principals(self):
+        """Pure logic test (runs on every OS): the DACL validator rejects Everyone, Users,
+        Authenticated Users, any other SID, and any inherited ACE, and accepts only the safe set."""
+        sid = "S-1-5-21-111-222-333-1001"
+        safe = (
+            "D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)"
+            f"(A;;FA;;;{sid})"
+        )
+        self.assertEqual(gu._windows_acl_violations(safe, sid), [])
+        # Everyone / BUILTIN\Users / Authenticated Users / INTERACTIVE explicitly rejected
+        for bad_sid in ("S-1-1-0", "S-1-5-32-545", "S-1-5-11", "S-1-5-4", "S-1-5-21-9-9-9-1002"):
+            sddl = f"D:PAI(A;;FA;;;{bad_sid})"
+            problems = gu._windows_acl_violations(sddl, sid)
+            self.assertTrue(problems, f"{bad_sid} should be rejected")
+            self.assertIn("principal", problems[0])
+        # An inherited ACE is rejected even for an allowed SID
+        inherited = f"D:AI(A;ID;FA;;;{sid})"
+        self.assertTrue(any("inherited" in p for p in gu._windows_acl_violations(inherited, sid)))
+        # Empty DACL / malformed SDDL are rejected
+        self.assertTrue(gu._windows_acl_violations("D:PAI", sid))
+        self.assertTrue(gu._windows_acl_violations("not-an-sddl", sid))
+        # Multiple ACEs: one bad principal poisons the ACL
+        mixed = f"D:PAI(A;;FA;;;SY)(A;;FA;;;{sid})(A;;FR;;;S-1-1-0)"
+        self.assertTrue(gu._windows_acl_violations(mixed, sid))
+
+    def test_17_no_plaintext_secrets_in_logs_or_errors(self):
+        """The device secret, signing key and activation code must never be printed, logged or
+        included in exceptions/reprs produced by the client or CLI."""
+        path = self.creds_path("log-check")
+        req = urllib.request.Request(
+            self.server.url + "/v1/admin/devices",
+            data=json.dumps({"device_id": "gate-pc-logcheck", "gate_id": "main-gate"}).encode(),
+            headers={"authorization": "Bearer dev-admin-jwt", "content-type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req) as r:
+            created = json.loads(r.read())
+        code = created["activation_code"]
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            client = gu.GateClient.activate(self.server.url, "gate-pc-logcheck", code, creds_path=path)
+        secret = client.creds.secret
+        signing_key = client.creds.signing_key
+        cli_text = (out.getvalue() or "") + (err.getvalue() or "")
+        self.assertNotIn(secret, cli_text)
+        self.assertNotIn(signing_key, cli_text)
+        self.assertNotIn(code, cli_text)
+        # repr/str of the credentials object redact the secret
+        self.assertNotIn(secret, repr(client.creds))
+        self.assertNotIn(secret, str(client.creds))
+        self.assertIn("secret='***'", repr(client.creds))
+        # Errors raised by failed calls do not embed the secret or key hash
+        with self.assertRaises(gu.UploadError) as ctx:
+            gu.GateClient(gu.DeviceCredentials(self.server.url, "x", "vk_" + "0" * 18, secret)).media_for_event(EVENT_ID)
+        self.assertNotIn(secret, str(ctx.exception))
+        self.assertNotIn(signing_key, str(ctx.exception))
+        self.assertNotIn(secret, repr(ctx.exception.args))
+        # A malformed-credentials error never echoes file contents
+        bad = self.creds_path("bad-json")
+        bad.write_text("{not json " + secret)
+        os.chmod(bad, 0o600)
+        with self.assertRaises(Exception) as ctx2:
+            gu.DeviceCredentials.load(bad)
+        self.assertNotIn(secret, str(ctx2.exception))
+
+    def test_17b_windows_save_load_and_remediation_logic_simulated(self):
+        """Runs on every OS: simulate the Windows platform (fake icacls + fake DACL reader) and
+        exercise the exact Windows code path: save() locks dir+tmp+final file, load() verifies the
+        DACL before reading, and a broad/inherited ACE is detected and remediated."""
+        from unittest import mock
+
+        user = "GATEHOST\\gateuser"
+        sid = "S-1-5-21-1000-2000-3000-1001"
+        state = {}  # path -> list of (flags, sid) + inheritance flag, rendered as SDDL
+
+        def sddl_for(path):
+            entry = state.get(str(path))
+            if entry is None:
+                return "not-an-sddl"
+            inherited, aces = entry
+            prefix = "D:AI" if inherited else "D:PAI"
+            body = ""
+            for flags, ace_sid in aces:
+                alias = {"S-1-5-18": "SY", "S-1-5-32-544": "BA"}.get(ace_sid, ace_sid)
+                body += f"(A;{'ID' if inherited and flags == 'I' else ''};FA;;;{alias})"
+            return prefix + body
+
+        def fake_icacls(*args):
+            target = args[0]
+            entry = state.setdefault(target, (False, []))
+            inherited, aces = entry
+            flags = args[1:]
+            class P:
+                returncode = 0
+                stderr = ""
+                stdout = ""
+            print_ = P()
+            if not flags:
+                print_.stdout = f"{target} {user}:(F)\n"
+                return print_
+            if "/inheritance:r" in flags:
+                state[target] = (False, [(f, s) for f, s in aces if f != "I"])
+            if "/inheritance:e" in flags:
+                state[target] = (True, aces + [("I", "S-1-1-0")])
+            if "/grant:r" in flags:
+                grant_at = flags.index("/grant:r") + 1
+                new_aces = []
+                for spec in flags[grant_at:]:
+                    if spec.startswith("*"):
+                        principal = spec[1:].split(":")[0]
+                    else:
+                        principal = sid if spec.lower().startswith(user.lower()) else spec.split(":")[0]
+                    new_aces.append(("", principal))
+                state[target] = (inherited, new_aces)
+            if "/remove" in flags:
+                who = flags[flags.index("/remove") + 1].lstrip("*")
+                state[target] = (inherited, [(f, s) for f, s in aces if s != who])
+            return print_
+
+        def fake_read(path):
+            return sddl_for(path)
+
+        creds = gu.DeviceCredentials(self.server.url, "win-sim", "vk_" + "c" * 18, "sim-secret")
+        path = self.creds_path("win-sim") / "device.json"
+        with mock.patch.object(gu, "_is_windows", lambda: True), \
+             mock.patch.object(gu, "_current_windows_user", lambda: user), \
+             mock.patch.object(gu, "_current_windows_sid", lambda: sid), \
+             mock.patch.object(gu, "_icacls", fake_icacls), \
+             mock.patch.object(gu, "_read_windows_dacl_sddl", fake_read):
+            creds.save(path)
+            # directory, temp file and final file all got the restrictive ACL
+            for protected_path in (str(path.parent), str(path)):
+                problems = gu._windows_acl_violations(fake_read(protected_path), sid)
+                self.assertEqual(problems, [], f"{protected_path}: {fake_read(protected_path)}")
+                principals = {s for _f, s in state[protected_path][1]}
+                self.assertEqual(principals, {"S-1-5-18", "S-1-5-32-544", sid})
+                self.assertFalse(state[protected_path][0], "inheritance must be disabled")
+            self.assertTrue(gu.DeviceCredentials.is_protected(path))
+            self.assertEqual(gu.DeviceCredentials.load(path).secret, "sim-secret")
+            # Simulate a tampered ACL: Everyone granted + inheritance re-enabled.
+            state[str(path)] = (True, [("I", "S-1-1-0"), ("", sid)])
+            self.assertTrue(gu._windows_acl_violations(fake_read(path), sid))
+            self.assertFalse(gu.DeviceCredentials.is_protected(path))
+            with self.assertRaises(gu.CredentialProtectionError):
+                gu.DeviceCredentials.load(path)
+            # Remediation removes the foreign principal + inheritance and verifies again.
+            gu.secure_credentials_file(path)
+            self.assertEqual(gu._windows_acl_violations(fake_read(path), sid), [])
+            self.assertEqual(gu.DeviceCredentials.load(path).secret, "sim-secret")
+            # A failing icacls (non-zero exit) must raise, never silently "succeed".
+            class Fail:
+                returncode = 5
+                stdout = ""
+                stderr = "Access is denied."
+            with mock.patch.object(gu, "_icacls", lambda *a: Fail()):
+                with self.assertRaises(gu.CredentialProtectionError):
+                    gu.secure_credentials_file(path)
+
+    def test_18_other_users_cannot_read_protected_credentials(self):
+        """Where the platform allows dropping privileges in this environment (POSIX + `sudo -n -u
+        nobody`), an ordinary other user must not be able to read the credentials file or list the
+        credentials directory. On Windows the ACL test above proves the same property via NTFS;
+        when no unprivileged helper account is available the subprocess check is skipped with an
+        explicit reason (the mode/ACL assertions still run on every platform)."""
+        if os.name == "nt":
+            self.skipTest("POSIX privilege-drop check; Windows coverage is test_15 (NTFS ACL by SID)")
+        path = self.creds_path("nobody-check")
+        creds = gu.DeviceCredentials(self.server.url, "nobody-device", "vk_" + "b" * 18, "nobody-secret")
+        creds.save(path)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode) & 0o077, 0)
+        # Make the temp root traversable so the test exercises the FILE/DIR modes, not /tmp.
+        for parent in (self.tmp, self.tmp.parent):
+            try:
+                if stat.S_IMODE(parent.stat().st_mode) & 0o011 == 0:
+                    os.chmod(parent, stat.S_IMODE(parent.stat().st_mode) | 0o011)
+            except OSError:
+                pass
+        sudo = shutil.which("sudo")
+        if not sudo:
+            self.skipTest("no sudo available to drop privileges; mode assertions above still hold")
+        probe = subprocess.run([sudo, "-n", "-u", "nobody", "true"], capture_output=True, text=True)
+        if probe.returncode != 0:
+            self.skipTest("sudo -n -u nobody is not permitted in this environment")
+        # The other user cannot read the credentials file ...
+        r = subprocess.run([sudo, "-n", "-u", "nobody", "cat", str(path)], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0, f"nobody could read the credentials file: {r.stdout[:80]}")
+        self.assertNotIn("nobody-secret", r.stdout)
+        # ... nor list the credentials directory (0700).
+        r = subprocess.run([sudo, "-n", "-u", "nobody", "ls", str(path.parent)], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0, f"nobody could list the credentials directory: {r.stdout[:80]}")
+        # Sanity: the owner can still read it.
+        self.assertEqual(gu.DeviceCredentials.load(path).device_id, "nobody-device")
 
 
 if __name__ == "__main__":

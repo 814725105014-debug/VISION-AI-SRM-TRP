@@ -29,7 +29,7 @@
   live `supabase_migrations.schema_migrations` (timestamps `20261216070339` … `20261216070434`).
 - `cloud/worker/vision-ai-api/` — Worker source (`src/`), config (`wrangler.toml`), tests
   (`tests/`: 13 unit + 21 route = 34 Node tests).
-- `cloud/gate_client/` — Python gate uploader + 16 integration tests.
+- `cloud/gate_client/` — Python gate uploader + 22 integration tests (incl. cross-platform credential-file protection).
 - `cloud/r2/` — R2 lifecycle policy (`lifecycle.json`, Wrangler format; only the 2-day
   abort-incomplete-multipart rule, **never** an expiry rule on verified evidence) + README.
 - `cloud/synthetic/` — tiny synthetic PNG/MP4 test files + `manifest.json` (hashes, bytes).

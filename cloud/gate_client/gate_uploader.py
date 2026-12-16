@@ -11,8 +11,15 @@ A small client library + CLI that a campus gate PC's sync agent uses to:
 It NEVER sees R2 credentials or the Supabase service key: all trust flows through the
 Worker (vision-ai-api), and file bytes go straight from this machine to R2.
 
-Credentials file (default: ~/.vision_ai/device.json, chmod 0600):
+Credentials file (default: ~/.vision_ai/device.json):
     {"api_url": "...", "device_id": "...", "key_id": "vk_...", "secret": "..."}
+
+The credentials file and its parent directory are locked down on every platform:
+  * Linux / macOS (POSIX): directory 0700, file 0600 (no group/other access).
+  * Windows: NTFS ACLs are replaced (inheritance disabled, broad principals removed) so only the
+    current user, SYSTEM and Administrators can read the file; the parent directory is locked to
+    the current user, SYSTEM, Administrators and LOCAL SYSTEM (see `secure_credentials_file`).
+  `chmod(0600)` is not a security control on Windows, so the result is verified after saving.
 
 Request signing (must match cloud/worker/vision-ai-api/src/deviceauth.js):
     key        = sha256_hex(secret)                      <-- the DB stores this as key_hash
@@ -26,11 +33,16 @@ Tested against the Worker with an in-memory mock (cloud/tools/dev_worker_server.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import hmac
+import io
 import json
 import os
+import re
 import secrets
+import stat
+import subprocess
 import sys
 import time
 import urllib.error
@@ -74,6 +86,10 @@ class RetryableError(Exception):
 
 class AlreadyActivated(Exception):
     pass
+
+
+class CredentialProtectionError(OSError):
+    """The device credentials could not be stored or loaded with secure permissions/ACLs."""
 
 
 # ---- low-level HTTP ----------------------------------------------------------------------------
@@ -145,6 +161,312 @@ def guess_content_type(path: Path, kind: str) -> str:
     return "image/jpeg" if kind in ("full-frame", "vehicle-crop", "plate-crop") else "video/mp4"
 
 
+# ---- credential file protection (POSIX permissions + Windows NTFS ACLs) -------------------------
+# Well-known Windows SIDs allowed on the credentials file (language independent).
+_SID_SYSTEM = "S-1-5-18"
+_SID_ADMINISTRATORS = "S-1-5-32-544"
+# SDDL aliases for the same two accounts (a DACL may render them either way).
+_SAFE_ALIASES = {"SY", "BA"}
+
+
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
+def _is_link_like(path: Path) -> bool:
+    """True for symlinks and NTFS junctions (never follow them for credentials)."""
+    try:
+        if path.is_symlink():
+            return True
+        is_junction = getattr(path, "is_junction", None)  # Python 3.12+
+        return bool(is_junction and is_junction())
+    except OSError:
+        return True
+
+
+def _current_windows_user() -> str:
+    """Return the current Windows user as DOMAIN\\user (the format icacls expects)."""
+    if not _is_windows():
+        raise CredentialProtectionError("current Windows user requested on a non-Windows platform")
+    user = ""
+    try:
+        import ctypes  # Windows-only; stdlib
+        import ctypes.wintypes as wt
+
+        advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+        size = wt.DWORD(0)
+        advapi32.GetUserNameW.argtypes = [wt.LPWSTR, ctypes.POINTER(wt.DWORD)]
+        advapi32.GetUserNameW.restype = wt.BOOL
+        advapi32.GetUserNameW(None, ctypes.byref(size))
+        if size.value:
+            buf = ctypes.create_unicode_buffer(size.value + 1)
+            if advapi32.GetUserNameW(buf, ctypes.byref(size)):
+                user = buf.value
+    except Exception:  # pragma: no cover - exercised on Windows only
+        user = ""
+    if not user:
+        user = os.environ.get("USERNAME") or os.environ.get("USER", "")
+    if not user:
+        raise CredentialProtectionError("cannot determine the current Windows user; refusing to store credentials")
+    if any(c in user for c in ("\\", "/", "\r", "\n")):
+        raise CredentialProtectionError(f"unexpected Windows user name format: {user!r}")
+    domain = os.environ.get("USERDOMAIN", "")
+    if any(c in domain for c in ("\\", "/", "\r", "\n")):
+        domain = ""
+    return f"{domain}\\{user}" if domain else user
+
+
+def _current_windows_sid() -> str:
+    """Return the current user's SID (S-1-5-21-...) for locale-independent ACL verification."""
+    try:
+        import ctypes
+        import ctypes.wintypes as wt
+
+        advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        TOKEN_QUERY = 0x0008
+        TokenUser = 1
+        kernel32.GetCurrentProcess.restype = wt.HANDLE
+        advapi32.OpenProcessToken.argtypes = [wt.HANDLE, wt.DWORD, ctypes.POINTER(wt.HANDLE)]
+        advapi32.OpenProcessToken.restype = wt.BOOL
+        advapi32.GetTokenInformation.argtypes = [wt.HANDLE, ctypes.c_int, ctypes.c_void_p, wt.DWORD, ctypes.POINTER(wt.DWORD)]
+        advapi32.GetTokenInformation.restype = wt.BOOL
+        advapi32.ConvertSidToStringSidW.argtypes = [ctypes.c_void_p, ctypes.POINTER(wt.LPWSTR)]
+        advapi32.ConvertSidToStringSidW.restype = wt.BOOL
+        kernel32.CloseHandle.argtypes = [wt.HANDLE]
+        kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+        h_token = wt.HANDLE()
+        if not advapi32.OpenProcessToken(kernel32.GetCurrentProcess(), TOKEN_QUERY, ctypes.byref(h_token)):
+            raise OSError("OpenProcessToken failed")
+        try:
+            size = wt.DWORD(0)
+            advapi32.GetTokenInformation(h_token, TokenUser, None, 0, ctypes.byref(size))
+            if not size.value:
+                raise OSError("GetTokenInformation returned no size")
+            buf = ctypes.create_string_buffer(size.value)
+            if not advapi32.GetTokenInformation(h_token, TokenUser, buf, size, ctypes.byref(size)):
+                raise OSError("GetTokenInformation failed")
+            # TOKEN_USER starts with SID_AND_ATTRIBUTES { PSID Sid; DWORD Attributes; }
+            sid_pointer = ctypes.cast(buf, ctypes.POINTER(ctypes.c_void_p))[0]
+            str_sid = wt.LPWSTR()
+            if not advapi32.ConvertSidToStringSidW(ctypes.c_void_p(sid_pointer), ctypes.byref(str_sid)):
+                raise OSError("ConvertSidToStringSidW failed")
+            try:
+                return str_sid.value or ""
+            finally:
+                kernel32.LocalFree(str_sid)
+        finally:
+            kernel32.CloseHandle(h_token)
+    except Exception:  # pragma: no cover - fallback path exercised on Windows only
+        pass
+    # Fallback: `whoami /user /fo csv /nh` -> "DOMAIN\\user","S-1-5-21-..."
+    try:
+        proc = subprocess.run(["whoami", "/user", "/fo", "csv", "/nh"], capture_output=True, text=True)
+        if proc.returncode == 0:
+            for line in (proc.stdout or "").splitlines():
+                for part in line.split(","):
+                    part = part.strip().strip('"')
+                    if part.upper().startswith("S-1-"):
+                        return part
+    except OSError:
+        pass
+    raise CredentialProtectionError("cannot determine the current Windows user SID for ACL verification")
+
+
+@dataclass(frozen=True)
+class _Ace:
+    ace_type: str
+    flags: str
+    rights: str
+    sid: str
+
+
+def _parse_sddl_dacl(sddl: str) -> List[_Ace]:
+    """Parse the ACEs of a DACL SDDL string such as ``D:PAI(A;;FA;;;S-1-5-18)(A;ID;...;;;...)``."""
+    if not sddl.startswith("D:"):
+        raise CredentialProtectionError(f"unexpected security descriptor (no DACL): {sddl[:60]!r}")
+    aces: List[_Ace] = []
+    for chunk in re.findall(r"\(([^()]*)\)", sddl):
+        parts = chunk.split(";")
+        if len(parts) != 6:
+            # callback / resource-attribute ACEs never belong on a credentials file
+            aces.append(_Ace(ace_type="?", flags="?", rights="?", sid=chunk))
+            continue
+        aces.append(_Ace(parts[0], parts[1], parts[2], parts[5]))
+    return aces
+
+
+def _windows_acl_violations(sddl: str, current_user_sid: str) -> List[str]:
+    """Return human-readable problems with a credentials DACL (empty list = safe)."""
+    allowed = {_SID_SYSTEM.upper(), _SID_ADMINISTRATORS.upper(), current_user_sid.upper()} | _SAFE_ALIASES
+    try:
+        aces = _parse_sddl_dacl(sddl)
+    except CredentialProtectionError as e:
+        return [str(e)]
+    problems: List[str] = []
+    if not aces:
+        problems.append("DACL grants access to nobody in particular (empty DACL)")
+    for ace in aces:
+        sid = ace.sid.upper()
+        if ace.ace_type not in ("A", "D"):
+            problems.append(f"unexpected ACE type {ace.ace_type!r} for {ace.sid}")
+        if "ID" in ace.flags.upper():
+            problems.append(f"inherited ACE present for {ace.sid} (inheritance must be disabled)")
+        if sid not in allowed:
+            problems.append(
+                f"principal {ace.sid} has access (only the current user, SYSTEM and Administrators may)"
+            )
+    return problems
+
+
+def _read_windows_dacl_sddl(path: Path) -> str:
+    """Read the DACL of *path* as an SDDL string (SID based, independent of Windows language)."""
+    import ctypes
+    import ctypes.wintypes as wt
+
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    SE_FILE_OBJECT = 1
+    DACL_SECURITY_INFORMATION = 0x00000004
+    SDDL_REVISION_1 = 1
+    get_named = advapi32.GetNamedSecurityInfoW
+    get_named.argtypes = [wt.LPCWSTR, wt.DWORD, wt.DWORD, ctypes.c_void_p, ctypes.c_void_p,
+                          ctypes.POINTER(ctypes.c_void_p), ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+    get_named.restype = wt.DWORD
+    convert = advapi32.ConvertSecurityDescriptorToStringSecurityDescriptorW
+    convert.argtypes = [ctypes.c_void_p, wt.DWORD, wt.DWORD, ctypes.POINTER(wt.LPWSTR), ctypes.c_void_p]
+    convert.restype = wt.BOOL
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
+    p_sd = ctypes.c_void_p()
+    p_dacl = ctypes.c_void_p()
+    err = get_named(str(path), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, None, None,
+                    ctypes.byref(p_dacl), None, ctypes.byref(p_sd))
+    if err != 0:
+        raise CredentialProtectionError(f"GetNamedSecurityInfoW failed for {path} (Windows error {err})")
+    try:
+        sddl = wt.LPWSTR()
+        if not convert(p_sd, SDDL_REVISION_1, DACL_SECURITY_INFORMATION, ctypes.byref(sddl), None):
+            raise CredentialProtectionError(
+                f"ConvertSecurityDescriptorToStringSecurityDescriptorW failed for {path} "
+                f"(Windows error {ctypes.get_last_error()})"
+            )
+        try:
+            return sddl.value or ""
+        finally:
+            kernel32.LocalFree(sddl)
+    finally:
+        if p_sd:
+            kernel32.LocalFree(p_sd)
+
+
+def _verify_windows_acl(path: Path) -> None:
+    """Raise CredentialProtectionError unless *path* is accessible only to the allowed principals."""
+    sddl = _read_windows_dacl_sddl(path)
+    problems = _windows_acl_violations(sddl, _current_windows_sid())
+    if problems:
+        raise CredentialProtectionError(f"insecure NTFS ACL on {path}: " + "; ".join(problems))
+
+
+def _icacls(*args: str) -> "subprocess.CompletedProcess[str]":
+    exe = os.environ.get("VISION_AI_ICACLS", "icacls")
+    return subprocess.run([exe, *args], capture_output=True, text=True)
+
+
+def _lock_windows_acl(path: Path) -> None:
+    """Apply a minimal NTFS ACL to *path* and verify it.
+
+    Only SYSTEM (S-1-5-18), Administrators (S-1-5-32-544) and the current user keep access;
+    inheritance is disabled and any other principal is explicitly removed. Grants use SIDs for
+    the well-known accounts so the result does not depend on the Windows display language.
+    """
+    target = str(path)
+    user = _current_windows_user()
+    # Directories get (OI)(CI) so files created inside inherit the same three principals;
+    # files get simple full-control ACEs.
+    rights = "(OI)(CI)(F)" if path.is_dir() else "(F)"
+    proc = _icacls(target, "/inheritance:r")
+    if proc.returncode != 0:
+        out = ((proc.stdout or "") + (proc.stderr or "")).strip().replace("\n", " ")
+        raise CredentialProtectionError(f"icacls /inheritance:r failed for {target}: {out[:300]}")
+    proc = _icacls(
+        target,
+        "/grant:r",
+        f"{user}:{rights}",
+        f"*{_SID_SYSTEM}:{rights}",
+        f"*{_SID_ADMINISTRATORS}:{rights}",
+    )
+    if proc.returncode != 0:
+        out = ((proc.stdout or "") + (proc.stderr or "")).strip().replace("\n", " ")
+        raise CredentialProtectionError(f"icacls /grant:r failed for {target}: {out[:300]}")
+    # Verify; strip any leftover foreign principal by SID and re-check once.
+    sddl = _read_windows_dacl_sddl(path)
+    problems = _windows_acl_violations(sddl, _current_windows_sid())
+    if problems:
+        for ace in _parse_sddl_dacl(sddl):
+            if "ID" in ace.flags.upper():
+                _icacls(target, "/inheritance:r")
+            elif ace.sid.upper() not in (
+                {_SID_SYSTEM.upper(), _SID_ADMINISTRATORS.upper(), _current_windows_sid().upper()}
+                | _SAFE_ALIASES
+            ):
+                _icacls(target, "/remove", f"*{ace.sid}")
+        _verify_windows_acl(path)
+
+
+def secure_credentials_file(path: Path) -> None:
+    """Enforce owner-only protection on an EXISTING credentials file (POSIX or Windows)."""
+    path = Path(path)
+    if not path.exists():
+        raise CredentialProtectionError(f"credentials file does not exist: {path}")
+    if _is_link_like(path) or path.is_dir():
+        raise CredentialProtectionError(f"refusing to protect a symlink, junction or directory: {path}")
+    if _is_windows():
+        _lock_windows_acl(path)
+        return
+    try:
+        os.chmod(path, 0o600)
+        mode = stat.S_IMODE(os.stat(path).st_mode)
+    except OSError as e:
+        raise CredentialProtectionError(f"cannot restrict credentials file {path}: {e}") from e
+    if mode & 0o077:
+        raise CredentialProtectionError(f"credentials file {path} allows group/other access (mode {mode:o})")
+
+
+def secure_credentials_dir(directory: Path) -> None:
+    """Enforce owner-only protection on the credentials directory."""
+    directory = Path(directory)
+    if _is_windows():
+        _lock_windows_acl(directory)
+        return
+    try:
+        os.chmod(directory, 0o700)
+        mode = stat.S_IMODE(os.stat(directory).st_mode)
+    except OSError as e:
+        raise CredentialProtectionError(f"cannot restrict credentials directory {directory}: {e}") from e
+    if mode & 0o077:
+        raise CredentialProtectionError(
+            f"credentials directory {directory} allows group/other access (mode {mode:o})"
+        )
+
+
+def credentials_are_protected(path: Path) -> bool:
+    """True when the credentials file is owner-only protected on this platform."""
+    path = Path(path)
+    if not path.exists() or _is_link_like(path) or path.is_dir():
+        return False
+    if _is_windows():
+        try:
+            _verify_windows_acl(path)
+            return True
+        except (CredentialProtectionError, OSError):
+            return False
+    try:
+        return stat.S_IMODE(os.stat(path).st_mode) & 0o077 == 0
+    except OSError:
+        return False
+
+
 # ---- device credentials + signing --------------------------------------------------------------
 def derive_signing_key(secret: str) -> str:
     """The Worker HMACs with the stored key_hash = sha256(secret). The client must do the same."""
@@ -169,39 +491,87 @@ class DeviceCredentials:
     key_id: str
     secret: str
 
+    def __repr__(self) -> str:
+        # Never let the device secret reach logs, tracebacks or error reports.
+        return (
+            f"DeviceCredentials(api_url={self.api_url!r}, device_id={self.device_id!r}, "
+            f"key_id={self.key_id!r}, secret='***')"
+        )
+
+    __str__ = __repr__
+
     @property
     def signing_key(self) -> str:
         return derive_signing_key(self.secret)
 
     def save(self, path: Path = DEFAULT_CREDS) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        """Atomically write the credentials with owner-only protection (POSIX mode / NTFS ACL)."""
+        path = Path(path)
+        directory = path.parent
+        if _is_windows():
+            directory.mkdir(parents=True, exist_ok=True)
+            secure_credentials_dir(directory)
+        else:
+            directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+            secure_credentials_dir(directory)
         tmp = path.with_suffix(".tmp")
-        tmp.write_text(
-            json.dumps(
-                {
-                    "api_url": self.api_url,
-                    "device_id": self.device_id,
-                    "key_id": self.key_id,
-                    "secret": self.secret,
-                },
-                indent=2,
-            )
+        payload = json.dumps(
+            {
+                "api_url": self.api_url,
+                "device_id": self.device_id,
+                "key_id": self.key_id,
+                "secret": self.secret,
+            },
+            indent=2,
         )
-        try:
+        if _is_windows():
+            tmp.write_text(payload, encoding="utf-8")
+            secure_credentials_file(tmp)
+            os.replace(tmp, path)  # same-dir rename keeps the ACLs of the secure temp file
+            secure_credentials_file(path)
+        else:
+            # O_CREAT with mode 0600: the file is never group/other readable, even briefly.
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(tmp)
+            fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(payload)
             os.chmod(tmp, 0o600)
-        except OSError:
-            pass
-        os.replace(tmp, path)
+            os.replace(tmp, path)
+            os.chmod(path, 0o600)
 
     @classmethod
     def load(cls, path: Path = DEFAULT_CREDS) -> "DeviceCredentials":
-        data = json.loads(path.read_text())
+        path = Path(path)
+        if _is_link_like(path) or path.is_dir():
+            raise CredentialProtectionError(
+                f"refusing to load credentials from a symlink, junction or directory: {path}"
+            )
+        # Check protection BEFORE reading the secret into memory.
+        if _is_windows():
+            _verify_windows_acl(path)
+        else:
+            try:
+                mode = stat.S_IMODE(os.stat(path).st_mode)
+            except OSError as e:
+                raise CredentialProtectionError(f"cannot stat credentials file {path}: {e}") from e
+            if mode & 0o077:
+                raise CredentialProtectionError(
+                    f"credentials file {path} is accessible to group/other (mode {mode:o}); "
+                    "run `gate_uploader.py protect --creds ...` or re-activate the device"
+                )
+        data = json.loads(path.read_text(encoding="utf-8"))
         return cls(
             api_url=data["api_url"].rstrip("/"),
             device_id=data["device_id"],
             key_id=data["key_id"],
             secret=data["secret"],
         )
+
+    @classmethod
+    def is_protected(cls, path: Path = DEFAULT_CREDS) -> bool:
+        """True when the stored credentials file is protected on this platform."""
+        return credentials_are_protected(Path(path))
 
 
 # ---- the client --------------------------------------------------------------------------------
@@ -589,6 +959,20 @@ def _cmd_upload(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_protect(args: argparse.Namespace) -> int:
+    path = Path(args.creds)
+    if not path.exists():
+        raise CredentialProtectionError(f"credentials file does not exist: {path}")
+    secure_credentials_dir(path.parent)
+    secure_credentials_file(path)
+    # Prove the protection took effect and that the file still parses, without printing secrets.
+    creds = DeviceCredentials.load(path)  # load() re-verifies the ACL/permissions
+    if not DeviceCredentials.is_protected(path):
+        raise CredentialProtectionError(f"credentials file {path} is still not protected after fix")
+    print(f"credentials for device {creds.device_id} are protected ({path})")
+    return 0
+
+
 def _cmd_download(args: argparse.Namespace) -> int:
     creds = DeviceCredentials.load(Path(args.creds))
     client = GateClient(creds)
@@ -627,6 +1011,9 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--kind", required=True, choices=["full-frame", "vehicle-crop", "plate-crop", "event-video"])
     d.add_argument("--out", default="")
     d.set_defaults(func=_cmd_download)
+
+    pr = sub.add_parser("protect", help="apply/verify owner-only permissions or NTFS ACLs on the credentials file")
+    pr.set_defaults(func=_cmd_protect)
     return p
 
 
@@ -634,6 +1021,9 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     args = build_parser().parse_args(list(argv) if argv is not None else None)
     try:
         return args.func(args)
+    except CredentialProtectionError as e:
+        print(f"credentials protection error: {e}", file=sys.stderr)
+        return 3
     except UploadError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

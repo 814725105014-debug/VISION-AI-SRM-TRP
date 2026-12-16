@@ -54,7 +54,7 @@ row to `ready`.
 | `supabase/migrations/20261216070434_phase2_authenticated_select.sql` | Authenticated read grants on media tables, write lock-down |
 | `worker/vision-ai-api/` | Worker source (`src/`), config (`wrangler.toml`), tests (`tests/`) |
 | `gate_client/gate_uploader.py` | Stdlib-only Python client + CLI for gate PCs |
-| `gate_client/test_gate_uploader.py` | 16 Python integration tests against the real Worker (Node dev server) |
+| `gate_client/test_gate_uploader.py` | 22 Python integration tests against the real Worker (Node dev server), including cross-platform credential-protection tests |
 | `r2/lifecycle.json`, `r2/README.md` | R2 lifecycle rules in Wrangler format (single `abort-incomplete-multipart` rule, 2 days, prefix `campus/`; no expiry rule) |
 | `synthetic/` | Tiny synthetic PNG/MP4 test files + `manifest.json` (SHA-256, bytes) |
 | `tools/make_synthetic_media.py` | Regenerates the synthetic files from scratch (stdlib only) |
@@ -193,14 +193,33 @@ installs) and run:
 ```bash
 python3 gate_uploader.py activate \
   --api-url https://vision-ai-api.<your-subdomain>.workers.dev \
-  --device-id gate-pc-01 --code vac_...      # writes ~/.vision_ai/device.json (0600)
+  --device-id gate-pc-01 --code vac_...      # writes ~/.vision_ai/device.json (owner-only)
 
 python3 gate_uploader.py upload \
   --file plate-crop.png --event-id <EVENT_ID> --kind plate-crop
+
+python3 gate_uploader.py protect             # (re)apply + verify file/dir protection
 ```
 
 Uploads are idempotent per `(event_id, kind)`; retries re-init or re-upload safely; the client
 reports `verified: true` only after the Worker confirmed the object in R2.
+
+**Credential file protection (Linux + Windows).** `DeviceCredentials.save()` creates the
+credentials directory and file locked down for the current user, then verifies it; `load()`
+re-checks the protection before reading the secret and refuses an insecure file
+(`CredentialProtectionError`).
+
+| Platform | Directory | File | How it is verified |
+| --- | --- | --- | --- |
+| Linux / macOS | `0700` | `0600` (created with `O_CREAT 0600`, never briefly world-readable) | `stat` mode bits — group/other bits must be zero |
+| Windows | NTFS ACL: inheritance disabled, only current user + SYSTEM + Administrators (inherit to children) | NTFS ACL: same three principals only | DACL read as SDDL by SID (`GetNamedSecurityInfoW`); any inherited ACE or foreign principal (Everyone, Users, Authenticated Users, …) is rejected and re-fixed with `icacls /inheritance:r /grant:r ...`; a failed `icacls` raises |
+
+`chmod(0600)` is not a security control on Windows, so the Windows path never relies on it: it
+writes the temp file, locks it with `icacls`, renames it over the target (keeping the ACL) and
+re-verifies the final file. Symlinks/junctions are never followed for credentials, and the
+device secret is redacted from `repr()`, CLI output and error messages. On POSIX the test suite
+also drops privileges (`sudo -n -u nobody`) to prove another user cannot read the file or list
+the directory; on Windows the NTFS DACL test proves the same property.
 
 ### 6. Lifecycle policy (optional, read `r2/README.md` first)
 
@@ -272,6 +291,9 @@ duplicate row; only the device that created the row may reuse it (`403 device_sc
 - Device secrets are shown once and stored only as SHA-256 (`key_hash`); signatures are verified
   in constant time; per-device nonces make every signed request single-use; a revoked device is
   rejected on its next request.
+- On the gate PC the device secret is stored owner-only: POSIX `0600` file in a `0700` directory,
+  or on Windows an NTFS DACL limited to the current user, SYSTEM and Administrators with
+  inheritance disabled. Protection is verified after saving and re-checked before loading.
 - Activation compares the activation-code hash in constant time (`safeEqual`), and unknown,
   revoked, expired and wrong-code activations all return the same `401 activation_invalid`
   (`"Activation failed"`) — responses never reveal whether a device exists or was revoked. Only
@@ -309,14 +331,14 @@ Three separate layers, counted separately (no overlap between them):
 | Layer | Command | Count |
 | --- | --- | --- |
 | Node Worker unit + route tests | `cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs` | **34 tests** = 13 unit (`tests/worker.test.mjs`, pure functions: validation, signing, SigV4 goldens, `keyIsAllowed`, `safeEqual`) + 21 route (`tests/worker.routes.test.mjs`, the full Worker `fetch` against an in-memory Supabase/R2 mock) |
-| Python integration tests | `python3 cloud/gate_client/test_gate_uploader.py` | **16 tests** (real `gate_uploader.py` client + CLI against the real Worker code running on the Node dev server; includes activation, event rejection, upload/idempotency, multipart, integrity, continuous retry, auth/replay, admin) |
+| Python integration tests | `python3 cloud/gate_client/test_gate_uploader.py` | **22 tests** (real `gate_uploader.py` client + CLI against the real Worker code running on the Node dev server; includes activation, event rejection, upload/idempotency, multipart, integrity, continuous retry, auth/replay, admin, and cross-platform credential protection: POSIX 0600, Windows NTFS ACL by SID, simulated Windows save/load/remediation, secret-redaction, and unauthorized-access checks; the Windows-only NTFS test is skipped on Linux and runs on Windows) |
 | Synthetic end-to-end script | `python3 cloud/tools/local_e2e.py` | **1 script** uploading all 5 synthetic files (`cloud/synthetic/`) through the Worker mock and downloading one back; not a unit/integration test suite and not counted in either number above |
 
 ```bash
 # Node Worker unit + route tests: 34 (13 unit + 21 route)
 cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs
 
-# Python gate client integration tests: 16
+# Python gate client integration tests: 22 (21 pass + 1 Windows-only skip on Linux)
 python3 cloud/gate_client/test_gate_uploader.py
 
 # Synthetic end-to-end upload of all 5 files through the Worker mock
