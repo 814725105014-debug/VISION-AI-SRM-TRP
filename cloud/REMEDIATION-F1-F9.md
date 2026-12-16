@@ -72,8 +72,9 @@ internally consistent. The cloud package is **ready for deployment once the rema
 operator steps are run by you** (none of them performed here):
 
 1. Create the private R2 bucket `vision-ai-evidence` (`--location apac`, no public access).
-2. Create R2 API token; set the 4 Worker secrets (`SUPABASE_SERVICE_ROLE_KEY`,
-   `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`).
+2. Create R2 API token; set the 4 Worker secrets (`SUPABASE_SECRET_KEY` (modern `sb_secret_...`;
+   previously `SUPABASE_SERVICE_ROLE_KEY`), `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+   `R2_SECRET_ACCESS_KEY`).
 3. `npx wrangler deploy` from `cloud/worker/vision-ai-api`.
 4. Optional but recommended: apply `cloud/r2/lifecycle.json` with
    `npx wrangler r2 bucket lifecycle set vision-ai-evidence --file ../../r2/lifecycle.json`.

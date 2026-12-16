@@ -165,14 +165,47 @@ export function makeWorld() {
     },
   };
 
+  const requests = []; // every outbound Supabase call: {method, path, headers: {...}}
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (input, init = {}) => {
     const url = input instanceof URL ? input : new URL(typeof input === "string" ? input : input.url);
     if (url.hostname === "supabase.test") {
+      const h = init.headers instanceof Headers ? init.headers : new Headers(init.headers || {});
+      const record = {
+        method: (init.method || "GET").toUpperCase(),
+        path: url.pathname,
+        headers: {
+          apikey: h.get("apikey"),
+          authorization: h.get("authorization"),
+        },
+      };
+      requests.push(record);
+      // Supabase rejects modern API keys (sb_secret_... / sb_publishable_...) on the
+      // Authorization: Bearer header ("Invalid JWT") because they are not JWTs. Mirror that so
+      // tests fail loudly if the modern secret key is ever sent as a bearer token.
+      const sentBearer = record.headers.authorization || "";
+      if (sentBearer) {
+        const token = sentBearer.startsWith("Bearer ") ? sentBearer.slice(7) : "";
+        if (token.startsWith("sb_secret_") || token.startsWith("sb_publishable_")) {
+          return jsonRes({ message: "Invalid JWT" }, 401);
+        }
+      }
       if (url.pathname === "/auth/v1/user") {
-        const m = /^Bearer (.+)$/.exec(init.headers.authorization || init.headers.Authorization || "");
+        if (record.headers.apikey !== env.SUPABASE_PUBLISHABLE_KEY) {
+          return jsonRes({ message: "No API key found in request" }, 401);
+        }
+        const m = /^Bearer (.+)$/.exec(record.headers.authorization || "");
         const user = m ? users.get(m[1]) : null;
         return user ? jsonRes({ id: user.id, email: user.email, app_metadata: user.app_metadata, user_metadata: {} }) : jsonRes({ message: "bad jwt" }, 401);
+      }
+      if (url.pathname.startsWith("/rest/")) {
+        // Elevated server-side access requires the modern secret key on the apikey header only.
+        if (record.headers.apikey !== env.SUPABASE_SECRET_KEY) {
+          return jsonRes({ message: "No API key found in request" }, 401);
+        }
+        if (record.headers.authorization) {
+          return jsonRes({ message: "Invalid JWT: Authorization must not carry an API key" }, 401);
+        }
       }
       return handleSupabase(url, init);
     }
@@ -182,8 +215,8 @@ export function makeWorld() {
 
   const env = {
     SUPABASE_URL: "https://supabase.test",
-    SUPABASE_SERVICE_ROLE_KEY: "service-role-test",
-    SUPABASE_PUBLISHABLE_KEY: "anon-test",
+    SUPABASE_SECRET_KEY: "sb_secret_test_key_not_a_jwt",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key",
     R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
     R2_ACCESS_KEY_ID: "AKIDTEST",
     R2_SECRET_ACCESS_KEY: "SECRETTEST",
@@ -198,7 +231,7 @@ export function makeWorld() {
     DOWNLOAD_URL_TTL: "300",
     DEVICE_CLOCK_SKEW_S: "300",
   };
-  return { db, r2, env, users, events, handleR2, handleSupabase, restore: () => (globalThis.fetch = realFetch) };
+  return { db, r2, env, users, events, requests, handleR2, handleSupabase, restore: () => (globalThis.fetch = realFetch) };
 }
 
 export async function signedHeaders(creds, { method, path, body = "" }) {

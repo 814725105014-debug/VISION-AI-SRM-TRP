@@ -37,9 +37,11 @@ import {
 } from "./r2.js";
 import { sha256HexOf } from "./sigv4.js";
 import {
+  SupabaseError,
   findContinuousById,
   listEventMedia,
   lookupEvent,
+  serverKeyHeaders,
   validateJwt,
 } from "./supabase.js";
 import {
@@ -187,6 +189,12 @@ export default {
           json({ error: { code: "invalid_request", message: err.message } }, err.status || 422),
         );
       }
+      if (err instanceof SupabaseError) {
+        // e.g. SUPABASE_SECRET_KEY / SUPABASE_PUBLISHABLE_KEY not configured, or PostgREST error.
+        return finish(
+          json({ error: { code: "supabase_error", message: err.message } }, err.status || 502),
+        );
+      }
       return finish(handleError(err));
     }
   },
@@ -205,6 +213,9 @@ async function route(request, env) {
       version: VERSION,
       phase: 2,
       bucket: env.R2_BUCKET_NAME || "vision-ai-evidence",
+      // Non-secret config status only (never the values).
+      supabase_secret_key_configured: Boolean(env.SUPABASE_SECRET_KEY),
+      supabase_publishable_key_configured: Boolean(env.SUPABASE_PUBLISHABLE_KEY),
       time: new Date().toISOString(),
     });
   }
@@ -759,16 +770,25 @@ async function reloadMedia(env, table, id) {
   return table === "continuous_recordings" ? findContinuousById(env, id) : sbSelectOne(env, "event_media", { id: `eq.${id}` });
 }
 
-// ---- tiny PostgREST helpers (service role only) ---------------------------------------------
+// ---- tiny PostgREST helpers (server-side secret key only) ----------------------------------
+// The modern Supabase secret key (sb_secret_...) is sent on the `apikey` header ONLY.
+// It is NOT a JWT and must never be sent as `Authorization: Bearer` (Supabase rejects that).
+// Authorization: Bearer is reserved for real user JWTs (see validateJwt / deviceOrUser).
 function sbHeaders(env, body, prefer) {
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new HttpError(500, "supabase_not_configured", "Supabase service key is not configured");
-  return {
-    apikey: key,
-    authorization: `Bearer ${key}`,
-    ...(body !== undefined ? { "content-type": "application/json" } : {}),
-    ...(prefer ? { prefer } : {}),
-  };
+  let headers;
+  try {
+    headers = serverKeyHeaders(env, {
+      ...(body !== undefined ? { "content-type": "application/json" } : {}),
+      ...(prefer ? { prefer } : {}),
+    });
+  } catch {
+    throw new HttpError(
+      500,
+      "supabase_not_configured",
+      "Supabase secret key (SUPABASE_SECRET_KEY) is not configured",
+    );
+  }
+  return headers;
 }
 
 function sbUrl(env, table, filters) {

@@ -2,11 +2,17 @@
 #
 # Deploy (from this folder):
 #   npx wrangler login
-#   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+#   npx wrangler secret put SUPABASE_SECRET_KEY     # modern secret key, sb_secret_...
 #   npx wrangler secret put R2_ACCESS_KEY_ID
 #   npx wrangler secret put R2_SECRET_ACCESS_KEY
 #   npx wrangler secret put R2_ACCOUNT_ID
 #   npx wrangler deploy
+#
+# Supabase keys in use (modern publishable/secret pair):
+#   SUPABASE_PUBLISHABLE_KEY  (public, [vars] below)  -> GoTrue /auth/v1/user JWT verification only
+#   SUPABASE_SECRET_KEY       (Worker secret)         -> server-side PostgREST/RPC calls
+# The secret key (sb_secret_...) is NOT a JWT: the Worker sends it on the `apikey` header ONLY
+# and never as `Authorization: Bearer` (Supabase rejects non-JWT bearer tokens).
 #
 # If `wrangler whoami` shows more than one account, add `account_id = "<32 hex chars>"` below
 # (or set CLOUDFLARE_ACCOUNT_ID in the environment). Do not commit account ids if you prefer.
@@ -21,7 +27,9 @@ workers_dev = true
 
 [vars]
 SUPABASE_URL = "https://oklejqfzxzreqelynyat.supabase.co"
-# Publishable (anon) key: safe to be public; used only for GoTrue /auth/v1/user JWT checks.
+# Modern publishable key: safe to be public; used only for GoTrue /auth/v1/user JWT checks
+# (sent on `apikey`, with the signed-in user's real JWT on `Authorization: Bearer`).
+# The matching secret key is SUPABASE_SECRET_KEY (a Wrangler secret, never in this file).
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZYN0-EZ0DZnlYZ4fyEkqJw_3FeT73Oh"
 R2_BUCKET_NAME = "vision-ai-evidence"
 # Server-side event association (F3): evidence may only be attached to an event that exists in

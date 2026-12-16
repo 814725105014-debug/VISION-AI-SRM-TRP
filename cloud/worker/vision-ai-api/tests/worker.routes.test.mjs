@@ -951,3 +951,108 @@ test("F9: activation errors do not disclose revocation or existence; code compar
     world.restore();
   }
 });
+
+// ---- modern Supabase keys (sb_secret_ / sb_publishable_) -------------------------------------
+test("Supabase server-side calls send the secret key on apikey only, never as Bearer", async () => {
+  const world = makeWorld();
+  try {
+    addUser(world, "admin-jwt", { campus_id: "srm-trp", role: "admin" });
+    // exercise REST (select/insert/patch), RPC and activation paths
+    const created = await call(world, "POST", "/v1/admin/devices", {
+      headers: { authorization: "Bearer admin-jwt" },
+      body: { device_id: "sb-call-pc", gate_id: "main-gate", name: "SB call" },
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    const act = await call(world, "POST", "/v1/devices/activate", {
+      body: { device_id: "sb-call-pc", activation_code: created.data.activation_code },
+    });
+    assert.equal(act.status, 200, JSON.stringify(act.data));
+    const creds = { keyId: act.data.key_id, keyHash: sha256Hex(act.data.secret) };
+    const png = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
+    const initBody = JSON.stringify({
+      event_id: "SYNTH-EVT-PHASE2-001",
+      kind: "plate-crop",
+      content_type: "image/png",
+      file_name: "sb.png",
+      bytes: png.length,
+      sha256: sha256Hex(png),
+      camera_id: "entry-1",
+    });
+    const initHeaders = await signedHeaders(creds, { method: "POST", path: "/v1/uploads", body: initBody });
+    const init = await call(world, "POST", "/v1/uploads", { headers: initHeaders, body: initBody });
+    assert.equal(init.status, 201, JSON.stringify(init.data));
+    const listing = await call(world, "GET", "/v1/media/SYNTH-EVT-PHASE2-001", {
+      headers: await signedHeaders(creds, { method: "GET", path: "/v1/media/SYNTH-EVT-PHASE2-001", body: "" }),
+    });
+    assert.equal(listing.status, 200, JSON.stringify(listing.data));
+
+    const restCalls = world.requests.filter((r) => r.path.startsWith("/rest/"));
+    assert.ok(restCalls.length >= 4, `expected several PostgREST calls, got ${restCalls.length}`);
+    for (const r of restCalls) {
+      assert.equal(r.headers.apikey, world.env.SUPABASE_SECRET_KEY, `${r.method} ${r.path} apikey`);
+      assert.equal(r.headers.authorization, null, `${r.method} ${r.path} must not send Authorization`);
+      assert.ok(!JSON.stringify(r.headers).includes("Bearer"), "no Bearer header on elevated calls");
+    }
+    // The publishable key is not used for elevated calls either.
+    for (const r of restCalls) {
+      assert.notEqual(r.headers.apikey, world.env.SUPABASE_PUBLISHABLE_KEY);
+    }
+  } finally {
+    world.restore();
+  }
+});
+
+test("user-token validation keeps the user JWT on Authorization and the publishable key on apikey", async () => {
+  const world = makeWorld();
+  try {
+    addUser(world, "admin-jwt", { campus_id: "srm-trp", role: "admin" });
+    const r = await call(world, "GET", "/v1/admin/devices", {
+      headers: { authorization: "Bearer admin-jwt" },
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    const authCalls = world.requests.filter((q) => q.path === "/auth/v1/user");
+    assert.ok(authCalls.length >= 1);
+    for (const q of authCalls) {
+      assert.equal(q.headers.apikey, world.env.SUPABASE_PUBLISHABLE_KEY);
+      assert.equal(q.headers.authorization, "Bearer admin-jwt", "real user JWT preserved");
+      assert.ok(!JSON.stringify(q.headers).includes("sb_secret_"), "secret key never sent to /auth/v1/user");
+    }
+  } finally {
+    world.restore();
+  }
+});
+
+test("elevated Supabase access fails closed when SUPABASE_SECRET_KEY is missing", async () => {
+  const world = makeWorld();
+  try {
+    addUser(world, "admin-jwt", { campus_id: "srm-trp", role: "admin" });
+    const saved = world.env.SUPABASE_SECRET_KEY;
+    // legacy name alone must not be accepted
+    world.env.SUPABASE_SERVICE_ROLE_KEY = "legacy-service-role-jwt";
+    delete world.env.SUPABASE_SECRET_KEY;
+    try {
+      const r = await call(world, "GET", "/v1/admin/devices", {
+        headers: { authorization: "Bearer admin-jwt" },
+      });
+      assert.equal(r.status, 500, JSON.stringify(r.data));
+      assert.equal(r.data.error.code, "supabase_not_configured");
+      assert.match(r.data.error.message, /SUPABASE_SECRET_KEY/);
+      assert.ok(!r.data.error.message.includes("legacy-service-role-jwt"), "no key value in errors");
+      const h = await call(world, "GET", "/v1/health");
+      assert.equal(h.status, 200);
+      assert.equal(h.data.supabase_secret_key_configured, false);
+      assert.equal(h.data.supabase_publishable_key_configured, true);
+      assert.equal(JSON.stringify(h.data).includes("sb_secret"), false);
+    } finally {
+      world.env.SUPABASE_SECRET_KEY = saved;
+      delete world.env.SUPABASE_SERVICE_ROLE_KEY;
+    }
+    // with the modern key restored, the same call succeeds
+    const ok = await call(world, "GET", "/v1/admin/devices", {
+      headers: { authorization: "Bearer admin-jwt" },
+    });
+    assert.equal(ok.status, 200);
+  } finally {
+    world.restore();
+  }
+});

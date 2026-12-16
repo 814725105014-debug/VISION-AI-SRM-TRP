@@ -52,7 +52,7 @@ row to `ready`.
 | `supabase/migrations/20261216070351_phase2_security.sql` | RLS enable, campus-scoped policies, views, claim helper |
 | `supabase/migrations/20261216070418_phase2_view_grants_hardening.sql` | View/function/default-grant hardening |
 | `supabase/migrations/20261216070434_phase2_authenticated_select.sql` | Authenticated read grants on media tables, write lock-down |
-| `worker/vision-ai-api/` | Worker source (`src/`), config (`wrangler.toml`), tests (`tests/`) |
+| `worker/vision-ai-api/` | Worker source (`src/`), config (`wrangler.toml` — `SUPABASE_PUBLISHABLE_KEY` in `[vars]`, `SUPABASE_SECRET_KEY` as a Wrangler secret), tests (`tests/`) |
 | `gate_client/gate_uploader.py` | Stdlib-only Python client + CLI for gate PCs |
 | `gate_client/test_gate_uploader.py` | 22 Python integration tests against the real Worker (Node dev server), including cross-platform credential-protection tests |
 | `r2/lifecycle.json`, `r2/README.md` | R2 lifecycle rules in Wrangler format (single `abort-incomplete-multipart` rule, 2 days, prefix `campus/`; no expiry rule) |
@@ -100,7 +100,7 @@ accounts are created, an admin must set those claims with the service role, e.g.
 
 ```bash
 curl -X PUT "https://oklejqfzxzreqelynyat.supabase.co/auth/v1/admin/users/<USER_ID>" \
-  -H "apikey: <SERVICE_ROLE_KEY>" -H "Authorization: Bearer <SERVICE_ROLE_KEY>" \
+  -H "apikey: <SUPABASE_SECRET_KEY>" \
   -H "Content-Type: application/json" \
   -d '{"app_metadata": {"campus_id": "srm-trp", "role": "admin"}}'
 ```
@@ -147,15 +147,31 @@ Dashboard → R2 → *Manage R2 API Tokens* → Create API token → **Object Re
 `vision-ai-evidence` only. Then, from `cloud/worker/vision-ai-api`:
 
 ```bash
-npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY   # Supabase Dashboard -> Settings -> API keys -> secret key (sb_secret_...)
+npx wrangler secret put SUPABASE_SECRET_KEY     # Supabase Dashboard -> Settings -> API keys -> secret key (sb_secret_...)
 npx wrangler secret put R2_ACCESS_KEY_ID
 npx wrangler secret put R2_SECRET_ACCESS_KEY
-npx wrangler secret put R2_ACCOUNT_ID               # 32-hex account id (Dashboard URL or `npx wrangler whoami`)
+npx wrangler secret put R2_ACCOUNT_ID           # 32-hex account id (Dashboard URL or `npx wrangler whoami`)
 ```
 
-`SUPABASE_URL` and the publishable key are already in `wrangler.toml` `[vars]` (both public).
-Never put the service-role key, the R2 secret, or the device secrets in `gate_client` or in the
-Windows application.
+`SUPABASE_URL` and the publishable key (`SUPABASE_PUBLISHABLE_KEY`) are already in `wrangler.toml`
+`[vars]` (both public). Never put the secret key, the R2 secret, or the device secrets in
+`gate_client` or in the Windows application.
+
+**Supabase modern API key usage (important).**
+
+| Key | Env name | Where it lives | How the Worker sends it |
+| --- | --- | --- | --- |
+| Publishable (`sb_publishable_...`) | `SUPABASE_PUBLISHABLE_KEY` | `wrangler.toml` `[vars]` (public) | `apikey: <publishable>` on GoTrue `/auth/v1/user` token verification only |
+| Secret (`sb_secret_...`) | `SUPABASE_SECRET_KEY` | Wrangler secret (server-only) | `apikey: <secret>` **only** on server-side PostgREST `/rest/v1/*` and RPC calls |
+
+The modern keys are **not JWTs**. The Worker never sends `SUPABASE_SECRET_KEY` as
+`Authorization: Bearer` (Supabase rejects a non-JWT bearer token as *Invalid JWT*);
+`Authorization: Bearer` is used only for real signed-in user JWTs (the dashboard/API user
+tokens), never for API keys. Elevated database access rides on the secret key's `apikey`
+header (it resolves to the `service_role` Postgres role, which bypasses RLS). If
+`SUPABASE_SECRET_KEY` is missing, elevated routes fail closed with
+`500 supabase_not_configured` (they do **not** fall back to the legacy `SUPABASE_SERVICE_ROLE_KEY`
+name). Verify after deploy with `GET /v1/health` → `supabase_secret_key_configured: true`.
 
 ### 3. Deploy the Worker
 
@@ -287,7 +303,9 @@ duplicate row; only the device that created the row may reuse it (`403 device_sc
 
 - Bucket is private; the only access path is a Worker-minted presigned URL (≤ 15 min upload,
   300 s download, attachment disposition).
-- R2 credentials and the Supabase service-role key exist only as Worker secrets.
+- R2 credentials and the Supabase secret key (`SUPABASE_SECRET_KEY`, `sb_secret_...`) exist only
+  as Worker secrets; the secret key travels on the `apikey` header only and never as a bearer
+  token; the public publishable key (`sb_publishable_...`) is used only to verify user JWTs.
 - Device secrets are shown once and stored only as SHA-256 (`key_hash`); signatures are verified
   in constant time; per-device nonces make every signed request single-use; a revoked device is
   rejected on its next request.
@@ -330,12 +348,12 @@ Three separate layers, counted separately (no overlap between them):
 
 | Layer | Command | Count |
 | --- | --- | --- |
-| Node Worker unit + route tests | `cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs` | **34 tests** = 13 unit (`tests/worker.test.mjs`, pure functions: validation, signing, SigV4 goldens, `keyIsAllowed`, `safeEqual`) + 21 route (`tests/worker.routes.test.mjs`, the full Worker `fetch` against an in-memory Supabase/R2 mock) |
+| Node Worker unit + route tests | `cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs` | **39 tests** = 15 unit (`tests/worker.test.mjs`, pure functions: validation, signing, SigV4 goldens, `keyIsAllowed`, `safeEqual`, Supabase key headers) + 24 route (`tests/worker.routes.test.mjs`, the full Worker `fetch` against an in-memory Supabase/R2 mock, incl. modern `sb_secret_` header discipline) |
 | Python integration tests | `python3 cloud/gate_client/test_gate_uploader.py` | **22 tests** (real `gate_uploader.py` client + CLI against the real Worker code running on the Node dev server; includes activation, event rejection, upload/idempotency, multipart, integrity, continuous retry, auth/replay, admin, and cross-platform credential protection: POSIX 0600, Windows NTFS ACL by SID, simulated Windows save/load/remediation, secret-redaction, and unauthorized-access checks; the Windows-only NTFS test is skipped on Linux and runs on Windows) |
 | Synthetic end-to-end script | `python3 cloud/tools/local_e2e.py` | **1 script** uploading all 5 synthetic files (`cloud/synthetic/`) through the Worker mock and downloading one back; not a unit/integration test suite and not counted in either number above |
 
 ```bash
-# Node Worker unit + route tests: 34 (13 unit + 21 route)
+# Node Worker unit + route tests: 39 (15 unit + 24 route)
 cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs
 
 # Python gate client integration tests: 22 (21 pass + 1 Windows-only skip on Linux)

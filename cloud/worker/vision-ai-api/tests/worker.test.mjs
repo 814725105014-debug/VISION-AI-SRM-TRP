@@ -20,6 +20,12 @@ import { deviceMessage, signDeviceRequest } from "../src/deviceauth.js";
 import { presignPut, presignGet } from "../src/r2.js";
 import { signR2Request, sha256HexOf, hmacSha256Hex } from "../src/sigv4.js";
 import { safeEqual } from "../src/errors.js";
+import {
+  SupabaseError,
+  serverKeyHeaders,
+  supabasePublishableKey,
+  supabaseSecretKey,
+} from "../src/supabase.js";
 
 const LIMITS = limitsFromEnv({});
 
@@ -279,3 +285,32 @@ test("safeEqual rejects different lengths without throwing", () => {
   assert.equal(safeEqual("abc", "abc"), true);
 });
 
+
+// ---- Supabase modern API keys (sb_secret_...) ---------------------------------------------------
+test("server-side Supabase headers put the secret key on apikey only, never on Authorization", () => {
+  const env = { SUPABASE_SECRET_KEY: "sb_secret_example_not_a_jwt" };
+  const h = serverKeyHeaders(env);
+  assert.equal(h.apikey, "sb_secret_example_not_a_jwt");
+  assert.equal(h.authorization, undefined, "secret key must never be a bearer token");
+  const h2 = serverKeyHeaders(env, { "content-type": "application/json", prefer: "return=representation" });
+  assert.equal(h2.apikey, "sb_secret_example_not_a_jwt");
+  assert.equal(h2.authorization, undefined);
+  assert.equal(h2["content-type"], "application/json");
+  assert.equal(h2.prefer, "return=representation");
+  // The helper refuses to leak through an overridden Authorization header.
+  const h3 = serverKeyHeaders(env, { authorization: "Bearer sb_secret_example_not_a_jwt" });
+  assert.equal(h3.authorization, undefined);
+  // No header value may carry the secret key other than apikey.
+  for (const [k, v] of Object.entries(h3)) {
+    if (k !== "apikey") assert.ok(!String(v).includes("sb_secret_"), `secret leaked in ${k}`);
+  }
+});
+
+test("Supabase key helpers require the modern env names and never fall back to the legacy key", () => {
+  assert.equal(supabaseSecretKey({ SUPABASE_SECRET_KEY: "sb_secret_x" }), "sb_secret_x");
+  assert.throws(() => supabaseSecretKey({}), SupabaseError);
+  assert.throws(() => supabaseSecretKey({ SUPABASE_SERVICE_ROLE_KEY: "legacy-jwt" }), SupabaseError);
+  assert.throws(() => serverKeyHeaders({ SUPABASE_SERVICE_ROLE_KEY: "legacy-jwt" }), SupabaseError);
+  assert.equal(supabasePublishableKey({ SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x" }), "sb_publishable_x");
+  assert.equal(supabasePublishableKey({}), "");
+});

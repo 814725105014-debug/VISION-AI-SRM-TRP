@@ -1,5 +1,15 @@
-// Supabase access from the Worker. Uses the service-role key only inside the Worker
-// (never in the Windows app, never in client code). Auth checks call GoTrue /auth/v1/user.
+// Supabase access from the Worker. Uses the modern secret key (sb_secret_...) only inside the
+// Worker (never in the Windows app, never in client code). Auth checks call GoTrue /auth/v1/user.
+//
+// Supabase's modern API keys are NOT JWTs:
+//   * publishable key (sb_publishable_...) -> public / client-safe key (Auth verification calls)
+//   * secret key (sb_secret_...)           -> server-only, bypasses RLS via the service_role
+// Calling convention (Supabase docs, "API keys" / "Migrating to publishable and secret API keys"):
+//   * API keys travel on the `apikey` header ONLY.
+//   * Authorization: Bearer is reserved for real user access tokens (JWTs).
+//   * Sending sb_secret_... as `Authorization: Bearer` makes the platform try to parse it as a
+//     JWT and reject the request; never do it.
+// The worker reads the secret from env.SUPABASE_SECRET_KEY (a Wrangler secret).
 
 export class SupabaseError extends Error {
   constructor(message, status = 502) {
@@ -10,18 +20,30 @@ export class SupabaseError extends Error {
 
 const baseUrl = (env) => (env.SUPABASE_URL || "").replace(/\/+$/, "");
 
-function serviceKey(env) {
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new SupabaseError("SUPABASE_SERVICE_ROLE_KEY is not configured", 500);
+/** The modern Supabase secret key (server-side only). Throws if not configured. */
+export function supabaseSecretKey(env) {
+  const key = env.SUPABASE_SECRET_KEY;
+  if (!key) throw new SupabaseError("SUPABASE_SECRET_KEY is not configured", 500);
   return key;
 }
 
-function serviceHeaders(env, extra = {}) {
-  return {
-    apikey: serviceKey(env),
-    authorization: `Bearer ${serviceKey(env)}`,
-    ...extra,
-  };
+/** The public publishable key, used only for user-token (JWT) verification calls. */
+export function supabasePublishableKey(env) {
+  return env.SUPABASE_PUBLISHABLE_KEY || "";
+}
+
+/**
+ * Headers for server-side (elevated) PostgREST/RPC calls.
+ * The secret key goes in `apikey` ONLY. There is deliberately NO `Authorization: Bearer` here:
+ * the modern secret key is not a JWT, and Authorization is reserved for real user tokens.
+ */
+export function serverKeyHeaders(env, extra = {}) {
+  const key = supabaseSecretKey(env);
+  const headers = { ...extra, apikey: key };
+  // Never allow the server-side key to travel as a bearer token, even if a caller passes one.
+  delete headers.authorization;
+  delete headers.Authorization;
+  return headers;
 }
 
 /** Service-role REST call against PostgREST (public schema; RLS bypassed by service_role). */
@@ -30,7 +52,7 @@ export async function sbRest(env, path, { method = "GET", body, prefer, headers 
   if (!base) throw new SupabaseError("SUPABASE_URL is not configured", 500);
   const res = await fetch(`${base}/rest/v1/${path}`, {
     method,
-    headers: serviceHeaders(env, {
+    headers: serverKeyHeaders(env, {
       ...(body !== undefined ? { "content-type": "application/json" } : {}),
       ...(prefer ? { prefer } : {}),
       ...headers,
@@ -48,7 +70,7 @@ export async function sbRest(env, path, { method = "GET", body, prefer, headers 
   return text ? JSON.parse(text) : null;
 }
 
-/** Call a public schema RPC with the service role. */
+/** Call a public schema RPC with the server-side secret key. */
 export async function sbRpc(env, fn, args) {
   return sbRest(env, `rpc/${fn}`, { method: "POST", body: args ?? {} });
 }
@@ -59,7 +81,10 @@ export async function validateJwt(env, bearer) {
   const token = bearer.slice(7).trim();
   if (!token) return null;
   const base = baseUrl(env);
-  const anonKey = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || serviceKey(env);
+  // User-token verification uses the public publishable key on `apikey` and the real user JWT
+  // on `Authorization: Bearer`. The secret key is never used for this call.
+  const anonKey = supabasePublishableKey(env);
+  if (!anonKey) throw new SupabaseError("SUPABASE_PUBLISHABLE_KEY is not configured", 500);
   const res = await fetch(`${base}/auth/v1/user`, {
     headers: { apikey: anonKey, authorization: `Bearer ${token}` },
   });
