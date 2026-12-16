@@ -225,3 +225,24 @@ tensorrt/
 # VISION AI runtime data (database, evidence images, test videos) and downloaded models
 data/
 models/
+
+# ---- Cloud gate/evidence deployment (cloud/) ------------------------------------------------
+# Local dependencies and Wrangler build/dev state
+node_modules/
+.wrangler/
+.worker/
+# Local secrets: Wrangler dev vars, env files (examples such as *.example are tracked via !)
+.dev.vars
+.env
+.env.*
+!.env.example
+!.env.sample
+# Private keys / certificates must never be committed
+*.pem
+*.key
+# Python bytecode from the gate client / tools
+__pycache__/
+*.pyc
+# Local credentials written by the gate client (cloud/gate_client/credentials*.json)
+cloud/gate_client/credentials.json
+cloud/gate_client/credentials*.json

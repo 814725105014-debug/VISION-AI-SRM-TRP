@@ -1,0 +1,22 @@
+{
+  "full-frame.png": {
+    "bytes": 207,
+    "sha256": "16751dfae5ee093beb5f58deb9f89a8f8461ab1f6c885859fc81fbe9fd36f3f7"
+  },
+  "vehicle-crop.png": {
+    "bytes": 135,
+    "sha256": "f56fadf7b5d68c6e5658a611669680eb8d33b66b2ebabe29ddf43092ab1e4a47"
+  },
+  "plate-crop.png": {
+    "bytes": 122,
+    "sha256": "bf22bac45de74296112055bab1e5ea97dee4de09c33f8fa8b2201a6882a3b2ae"
+  },
+  "event-video.mp4": {
+    "bytes": 554,
+    "sha256": "ed9301ec8df9defa3fcb2ab468c6dd8b852bdd3aebdaac40c93c078b799c24ae"
+  },
+  "continuous-sample.mp4": {
+    "bytes": 554,
+    "sha256": "3fbe2c5bbfbcb44e1bbfd2b64649e5e577a94cb9536ba61230871e43380dc07e"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "rules": [
+    {
+      "id": "abort-incomplete-multipart",
+      "enabled": true,
+      "conditions": { "prefix": "campus/" },
+      "abortMultipartUploadsTransition": {
+        "condition": { "type": "Age", "maxAge": 172800 }
+      }
+    }
+  ]
+}
