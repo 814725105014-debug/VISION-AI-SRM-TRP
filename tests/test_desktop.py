@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from vision_ai import desktop
+from vision_ai.instance import InstanceLock
 
 URL = "http://127.0.0.1:8000"
 
@@ -149,3 +150,37 @@ def test_no_running_window_to_bring_back(tmp_path):
 def test_program_window_only_on_windows(monkeypatch):
     monkeypatch.setattr(desktop.sys, "platform", "linux")
     assert not desktop.native_window_possible()
+
+
+def test_a_second_start_sees_the_copy_that_is_still_loading(tmp_path):
+    assert not desktop.another_copy_starting(tmp_path)
+    with InstanceLock(tmp_path):
+        assert desktop.another_copy_starting(tmp_path)
+
+
+def test_a_second_start_brings_the_first_window_forward(tmp_path, monkeypatch):
+    asked = iter([False, False, True])
+    monkeypatch.setattr(desktop, "ask_to_show", lambda _d: next(asked))
+    monkeypatch.setattr(desktop, "is_running", lambda _p: False)
+    monkeypatch.setattr(desktop.time, "sleep", lambda _s: None)
+    opened: list[bool] = []
+    assert desktop.show_running_copy(tmp_path, 8000, lambda: opened.append(True), browser=False)
+    assert not opened
+
+
+def test_a_second_start_opens_the_dashboard_when_the_first_has_no_window(tmp_path, monkeypatch):
+    clock = iter(range(0, 1000, 5))
+    monkeypatch.setattr(desktop.time, "time", lambda: float(next(clock)))
+    monkeypatch.setattr(desktop.time, "sleep", lambda _s: None)
+    monkeypatch.setattr(desktop, "ask_to_show", lambda _d: False)
+    monkeypatch.setattr(desktop, "is_running", lambda _p: True)
+    opened: list[bool] = []
+    assert desktop.show_running_copy(tmp_path, 8000, lambda: opened.append(True), browser=False)
+    assert opened == [True]
+
+
+def test_nothing_comes_up_after_a_second_start(tmp_path, monkeypatch):
+    monkeypatch.setattr(desktop, "ask_to_show", lambda _d: False)
+    monkeypatch.setattr(desktop, "is_running", lambda _p: False)
+    monkeypatch.setattr(desktop.time, "sleep", lambda _s: None)
+    assert not desktop.show_running_copy(tmp_path, 8000, lambda: None, browser=False, wait=0.01)

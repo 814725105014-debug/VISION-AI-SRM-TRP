@@ -29,6 +29,8 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
+from vision_ai.instance import AlreadyRunningError, InstanceLock
+
 APP = "VISION AI"
 
 
@@ -208,6 +210,32 @@ def ask_to_show(data_dir: Path) -> bool:
         return False
 
 
+def another_copy_starting(data_dir: Path) -> bool:
+    """True when another VISION AI holds the data folder (e.g. the shortcut was clicked twice)."""
+    try:
+        with InstanceLock(data_dir):
+            return False
+    except AlreadyRunningError:
+        return True
+
+
+def show_running_copy(data_dir: Path, port: int, open_it, browser: bool, wait: float = 90) -> bool:
+    """Wait for the copy that is starting, then bring its window forward (or open the dashboard)."""
+    deadline = time.time() + wait
+    up_since = 0.0
+    while time.time() < deadline:
+        if not browser and ask_to_show(data_dir):
+            return True
+        if is_running(port):
+            up_since = up_since or time.time()
+            # Its own window appears a moment after the server; without one, open the dashboard.
+            if browser or time.time() - up_since > 10:
+                open_it()
+                return True
+        time.sleep(0.5)
+    return False
+
+
 def native_window_possible() -> bool:
     """pywebview with Windows' WebView2 (Windows 10/11). Elsewhere the browser window is used."""
     if sys.platform != "win32":
@@ -314,9 +342,13 @@ def main(argv: list[str] | None = None) -> int:
     models_dir = args.models_dir or default_models_dir()
     log = open(args.data_dir / "vision_ai.log", "a", encoding="utf-8", buffering=1)  # noqa: SIM115  # pylint: disable=consider-using-with
     sys.stdout = sys.stderr = log  # pythonw has no console
-    print(f"\n==== {time.strftime('%Y-%m-%d %H:%M:%S')} starting; models: {models_dir}")
-
     from vision_ai import __main__ as cli  # noqa: PLC0415
+    from vision_ai import __version__  # noqa: PLC0415
+
+    print(
+        f"\n==== {time.strftime('%Y-%m-%d %H:%M:%S')} starting {APP} {__version__};"
+        f" models: {models_dir}"
+    )
 
     result: dict[str, int] = {}
 
@@ -337,6 +369,13 @@ def main(argv: list[str] | None = None) -> int:
     server_thread.start()
     if not wait_until_up(args.port, 90, server_thread):
         server_thread.join(timeout=1)
+        if another_copy_starting(args.data_dir):
+            # Started twice while the first copy was still loading: show that one, no error.
+            print("Another copy is starting; showing its window instead.")
+            if args.no_browser or show_running_copy(
+                args.data_dir, args.port, open_it, args.browser
+            ):
+                return 0
         message(
             f"{APP} could not start (code {result.get('code', '?')}).\n\n"
             f"Details are in:\n{args.data_dir / 'vision_ai.log'}\n\n"
