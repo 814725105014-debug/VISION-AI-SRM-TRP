@@ -1,10 +1,10 @@
-# Campus cloud set-up: Supabase sign-in and Cloudflare photo storage
+# Campus cloud set-up: Firebase or Supabase sign-in, Cloudflare photo storage
 
 VISION AI works fully on the gate PC without any of this. Turning the cloud on adds two things:
 
 | What | Where it lives | Off by default |
 | --- | --- | --- |
-| **Sign-in with a campus e-mail.** Accounts, passwords and roles are managed in Supabase. | Supabase Auth (project `oklejqfzxzreqelynyat`) | yes |
+| **Sign-in with a campus e-mail.** Either **Firebase** (easiest: you add e-mail and password in the Firebase console, and give each person a role in VISION AI) or **Supabase** (roles kept in Supabase). Choose one. | Firebase Authentication (project `vision-ai-srmtrp`) or Supabase Auth (project `oklejqfzxzreqelynyat`) | yes |
 | **Events and photos sent to the campus cloud.** Plate and vehicle crops (the full scene only if you ask for it) go to a private Cloudflare R2 bucket; each event's time, gate, direction, vehicle type, plate and status go to Supabase. | Cloudflare R2 bucket `vision-ai-evidence`, Supabase table `gate_events` | yes |
 
 What stays the same:
@@ -30,6 +30,7 @@ What stays the same:
 
 | Key | Secret? | Where you get it | Where it goes |
 | --- | --- | --- | --- |
+| Firebase Web API key `AIza...` | no (public by design) | Firebase → Project settings → General → Your apps | `vision_ai cloud setup --firebase-api-key` |
 | Supabase URL `https://oklejqfzxzreqelynyat.supabase.co` | no | Supabase → Project Settings → API | `wrangler.toml` (already there), and `vision_ai cloud setup --supabase-url` |
 | Publishable key `sb_publishable_...` | no (public by design) | Supabase → Project Settings → API Keys | `wrangler.toml` (already there), and `vision_ai cloud setup --publishable-key` |
 | Secret key `sb_secret_...` | **yes** | Supabase → Project Settings → API Keys → Secret keys | **only** `npx wrangler secret put SUPABASE_SECRET_KEY` |
@@ -46,7 +47,61 @@ If a secret ever leaks:
 
 ---
 
-## 1. Supabase (in the browser, once)
+## 0. Firebase sign-in (the easy way; skip if you use Supabase sign-in)
+
+Firebase only checks e-mail and password. **Who may do what is decided in VISION AI**, by you:
+
+- Everyone you add in Firebase can try to sign in.
+- The first time they do, their account appears in VISION AI under **Settings → Users** as
+  **waiting for approval**, and they are told to ask an administrator.
+- To let them in, click the account, untick **Disabled**, choose the role
+  (security / operator / admin) and click **Save user**.
+- Or add their e-mail there first, with a role and no password: they get in straight away at
+  their first sign-in.
+- To take access away, tick **Disabled** or delete the account in VISION AI; disabling the user in
+  Firebase also works.
+
+### 0a. In the Firebase console (once)
+Open https://console.firebase.google.com → project **vision-ai-srmtrp**.
+
+1. **Build → Authentication → Get started → Sign-in method → Email/Password → Enable → Save.**
+   Leave "Email link" off.
+2. **Authentication → Settings → User actions:** untick **Enable create (sign-up)** and
+   **Enable deletion**, then **Save**. Only you then create accounts. Even if someone did sign up,
+   they would only appear as "waiting for approval".
+3. **Authentication → Users → Add user:** the person's e-mail and a password of at least
+   10 characters. Repeat for each person.
+4. Find the **Web API key**: **Project settings (gear) → General → Your apps → Web app →
+   SDK setup and configuration → `apiKey`**. It starts with `AIza`.
+   - This key is **not a password**: Google designs it to be public, and it only identifies the
+     project.
+   - VISION AI needs only this key. The rest of the web snippet (`authDomain`, `appId`,
+     `measurementId`, analytics) is not used. Analytics stays off, so the gate PC sends no
+     usage tracking.
+
+### 0b. On the gate PC (PowerShell)
+
+```powershell
+$VAI  = "$env:LOCALAPPDATA\Programs\VISION AI\python\python.exe"
+$DATA = "$env:LOCALAPPDATA\VISION AI\data"
+
+& $VAI -m vision_ai --data-dir $DATA cloud setup --firebase-api-key AIza... --firebase-login
+& $VAI -m vision_ai --data-dir $DATA cloud test-login --email person@trp.srmtrichy.edu.in
+```
+
+`test-login` asks for the password (hidden) and says whether Firebase accepts it. Then **restart
+VISION AI** (tray icon → Stop VISION AI, then the desktop shortcut) and sign in with the e-mail.
+
+To let new Firebase accounts in at once as view-only staff, without the approval step:
+`cloud setup --firebase-default-role security`. They can never become admin automatically.
+To switch Firebase sign-in off again: `cloud setup --no-firebase-login`.
+
+If Firebase cannot be reached (no internet), campus e-mail sign-in says so. Local accounts, such
+as the first `admin`, still work.
+
+---
+
+## 1. Supabase (in the browser, once; needed for photo upload, and for Supabase sign-in)
 
 ### 1a. Add the gate-events table
 Supabase → **SQL Editor** → New query. Paste the whole file
@@ -133,7 +188,7 @@ The answer should contain `"ok":true` and `"supabase_secret_key_configured":true
 To update the Worker later (for example after `git pull`), run `npx wrangler deploy` again in
 the same folder. The secrets stay as they are.
 
-## 3. The gate PC: settings (PowerShell)
+## 3. The gate PC: Supabase sign-in (only if you do not use Firebase sign-in)
 
 These two lines save typing:
 
@@ -142,7 +197,8 @@ $VAI  = "$env:LOCALAPPDATA\Programs\VISION AI\python\python.exe"
 $DATA = "$env:LOCALAPPDATA\VISION AI\data"
 ```
 
-Turn on campus e-mail sign-in, then check one account:
+Turn on Supabase e-mail sign-in, then check one account. If you use Firebase sign-in
+(section 0), skip this section; the `$VAI` and `$DATA` lines are still needed for steps 4–5.
 
 ```powershell
 & $VAI -m vision_ai --data-dir $DATA cloud setup `

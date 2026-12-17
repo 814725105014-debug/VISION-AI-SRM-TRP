@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Provider = Literal["auto", "cpu", "cuda", "directml", "openvino"]
 PhotoKind = Literal["plate", "vehicle", "frame"]
@@ -152,9 +152,15 @@ class TestingSettings(_Section):
 
 
 class CloudSettings(_Section):
-    # Optional campus cloud (Supabase sign-in, Cloudflare R2 evidence). Off by default: the gate
-    # works fully offline. None of these values is a secret; the device secret is kept in its own
+    # Optional campus cloud (Firebase or Supabase sign-in, Cloudflare R2 evidence). Off by default:
+    # the gate works fully offline. None of these values is a secret (Firebase's web apiKey and
+    # Supabase's publishable key are public by design); the device secret is kept in its own
     # owner-only file (`<data>/cloud/device.json`), never in settings.
+    firebase_login: bool = False  # sign in with an e-mail added in Firebase Authentication
+    firebase_api_key: str = Field("", pattern=r"^(AIza[0-9A-Za-z_-]{35})?$")
+    # Role of a Firebase account the first time it signs in. "none": it waits until an
+    # administrator allows it (Settings -> Users). Never admin automatically.
+    firebase_default_role: Literal["none", "security", "operator"] = "none"
     supabase_login: bool = False  # sign in with a campus e-mail managed in Supabase Auth
     supabase_url: str = Field("", max_length=200)
     publishable_key: str = Field("", max_length=200)  # sb_publishable_... (public by design)
@@ -172,6 +178,12 @@ class CloudSettings(_Section):
         if v and not v.startswith("https://"):
             raise ValueError("must start with https://")
         return v
+
+    @model_validator(mode="after")
+    def _one_sign_in(self) -> CloudSettings:
+        if self.firebase_login and self.supabase_login:
+            raise ValueError("choose Firebase or Supabase sign-in, not both")
+        return self
 
 
 class Settings(_Section):

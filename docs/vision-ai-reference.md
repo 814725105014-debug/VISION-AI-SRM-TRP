@@ -240,8 +240,10 @@ session cookie; every request that changes something must also send the header `
 - The activity log records sign-ins (including failures), reviews, exports, deletions and settings, camera
   and user changes.
 - Optional campus cloud (`docs/CLOUD_SETUP.md`), off by default:
-  - Campus e-mail sign-in checks the password with Supabase Auth over HTTPS, using only the public
-    publishable key. Access needs `app_metadata.campus_id` equal to this gate's campus and a known role.
+  - Campus e-mail sign-in checks the password over HTTPS with Firebase Authentication (public web
+    apiKey only; a new account waits until an administrator allows it in Settings → Users and never
+    becomes admin by itself) or with Supabase Auth (public publishable key only; access needs
+    `app_metadata.campus_id` equal to this gate's campus and a known role).
     Local accounts are unaffected and work offline.
   - Photo upload uses a per-device key: an HMAC signature with a single-use nonce on every request. The
     key is stored owner-only in `data/cloud/device.json` and can be revoked by a campus admin. The

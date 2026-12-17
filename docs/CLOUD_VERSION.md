@@ -7,7 +7,7 @@ optional and off by default: without it, VISION AI is the same local gate system
 | --- | --- | --- |
 | Recognition | local ONNX models on the gate PC | none: no video or recognition in the cloud |
 | Database | local SQLite (`data/`, git-ignored) | Supabase (Postgres + RLS): `gate_events`, `event_media`, devices |
-| Sign-in | local accounts (scrypt hashes, server-side sessions) | Supabase Auth for campus e-mails; the role and campus come from `app_metadata` |
+| Sign-in | local accounts (scrypt hashes, server-side sessions) | campus e-mails through Firebase Authentication (roles given in VISION AI, new accounts wait for approval) or Supabase Auth (role and campus from `app_metadata`) |
 | Photos | `data/evidence/` with retention | Cloudflare R2 private bucket `vision-ai-evidence` (presigned URLs only) |
 | API | dashboard on localhost only | Cloudflare Worker `vision-ai-api` (`cloud/worker/vision-ai-api`) |
 | Upload | — | `vision_ai/cloud.py` (queue) + `vision_ai/gate_uploader.py` (HMAC-signed device client) |

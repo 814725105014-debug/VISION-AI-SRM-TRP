@@ -64,7 +64,7 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "${APP} is installed"
-!define MUI_FINISHPAGE_TEXT "Open ${APP} from the desktop or the Start menu. The dashboard opens in your browser, and an icon next to the clock lets you open it again or stop ${APP}.$\r$\n$\r$\nThe first time, the dashboard asks you to create the administrator account."
+!define MUI_FINISHPAGE_TEXT "Open ${APP} from the desktop or the Start menu. The dashboard opens in its own window. Closing the window keeps the cameras recording; the icon next to the clock opens it again or stops ${APP}.$\r$\n$\r$\nThe first time, the dashboard asks you to create the administrator account."
 !define MUI_FINISHPAGE_RUN "${LAUNCHER}"
 !define MUI_FINISHPAGE_RUN_PARAMETERS "${LAUNCH_ARGS}"
 !define MUI_FINISHPAGE_RUN_TEXT "Start ${APP} now"

@@ -44,7 +44,7 @@ from vision_ai.auth import (
     verify_password,
 )
 from vision_ai.cameras import CameraSourceError, redact, validate_source
-from vision_ai.cloud import CloudSync, CloudUnavailableError, cloud_sign_in, is_cloud_user
+from vision_ai.cloud import CloudSignInError, CloudSync, cloud_sign_in, is_cloud_user
 from vision_ai.config import CameraConfig, LineConfig
 from vision_ai.db import DIRECTIONS, VEHICLE_CATEGORIES, EventQuery, start_of_day
 from vision_ai.detectors import VEHICLE_TYPES
@@ -126,7 +126,11 @@ class VehicleBody(BaseModel):
 
 
 class UserBody(BaseModel):
-    username: str = Field(pattern=r"^[A-Za-z0-9_.-]{3,32}$")
+    # A local name, or a campus e-mail (Firebase/Supabase sign-in checks its password).
+    username: str = Field(
+        max_length=64,
+        pattern=r"^([A-Za-z0-9_.-]{3,32}|[A-Za-z0-9_.+-]+@[A-Za-z0-9.-]+\.[A-Za-z]+)$",
+    )
     password: str | None = Field(None, max_length=256)
     role: Literal["admin", "operator", "security"] = "security"
     disabled: bool = False
@@ -236,10 +240,8 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         if is_cloud_user(engine.settings.cloud, body.username):  # campus account (Supabase)
             try:
                 user = cloud_sign_in(db, engine.settings.cloud, body.username, body.password)
-            except CloudUnavailableError as exc:
-                raise HTTPException(
-                    503, "Campus sign-in unreachable; use a local account."
-                ) from exc
+            except CloudSignInError as exc:
+                raise HTTPException(exc.status, exc.detail) from exc
             ok = user is not None and not user["disabled"]
         else:
             user = db.get_user(body.username)
@@ -888,6 +890,10 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
 
     @app.post("/api/users")
     def save_user(body: UserBody, user: Admin, request: Request) -> dict:
+        if "@" in body.username:
+            body.username = body.username.lower()
+            if not body.password and not db.get_user(body.username):
+                body.password = new_token()[0]  # never used: the campus service checks it
         existing = db.get_user(body.username)
         demoting = (
             existing and existing["role"] == "admin" and (body.role != "admin" or body.disabled)

@@ -308,6 +308,9 @@ def cmd_cloud(args) -> int:
         patch = {
             k: v
             for k, v in {
+                "firebase_login": args.firebase_login,
+                "firebase_api_key": args.firebase_api_key,
+                "firebase_default_role": args.firebase_default_role,
                 "supabase_url": args.supabase_url,
                 "publishable_key": args.publishable_key,
                 "campus_id": args.campus,
@@ -352,14 +355,7 @@ def cmd_cloud(args) -> int:
         print(f"Activated. Device credentials saved (owner-only) in {path}")
         return 0
     if args.action == "test-login":
-        if not args.email:
-            raise SystemExit("Give --email of a Supabase account.")
-        try:
-            role = cloud.supabase_role(cfg, args.email.strip().lower(), _ask_secret())
-        except cloud.CloudUnavailableError as exc:
-            raise SystemExit(f"Supabase not reachable: {exc}") from exc
-        print(f"Signs in as: {role}" if role else "Refused (wrong password, campus or role).")
-        return 0 if role else 1
+        return _cloud_test_login(db, cfg, args.email)
     sync = cloud.CloudSync(db, EvidenceStore(data_dir / "evidence"), lambda: settings, data_dir)
     if args.action == "sync":
         print(json.dumps(sync.run_once(), indent=1))
@@ -367,6 +363,32 @@ def cmd_cloud(args) -> int:
             print(sync.last_error)
     print(json.dumps({"settings": cfg.model_dump(), **sync.status()}, indent=1, default=str))
     return 0
+
+
+def _cloud_test_login(db, cfg, email: str | None) -> int:
+    from vision_ai import cloud  # noqa: PLC0415
+
+    if not email:
+        raise SystemExit("Give --email of a campus account.")
+    email = email.strip().lower()
+    try:
+        if cfg.firebase_login:
+            if not cloud.firebase_password_ok(cfg, email, _ask_secret()):
+                print("Refused by Firebase (wrong e-mail or password, or account disabled).")
+                return 1
+            user = db.get_user(email)
+            if user is None:
+                print("Firebase accepts the password. VISION AI access is decided at the first")
+                print(f"sign-in (new accounts: {cfg.firebase_default_role}).")
+            else:
+                state = "switched off" if user["disabled"] else "allowed"
+                print(f"Firebase accepts the password. In VISION AI: {user['role']}, {state}.")
+            return 0
+        role = cloud.supabase_role(cfg, email, _ask_secret())
+    except cloud.CloudUnavailableError as exc:
+        raise SystemExit(f"Sign-in service not reachable: {exc}") from exc
+    print(f"Signs in as: {role}" if role else "Refused (wrong password, campus or role).")
+    return 0 if role else 1
 
 
 def _ask_secret() -> str:
@@ -637,9 +659,21 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one flat parse
     e.add_argument("--report", help="also write the JSON report here")
 
     cl = sub.add_parser(
-        "cloud", parents=[common], help="campus cloud: Supabase sign-in and photo upload"
+        "cloud", parents=[common], help="campus cloud: Firebase or Supabase sign-in, photo upload"
     )
     cl.add_argument("action", choices=["setup", "activate", "status", "sync", "test-login"])
+    cl.add_argument("--firebase-api-key", help="the web apiKey (AIza..., public by design)")
+    cl.add_argument(
+        "--firebase-login",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Firebase e-mail sign-in on/off",
+    )
+    cl.add_argument(
+        "--firebase-default-role",
+        choices=["none", "security", "operator"],
+        help="role of a new Firebase account (none: waits for an administrator)",
+    )
     cl.add_argument("--supabase-url", help="https://<project>.supabase.co")
     cl.add_argument("--publishable-key", help="sb_publishable_... (public key)")
     cl.add_argument("--campus", help="campus id in the accounts' app_metadata, e.g. srm-trp")

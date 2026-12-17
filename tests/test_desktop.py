@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import sys
+import time
+import types
 from pathlib import Path
 
 import pytest
@@ -61,3 +64,88 @@ def test_a_window_that_fails_to_start_falls_back_to_the_browser(tmp_path, monkey
     monkeypatch.setattr(desktop.subprocess, "Popen", fail)
     desktop.open_dashboard(URL, tmp_path)
     assert calls["browser"] == [URL]
+
+
+# ---- VISION AI's own window -------------------------------------------------------------------
+class FakeEvent:
+    def __init__(self) -> None:
+        self.handlers: list = []
+
+    def __iadd__(self, fn):
+        self.handlers.append(fn)
+        return self
+
+    def fire(self):
+        return [h() for h in self.handlers]
+
+
+class FakeWindow:
+    def __init__(self) -> None:
+        self.events = types.SimpleNamespace(closing=FakeEvent())
+        self.calls: list[str] = []
+
+    def __getattr__(self, name):
+        return lambda *_a: self.calls.append(name)
+
+
+def fake_webview(monkeypatch, on_start):
+    win = FakeWindow()
+    mod = types.ModuleType("webview")
+    settings = {"ALLOW_DOWNLOADS": False, "OPEN_EXTERNAL_LINKS_IN_BROWSER": False}
+    mod.settings = settings  # type: ignore[attr-defined]
+    made: dict = {}
+
+    def create_window(title, url, **kw):
+        made.update(title=title, url=url, **kw)
+        return win
+
+    def start(**kw):
+        made["start"] = kw
+        on_start(win)
+
+    mod.create_window = create_window  # type: ignore[attr-defined]
+    mod.start = start  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "webview", mod)
+    return settings, win, made
+
+
+def test_program_window_keeps_recording_when_closed(tmp_path, monkeypatch):
+    tray = types.SimpleNamespace(notify=lambda *_a: None, stop=lambda: None)
+    monkeypatch.setattr(desktop, "tray_icon", lambda *_a: tray)
+    stopped: list[bool] = []
+
+    def user_closes(win):
+        assert win.events.closing.fire() == [False]  # not closed: hidden
+        assert "hide" in win.calls and not stopped
+        assert desktop.ask_to_show(tmp_path)  # the shortcut again: the window comes back
+        for _ in range(50):
+            if "show" in win.calls:
+                break
+            time.sleep(0.02)
+        assert "show" in win.calls
+
+    settings, _, made = fake_webview(monkeypatch, user_closes)
+    desktop.run_window(URL, tmp_path, lambda: stopped.append(True))
+    assert made["title"] == "VISION AI" and made["url"] == URL
+    assert made["start"]["gui"] == "edgechromium"
+    assert made["start"]["private_mode"] is False  # stays signed in between starts
+    assert made["start"]["storage_path"] == str(tmp_path / "window")
+    assert settings["ALLOW_DOWNLOADS"] is True  # CSV and Excel exports
+    assert not (tmp_path / "window.port").exists()  # cleaned up
+
+
+def test_without_a_tray_icon_closing_the_window_stops_vision_ai(tmp_path, monkeypatch):
+    monkeypatch.setattr(desktop, "tray_icon", lambda *_a: None)
+    stopped: list[bool] = []
+    fake_webview(monkeypatch, lambda win: win.events.closing.fire())
+    desktop.run_window(URL, tmp_path, lambda: stopped.append(True))
+    assert stopped == [True]
+
+
+def test_no_running_window_to_bring_back(tmp_path):
+    assert not desktop.ask_to_show(tmp_path)
+
+
+def test_program_window_only_on_windows(monkeypatch):
+    monkeypatch.setattr(desktop.sys, "platform", "linux")
+    assert not desktop.native_window_possible()

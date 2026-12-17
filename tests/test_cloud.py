@@ -292,3 +292,111 @@ def check_end_to_end(url: str, tmp_path) -> None:
         ("vehicle-crop", "ready"),
     ]
     assert all(m["storage_key"].startswith("campus/srm-trp/gates/main-gate/") for m in media)
+
+
+# ---- Firebase sign-in -------------------------------------------------------------------------
+FB = CloudSettings(firebase_login=True, firebase_api_key="AIza" + "x" * 35)
+
+
+def firebase_says(monkeypatch, status: int, message: str = "") -> list[dict]:
+    seen: list[dict] = []
+
+    def fake(url, headers, body, timeout=10.0):  # same shape as _post_json
+        del timeout
+        seen.append({"url": url, "headers": headers, "body": body})
+        if status == 200:
+            return 200, {"email": body["email"], "idToken": "jwt", "localId": "u1"}
+        return status, {"error": {"code": status, "message": message}}
+
+    monkeypatch.setattr(cloud, "_post_json", fake)
+    return seen
+
+
+def test_firebase_checks_the_password_with_the_web_key(monkeypatch):
+    seen = firebase_says(monkeypatch, 200)
+    assert cloud.firebase_password_ok(FB, "guard@srmtrp.edu.in", "pw")
+    assert seen[0]["url"].startswith(cloud.FIREBASE_SIGN_IN + "?key=AIza")
+    assert seen[0]["body"]["returnSecureToken"] is True
+    for msg in ("INVALID_LOGIN_CREDENTIALS", "EMAIL_NOT_FOUND", "USER_DISABLED"):
+        firebase_says(monkeypatch, 400, msg)
+        assert not cloud.firebase_password_ok(FB, "guard@srmtrp.edu.in", "bad")
+    firebase_says(monkeypatch, 400, "API key not valid. Please pass a valid API key.")
+    with pytest.raises(cloud.CloudUnavailableError):
+        cloud.firebase_password_ok(FB, "guard@srmtrp.edu.in", "pw")
+
+
+def test_firebase_settings_are_checked():
+    with pytest.raises(ValueError, match="not both"):
+        CloudSettings(firebase_login=True, supabase_login=True)
+    with pytest.raises(ValueError):
+        CloudSettings(firebase_api_key="not-a-key")
+    assert cloud.is_cloud_user(FB, "guard@srmtrp.edu.in")
+
+
+@pytest.fixture
+def fb_app(tmp_path, gate_scene):
+    scene_cls, _, make_bundle = gate_scene
+    db = Database(tmp_path / "v.db")
+    db.upsert_user("admin", hash_password("correct-horse-battery"), "admin")
+    evidence = EvidenceStore(tmp_path / "evidence")
+    engine = Engine(db, evidence, bundle=make_bundle(scene_cls([])))
+    engine.apply_settings(Settings.model_validate({"cloud": FB.model_dump()}))
+    yield TestClient(create_app(engine, data_dir=tmp_path)), db, engine
+    engine.stop()
+
+
+def login(client, name, pw="x"):
+    return client.post("/api/login", json={"username": name, "password": pw}, headers=H)
+
+
+def test_new_firebase_account_waits_for_an_administrator(fb_app, monkeypatch):
+    client, db, _ = fb_app
+    firebase_says(monkeypatch, 200)
+    r = login(client, "Guard@SRMTRP.edu.in")
+    assert r.status_code == 403
+    assert "administrator" in r.json()["detail"]
+    mirror = db.get_user("guard@srmtrp.edu.in")
+    assert mirror["disabled"] and mirror["role"] == "security"
+    # The administrator allows it as an operator (Settings -> Users).
+    db.upsert_user("guard@srmtrp.edu.in", None, "operator", disabled=False)
+    r = login(client, "guard@srmtrp.edu.in")
+    assert r.status_code == 200 and r.json()["role"] == "operator"
+    # Firebase does not change the role VISION AI gave.
+    assert login(client, "guard@srmtrp.edu.in").json()["role"] == "operator"
+    # Switched off again: refused even with the right password.
+    db.upsert_user("guard@srmtrp.edu.in", None, "operator", disabled=True)
+    assert login(client, "guard@srmtrp.edu.in").status_code == 403
+    # A wrong password never reveals whether the account is waiting.
+    firebase_says(monkeypatch, 400, "INVALID_LOGIN_CREDENTIALS")
+    assert login(client, "guard@srmtrp.edu.in").status_code == 401
+
+
+def test_firebase_default_role_lets_new_accounts_in_but_never_as_admin(fb_app, monkeypatch):
+    client, db, engine = fb_app
+    s = engine.get_settings()
+    engine.apply_settings(s.merged({"cloud": {"firebase_default_role": "security"}}))
+    firebase_says(monkeypatch, 200)
+    r = login(client, "new@srmtrp.edu.in")
+    assert r.status_code == 200 and r.json()["role"] == "security"
+    with pytest.raises(ValueError):
+        s.merged({"cloud": {"firebase_default_role": "admin"}})
+    assert login(client, "admin", "correct-horse-battery").status_code == 200  # local still works
+    assert db.get_user("new@srmtrp.edu.in")["role"] == "security"
+
+
+def test_admin_can_add_a_campus_email_in_advance(fb_app, monkeypatch):
+    client, db, _ = fb_app
+    assert login(client, "admin", "correct-horse-battery").status_code == 200
+    r = client.post(
+        "/api/users",
+        json={"username": "Warden@SRMTRP.edu.in", "role": "operator", "disabled": False},
+        headers=H,
+    )
+    assert r.status_code == 200, r.text
+    assert db.get_user("warden@srmtrp.edu.in")["role"] == "operator"
+    firebase_says(monkeypatch, 200)
+    other = TestClient(client.app)
+    r = login(other, "warden@srmtrp.edu.in")
+    assert r.status_code == 200 and r.json()["role"] == "operator"  # no waiting step
+    bad = client.post("/api/users", json={"username": "a b@x", "role": "admin"}, headers=H)
+    assert bad.status_code == 422

@@ -4,7 +4,7 @@
 
 ## ⬇️ Download for Windows
 
-**[Download VISION-AI-Setup-0.11.0.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.11.0.exe)** (97 MB, Windows 10/11, 64-bit)
+**[Download VISION-AI-Setup-0.12.0.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.0.exe)** (97 MB, Windows 10/11, 64-bit)
 
 Double-click it. On a PC without VISION AI it **installs** it; on a PC that already has it, it
 **updates** that copy in place and keeps every recorded vehicle, photo, camera, user and setting.
@@ -22,7 +22,8 @@ The newest version is at the top. To see which version a PC runs: **Settings →
 
 | Version | Date | What changed | Setup file | Details |
 |---|---|---|---|---|
-| **0.11.0** (latest) | 2026-12-17 | Headlight and sun glare: plate contrast boost (night, rain and fog measured); optional campus e-mail sign-in (Supabase) and photo upload (Cloudflare R2) | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.11.0.exe) | [report](docs/reports/VISION_AI_v0.11_Update.md) |
+| **0.12.0** (latest) | 2026-12-17 | VISION AI in its own program window (not a browser); closing it keeps recording; sign-in with Firebase e-mail accounts, approved and given roles by the administrator | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.0.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |
+| 0.11.0 | 2026-12-17 | Headlight and sun glare: plate contrast boost (night, rain and fog measured); optional campus e-mail sign-in (Supabase) and photo upload (Cloudflare R2) | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.11.0.exe) | [report](docs/reports/VISION_AI_v0.11_Update.md) |
 | 0.10.0 | 2026-12-17 | Tilted plates read in the photo check; Cameras page says how to fix a blurred picture; dashboard in its own window | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.10.0.exe) | [report](docs/reports/VISION_AI_v0.10_Update.md) |
 | 0.9.0 | 2026-12-15 | Testing phase with Excel reports, camera grids up to 4×4, live video at camera speed, one passage per vehicle per gate, one setup file that installs or updates | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.9.0.exe) | [report](docs/reports/VISION_AI_v0.9_Update.md) |
 | 0.8.1 | 2026-12-13 | Test results kept apart from real data; phone camera form fixed | | |
@@ -61,7 +62,7 @@ model of your choice.
 `fast-alpr` itself only reads images. The `vision_ai` package turns it into a local gate system: vehicle
 detection and tracking, plate reading voted over each vehicle's passage, IN/OUT direction, one event per
 vehicle with photo evidence, a review queue for uncertain readings, and a signed-in dashboard. Recognition
-always runs on the gate PC. Campus e-mail sign-in (Supabase) and photo upload to a private Cloudflare R2
+always runs on the gate PC. Campus e-mail sign-in (Firebase or Supabase) and photo upload to a private Cloudflare R2
 bucket are optional and off by default ([set-up, keys and commands](docs/CLOUD_SETUP.md)).
 
 ```powershell
@@ -82,7 +83,7 @@ Add cameras in the dashboard (*Settings → Cameras*): an Android phone running 
 | [Models and licences](docs/vision-ai-models.md) | |
 | [Testing and accuracy evaluation](docs/vision-ai-testing.md) | |
 | [Architecture](docs/vision-ai-architecture.md) | |
-| [Campus cloud: Supabase sign-in, Cloudflare R2 photos, every key and command](docs/CLOUD_SETUP.md) | |
+| [Campus cloud: Firebase or Supabase sign-in, Cloudflare R2 photos, every key and command](docs/CLOUD_SETUP.md) | |
 
 The dashboard is only reachable from the gate PC unless started with `--host 0.0.0.0 --allow-lan`. Do not
 expose it to the internet. Accuracy on Indian plates has not been measured yet; uncertain readings go to

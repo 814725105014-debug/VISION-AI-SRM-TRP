@@ -1,10 +1,13 @@
 """Desktop launcher used by the Windows installer's "VISION AI" shortcut.
 
-Runs without a console window: starts the gate system in the background, opens the dashboard in
-its own window (an app window of Microsoft Edge, which Windows 10/11 include, or of Chrome: no
-address bar or tabs, its own taskbar icon; the normal browser when neither is found) and shows an
-icon next to the clock with "Open dashboard" and "Stop VISION AI". Starting it again while it runs
-only opens the dashboard. Output goes to `data/vision_ai.log`.
+Runs without a console window: starts the gate system in the background and opens the dashboard
+in VISION AI's own program window (pywebview, drawn by Windows' built-in WebView2 component: a
+window of this program, with its own title, icon and taskbar entry, not a browser). Closing the
+window hides it while the cameras keep recording; the icon next to the clock has "Open dashboard"
+and "Stop VISION AI". Starting it again while it runs brings the window back.
+
+Without that component the dashboard opens as an app window of Microsoft Edge or Chrome, and
+without those in the normal browser. Output goes to `data/vision_ai.log`.
 
     pythonw -m vision_ai.desktop [--data-dir DIR] [--models-dir DIR] [--port 8000] [--browser]
 """
@@ -17,6 +20,7 @@ import contextlib
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -153,6 +157,141 @@ def run_tray(open_it, stop) -> None:
         threading.Event().wait()
 
 
+# ---- VISION AI's own window ------------------------------------------------------------------
+SHOW = b"show"
+
+
+def window_icon(data_dir: Path) -> str | None:
+    """The VISION AI badge as a Windows .ico for the window and taskbar (made once)."""
+    ico = data_dir / "window" / "vision-ai.ico"
+    if not ico.is_file():
+        try:
+            ico.parent.mkdir(parents=True, exist_ok=True)
+            _tray_image().save(ico, sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+        except (ImportError, OSError):
+            return None
+    return str(ico)
+
+
+def listen_for_show(data_dir: Path, show) -> socket.socket:
+    """A second start of the shortcut asks this one to bring its window back, through a local
+    socket whose port is written to `data/window.port` (this PC only)."""
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(2)
+    (data_dir / "window.port").write_text(str(srv.getsockname()[1]), encoding="utf-8")
+
+    def loop() -> None:
+        while True:
+            try:
+                conn, _ = srv.accept()
+            except OSError:
+                return  # closed at shutdown
+            with conn:
+                conn.settimeout(2)
+                with contextlib.suppress(OSError):
+                    if conn.recv(16) == SHOW:
+                        show()
+
+    threading.Thread(target=loop, name="window-show", daemon=True).start()
+    return srv
+
+
+def ask_to_show(data_dir: Path) -> bool:
+    """True when a running VISION AI window was asked to come to the front."""
+    try:
+        port = int((data_dir / "window.port").read_text(encoding="utf-8"))
+        with socket.create_connection(("127.0.0.1", port), timeout=2) as conn:
+            conn.sendall(SHOW)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def native_window_possible() -> bool:
+    """pywebview with Windows' WebView2 (Windows 10/11). Elsewhere the browser window is used."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import webview  # type: ignore[import-not-found]  # noqa: F401, PLC0415  # pylint: disable=unused-import
+    except ImportError:
+        return False
+    return True
+
+
+def tray_icon(open_it, quit_all):
+    """The icon next to the clock, running on its own thread; None without pystray."""
+    try:
+        import pystray  # type: ignore[import-not-found]  # noqa: PLC0415
+
+        menu = pystray.Menu(
+            pystray.MenuItem("Open dashboard", lambda *_: open_it(), default=True),
+            pystray.MenuItem("Stop VISION AI", lambda *_: quit_all()),
+        )
+        icon = pystray.Icon("vision_ai", _tray_image(), f"{APP}: running", menu)
+        icon.run_detached()
+        return icon
+    except Exception as exc:  # pylint: disable=broad-exception-caught  # no tray: window only
+        print(f"No tray icon ({exc}).")
+        return None
+
+
+def run_window(url: str, data_dir: Path, stop) -> None:
+    """Show the dashboard in VISION AI's own window until "Stop VISION AI". Must run on the main
+    thread. Raises if the window cannot be made (the caller then uses the browser window)."""
+    import webview  # type: ignore[import-not-found]  # noqa: PLC0415
+
+    webview.settings["ALLOW_DOWNLOADS"] = True  # CSV and Excel exports
+    webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+    window = webview.create_window(
+        APP, url, width=1440, height=900, min_size=(1024, 640), background_color="#0b1220"
+    )
+    if window is None:
+        raise RuntimeError("the window could not be created")
+    quitting = threading.Event()
+    told = threading.Event()
+
+    def show() -> None:
+        window.show()
+        window.restore()
+
+    def quit_all() -> None:
+        quitting.set()
+        stop()
+        window.destroy()
+
+    tray = tray_icon(show, quit_all)
+
+    def on_closing() -> bool:
+        if quitting.is_set() or tray is None:
+            quitting.set()
+            stop()
+            return True  # no tray to reopen it from: closing ends VISION AI
+        window.hide()  # the cameras keep recording
+        if not told.is_set():
+            told.set()
+            with contextlib.suppress(Exception):
+                tray.notify("Still recording. Open the dashboard from this icon.", APP)
+        return False
+
+    window.events.closing += on_closing
+    listener = listen_for_show(data_dir, show)
+    try:
+        webview.start(
+            gui="edgechromium",
+            private_mode=False,  # keep the sign-in between starts
+            storage_path=str(data_dir / "window"),
+            icon=window_icon(data_dir),
+        )
+    finally:
+        listener.close()
+        with contextlib.suppress(OSError):
+            (data_dir / "window.port").unlink()
+        if tray is not None:
+            with contextlib.suppress(Exception):
+                tray.stop()
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="vision_ai.desktop", description=__doc__)
     p.add_argument("--data-dir", type=Path, default=default_data_dir())
@@ -167,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
         open_dashboard(url, args.data_dir, browser=args.browser)
 
     if is_running(args.port):
-        if not args.no_browser:
+        if not args.no_browser and (args.browser or not ask_to_show(args.data_dir)):
             open_it()
         return 0
 
@@ -204,13 +343,20 @@ def main(argv: list[str] | None = None) -> int:
             f"If another program uses port {args.port}, close it and try again."
         )
         return 1
-    if not args.no_browser:
-        open_it()
 
     def stop() -> None:
         for server in list(cli.RUNNING):
             server.should_exit = True
 
+    if not args.no_browser and not args.browser and native_window_possible():
+        try:
+            run_window(url, args.data_dir, stop)
+            server_thread.join(timeout=20)
+            return result.get("code", 0)
+        except Exception as exc:  # pylint: disable=broad-exception-caught  # e.g. no WebView2
+            print(f"No program window ({exc}); using a browser window.")
+    if not args.no_browser:
+        open_it()
     run_tray(open_it, stop)
     stop()
     server_thread.join(timeout=20)

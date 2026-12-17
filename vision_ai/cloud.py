@@ -1,13 +1,21 @@
-"""Optional campus cloud: Supabase sign-in for dashboard users, evidence upload to Cloudflare R2.
+"""Optional campus cloud: Firebase or Supabase sign-in, evidence upload to Cloudflare R2.
 
-Both are off by default; the gate keeps working fully offline either way.
+All are off by default; the gate keeps working fully offline either way.
 
-Sign-in (`cloud.supabase_login`): a username with an "@" is checked against Supabase Auth with
-the project's publishable key. The account's `app_metadata` decides access: `campus_id` must be
-this gate's campus, and `role` maps to a local role (head_admin/admin -> admin, operator ->
-operator, security -> security; anything else gets no access). A local mirror row keeps the
-role, so sessions, the audit log and role checks work as for local accounts. Local accounts
-(names without "@") still sign in locally, also when the internet is down.
+Firebase sign-in (`cloud.firebase_login`): a username with an "@" is checked against Firebase
+Authentication (e-mail and password accounts added in the Firebase console), with the web
+apiKey. Firebase only checks the password; who may do what is decided here. The first time an
+account signs in it gets a local mirror with `cloud.firebase_default_role`; with "none" (the
+default) the mirror is disabled and the person is told to wait until an administrator allows the
+account and gives it a role in Settings -> Users. An account an administrator disables stays out.
+
+Supabase sign-in (`cloud.supabase_login`): a username with an "@" is checked against Supabase
+Auth with the project's publishable key. The account's `app_metadata` decides access:
+`campus_id` must be this gate's campus, and `role` maps to a local role (head_admin/admin ->
+admin, operator -> operator, security -> security; anything else gets no access). A local mirror
+row keeps the role, so sessions, the audit log and role checks work as for local accounts.
+
+Local accounts (names without "@") always sign in locally, also when the internet is down.
 
 Upload (`cloud.upload`): a background thread reports each finished event to the campus Worker
 (`POST /v1/events`) and uploads its plate and vehicle photos (optionally the full frame) through
@@ -51,7 +59,21 @@ BATCH = 25
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}$")
 
 
-class CloudUnavailableError(Exception):
+class CloudSignInError(Exception):
+    """A campus sign-in that cannot go ahead; `status` and `detail` are what the dashboard shows."""
+
+    status = 503
+    detail = "Campus sign-in unreachable; use a local account."
+
+
+class AccountWaitingError(CloudSignInError):
+    """The password is right, but an administrator has not allowed this account (yet)."""
+
+    status = 403
+    detail = "An administrator has to allow this account (Settings, Users)."
+
+
+class CloudUnavailableError(CloudSignInError):
     """The cloud could not be reached or answered with an error that is not about the user."""
 
 
@@ -60,7 +82,40 @@ def credentials_path(data_dir: str | Path) -> Path:
 
 
 def is_cloud_user(cfg: CloudSettings, username: str) -> bool:
-    return cfg.supabase_login and bool(_EMAIL.match(username))
+    return (cfg.supabase_login or cfg.firebase_login) and bool(_EMAIL.match(username))
+
+
+FIREBASE_SIGN_IN = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword"
+# Firebase's answers that mean "not this e-mail and password" (not a configuration problem).
+FIREBASE_REFUSED = (
+    "EMAIL_NOT_FOUND",
+    "INVALID_PASSWORD",
+    "INVALID_LOGIN_CREDENTIALS",
+    "INVALID_EMAIL",
+    "USER_DISABLED",
+    "TOO_MANY_ATTEMPTS_TRY_LATER",
+    "MISSING_PASSWORD",
+)
+
+
+def firebase_password_ok(cfg: CloudSettings, email: str, password: str) -> bool:
+    """True when Firebase Authentication accepts this e-mail and password. Raises
+    CloudUnavailableError when Firebase is not reachable or the apiKey is wrong."""
+    if not cfg.firebase_api_key:
+        raise CloudUnavailableError("Firebase sign-in is not configured")
+    status, data = _post_json(
+        f"{FIREBASE_SIGN_IN}?key={cfg.firebase_api_key}",
+        {"Content-Type": "application/json"},
+        {"email": email, "password": password, "returnSecureToken": True},
+    )
+    if status == 200 and isinstance(data, dict) and data.get("email", "").lower() == email:
+        return True
+    reason = (
+        str(((data or {}).get("error") or {}).get("message", "")) if isinstance(data, dict) else ""
+    )
+    if status == 400 and reason.split(" ", maxsplit=1)[0] in FIREBASE_REFUSED:
+        return False
+    raise CloudUnavailableError(f"Firebase answered {status} {reason}".strip())
 
 
 def _post_json(url: str, headers: dict, body: dict, timeout: float = 10.0) -> tuple[int, Any]:
@@ -101,9 +156,12 @@ def supabase_role(cfg: CloudSettings, email: str, password: str) -> str | None:
 
 
 def cloud_sign_in(db: Database, cfg: CloudSettings, email: str, password: str) -> dict | None:
-    """Check the account with Supabase and keep its local mirror in step. Returns the local user
-    row, or None when access is refused. A mirror an administrator disabled stays disabled."""
+    """Check the account with Firebase or Supabase and keep its local mirror in step. Returns
+    the local user row, or None when access is refused. A mirror an administrator disabled stays
+    disabled. Raises AccountWaitingError for a Firebase account not yet allowed."""
     name = email.strip().lower()
+    if cfg.firebase_login:
+        return _firebase_sign_in(db, cfg, name, password)
     role = supabase_role(cfg, name, password)
     if role is None:
         return None
@@ -114,6 +172,21 @@ def cloud_sign_in(db: Database, cfg: CloudSettings, email: str, password: str) -
     elif mirror["role"] != role:
         db.upsert_user(name, None, role, disabled=bool(mirror["disabled"]))
     return db.get_user(name)
+
+
+def _firebase_sign_in(db: Database, cfg: CloudSettings, name: str, password: str) -> dict | None:
+    if not firebase_password_ok(cfg, name, password):
+        return None
+    mirror = db.get_user(name)
+    if mirror is None:
+        waiting = cfg.firebase_default_role == "none"
+        role = "security" if waiting else cfg.firebase_default_role
+        db.upsert_user(name, hash_password(secrets.token_urlsafe(32)), role, disabled=waiting)
+        db.audit(name, "cloud_account_added", {"role": role, "waiting": waiting}, "")
+        mirror = db.get_user(name)
+    if mirror is not None and mirror["disabled"]:
+        raise AccountWaitingError(name)  # new, or switched off by an administrator
+    return mirror
 
 
 def _iso(ts: float) -> str:

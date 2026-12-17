@@ -21,11 +21,12 @@ then `./start.sh` on Linux.
 
 ## 2. Start
 
-Open **VISION AI** from the desktop or the Start menu. The dashboard opens in **its own window**
-(no address bar or tabs, its own taskbar icon; it uses the Microsoft Edge that comes with
-Windows, nothing is installed and nothing goes online) and a VISION AI icon appears next to the
-clock (right-click: *Open dashboard*, *Stop VISION AI*). Closing the window does not stop the gate
-system; *Open dashboard* brings it back. Without Edge or Chrome it opens in the browser at
+Open **VISION AI** from the desktop or the Start menu. It opens as **its own program window**
+titled VISION AI (no browser, no address bar or tabs, its own taskbar icon; it uses the WebView2
+part of Windows, nothing goes online) and a VISION AI icon appears next to the clock (right-click:
+*Open dashboard*, *Stop VISION AI*). Closing the window only hides it: recording and gate checks go
+on. Opening VISION AI again, or *Open dashboard*, brings the same window back. If the window cannot
+start, it falls back to an Edge or Chrome app window, then to the browser at
 <http://127.0.0.1:8000>, which also works from any browser on this PC.
 
 The first time, the dashboard asks you to **create the administrator account**. After that, sign in
@@ -84,7 +85,8 @@ camera, is a *trial result* with a **TEST** mark, shown on the dashboard, log an
 | Phone plates are blurry or not read | In **IP Webcam** → *Video preferences*: resolution **1280×720** or **1920×1080**, quality **80–90**, focus mode **continuous video** (or tap to focus where vehicles stop). Fix the phone on a stand 2–5 m from the stopping point, plate area in the middle of the picture. At night add light. The **Cameras** page says when the picture is too small, blurred, or the plates are too far away. |
 | A plate in a photo is tilted (bike on its side stand) | The **Test → Read a photo** check turns the picture and reads it again by itself. For a live camera that sees tilted plates, tick **Settings → Recognition → Live cameras: also look for tilted plates** (uses about twice the CPU). |
 | Plates washed out by headlights at night | **Settings → Recognition → Boost plate contrast (headlight and sun glare)** is on by default. On the camera itself, switch on **HLC** or **BLC** and **WDR**, and use a shutter of 1/500 s or faster at night. Details: `docs/reports/VISION_AI_v0.11_Update.md`, section 7. |
-| Sign in with a campus e-mail, or upload photos to the campus cloud | Optional, off by default. Follow `docs/CLOUD_SETUP.md` (Supabase and Cloudflare keys, and the exact commands). |
+| Sign in with a campus e-mail, or upload photos to the campus cloud | Optional, off by default. Follow `docs/CLOUD_SETUP.md`: section 0 for Firebase sign-in (you add people in Firebase and give them a role in **Settings → Users**), sections 1–5 for photo upload. |
+| I closed the window: is it still recording? | Yes. Closing the VISION AI window only hides it. Open it again with the desktop shortcut or the VISION AI icon next to the clock; **Stop VISION AI** there really stops it. |
 | Webcam test fails | Close other apps using the camera (Zoom, Teams, Camera app), or try Camera 1. |
 | Forgot the admin password | Open a Command Prompt and run: `"%LOCALAPPDATA%\Programs\VISION AI\python\python.exe" -m vision_ai --data-dir "%LOCALAPPDATA%\VISION AI\data" user passwd admin` |
 | VISION AI does not start | The reason is in `%LOCALAPPDATA%\VISION AI\data\vision_ai.log`. |
