@@ -1,0 +1,60 @@
+# Cloudflare Worker: vision-ai-api  (VISION AI SRM TRP — Phase 2)
+#
+# Deploy (from this folder):
+#   npx wrangler login
+#   npx wrangler secret put SUPABASE_SECRET_KEY     # modern secret key, sb_secret_...
+#   npx wrangler secret put R2_ACCESS_KEY_ID
+#   npx wrangler secret put R2_SECRET_ACCESS_KEY
+#   npx wrangler secret put R2_ACCOUNT_ID
+#   npx wrangler deploy
+#
+# Supabase keys in use (modern publishable/secret pair):
+#   SUPABASE_PUBLISHABLE_KEY  (public, [vars] below)  -> GoTrue /auth/v1/user JWT verification only
+#   SUPABASE_SECRET_KEY       (Worker secret)         -> server-side PostgREST/RPC calls
+# The secret key (sb_secret_...) is NOT a JWT: the Worker sends it on the `apikey` header ONLY
+# and never as `Authorization: Bearer` (Supabase rejects non-JWT bearer tokens).
+#
+# If `wrangler whoami` shows more than one account, add `account_id = "<32 hex chars>"` below
+# (or set CLOUDFLARE_ACCOUNT_ID in the environment). Do not commit account ids if you prefer.
+#
+# Secrets are NOT stored in this file. Everything in [vars] is public and non-sensitive.
+
+name = "vision-ai-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+# Free plan only: no paid features, no Durable Objects, no paid bindings.
+
+[vars]
+SUPABASE_URL = "https://oklejqfzxzreqelynyat.supabase.co"
+# Modern publishable key: safe to be public; used only for GoTrue /auth/v1/user JWT checks
+# (sent on `apikey`, with the signed-in user's real JWT on `Authorization: Bearer`).
+# The matching secret key is SUPABASE_SECRET_KEY (a Wrangler secret, never in this file).
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZYN0-EZ0DZnlYZ4fyEkqJw_3FeT73Oh"
+R2_BUCKET_NAME = "vision-ai-evidence"
+# Server-side event association (F3): evidence may only be attached to an event that exists in
+# the campus database AND belongs to this campus (the device's registered campus must match).
+# `transport_portal.events` has no campus column, so every event in it belongs to EVENT_CAMPUS_ID.
+EVENT_CAMPUS_ID = "srm-trp"
+# Upload limits (bytes).
+MAX_IMAGE_BYTES = "10485760"
+MAX_EVENT_VIDEO_BYTES = "268435456"
+MAX_CONTINUOUS_BYTES = "536870912"
+# Files above this size use S3 multipart upload (minimum part 5 MiB, R2 rule).
+MULTIPART_PART_SIZE = "8388608"
+MAX_PARTS = "10000"
+# Presigned URL lifetimes (seconds).
+UPLOAD_URL_TTL = "900"
+DOWNLOAD_URL_TTL = "300"
+# Device request freshness window (seconds).
+DEVICE_CLOCK_SKEW_S = "300"
+# Optional: restrict browser CORS. Empty = no CORS headers. Example: "https://console.example.edu"
+ALLOWED_ORIGINS = ""
+
+[[r2_buckets]]
+binding = "EVIDENCE_BUCKET"
+bucket_name = "vision-ai-evidence"
+# Keep the bucket private. Do NOT configure r2.dev public access or a public custom domain.
+
+[observability]
+enabled = true
