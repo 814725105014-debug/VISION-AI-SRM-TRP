@@ -18,7 +18,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 pip install -e ".[dashboard]" pytest
 python -m vision_ai models download          # all five models, offline afterwards
-python -m pytest -q                          # expect 226 passed (a few skipped, platform-specific)
+python -m pytest -q                          # expect 231 passed (a few skipped, platform-specific)
 ```
 
 (If `uv` is available, `uv sync --all-extras` also works; `uv.lock` is up to date.)
@@ -67,7 +67,9 @@ original MIT library: keep it unchanged with its licence.
 - v0.10 (see `docs/reports/VISION_AI_v0.10_Update.md`): second look for tilted plates (photo check
   always; live cameras when switched on), Cameras page says what to change when plates are blurred,
   too small or the picture is low-resolution. Unblur/super-resolution models (FSRCNN, ESPCN,
-  Real-ESRGAN) were measured and made reading worse, so none is shipped.
+  Real-ESRGAN) were measured and made reading worse, so none is shipped. The desktop shortcut opens
+  the dashboard in its own app window (Edge/Chrome `--app`, own profile under `data\window`),
+  falling back to the browser.
 - Scripted scenes: 15/15 pass. Two-row plates: 100 % clean, 93 % low light, 63 % at 45 px (synthetic).
 - No real gate footage or real Tamil Nadu plate photos exist yet. **No field accuracy has been measured.**
 - Development PC: 2-core AMD A4, 3.5 GB RAM, no GPU. One camera runs at about 92 % CPU.

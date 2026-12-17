@@ -21,9 +21,12 @@ then `./start.sh` on Linux.
 
 ## 2. Start
 
-Open **VISION AI** from the desktop or the Start menu. The dashboard opens in your browser at
-<http://127.0.0.1:8000> and a VISION AI icon appears next to the clock (right-click: *Open
-dashboard*, *Stop VISION AI*).
+Open **VISION AI** from the desktop or the Start menu. The dashboard opens in **its own window**
+(no address bar or tabs, its own taskbar icon; it uses the Microsoft Edge that comes with
+Windows, nothing is installed and nothing goes online) and a VISION AI icon appears next to the
+clock (right-click: *Open dashboard*, *Stop VISION AI*). Closing the window does not stop the gate
+system; *Open dashboard* brings it back. Without Edge or Chrome it opens in the browser at
+<http://127.0.0.1:8000>, which also works from any browser on this PC.
 
 The first time, the dashboard asks you to **create the administrator account**. After that, sign in
 with it.

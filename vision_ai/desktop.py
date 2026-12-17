@@ -1,10 +1,12 @@
 """Desktop launcher used by the Windows installer's "VISION AI" shortcut.
 
 Runs without a console window: starts the gate system in the background, opens the dashboard in
-the browser and shows an icon next to the clock with "Open dashboard" and "Stop VISION AI".
-Starting it again while it runs only opens the dashboard. Output goes to `data/vision_ai.log`.
+its own window (an app window of Microsoft Edge, which Windows 10/11 include, or of Chrome: no
+address bar or tabs, its own taskbar icon; the normal browser when neither is found) and shows an
+icon next to the clock with "Open dashboard" and "Stop VISION AI". Starting it again while it runs
+only opens the dashboard. Output goes to `data/vision_ai.log`.
 
-    pythonw -m vision_ai.desktop [--data-dir DIR] [--models-dir DIR] [--port 8000]
+    pythonw -m vision_ai.desktop [--data-dir DIR] [--models-dir DIR] [--port 8000] [--browser]
 """
 # pylint: disable=import-outside-toplevel  # optional GUI modules load only when available
 
@@ -14,6 +16,8 @@ import argparse
 import contextlib
 import json
 import os
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -37,6 +41,53 @@ def default_models_dir() -> Path:
         if candidate.is_dir():
             return candidate
     return here.parent / "models"
+
+
+def app_browser() -> str | None:
+    """Microsoft Edge or Google Chrome, which can show a page as a window of its own."""
+    if sys.platform == "win32":
+        roots = [os.environ.get(k) for k in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA")]
+        tails = (
+            ("Microsoft", "Edge", "Application", "msedge.exe"),
+            ("Google", "Chrome", "Application", "chrome.exe"),
+        )
+        for tail in tails:
+            for root in roots:
+                if root and (exe := Path(root, *tail)).is_file():
+                    return str(exe)
+        return None
+    names = ("microsoft-edge", "google-chrome", "chromium", "chromium-browser")
+    return next((p for n in names if (p := shutil.which(n))), None)
+
+
+def window_command(exe: str, url: str, profile: Path) -> list[str]:
+    """Open `url` as an app window. Its own profile folder keeps the sign-in and gives the window
+    its own taskbar entry, apart from the person's everyday browser."""
+    return [
+        exe,
+        f"--app={url}",
+        f"--user-data-dir={profile}",
+        "--window-size=1440,900",
+        "--no-first-run",
+        "--no-default-browser-check",
+    ]
+
+
+def open_dashboard(url: str, data_dir: Path, *, browser: bool = False) -> None:
+    """The dashboard in its own window; in the normal browser if asked or if that fails."""
+    exe = None if browser else app_browser()
+    if exe:
+        try:
+            subprocess.Popen(  # pylint: disable=consider-using-with
+                window_command(exe, url, data_dir / "window"),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+            )
+            return
+        except OSError as exc:
+            print(f"No app window ({exc}); opening the browser.")
+    webbrowser.open(url)
 
 
 def is_running(port: int) -> bool:
@@ -75,7 +126,7 @@ def _tray_image():
     return Image.open(logo).convert("RGBA").resize((64, 64), Image.LANCZOS)
 
 
-def run_tray(url: str, stop) -> None:
+def run_tray(open_it, stop) -> None:
     """Block in the tray icon's loop until "Stop" is chosen; without pystray, block forever."""
     try:
         import pystray  # type: ignore[import-not-found]  # noqa: PLC0415
@@ -84,7 +135,7 @@ def run_tray(url: str, stop) -> None:
         return
 
     def on_open(_icon=None, _item=None) -> None:
-        webbrowser.open(url)
+        open_it()
 
     def on_stop(icon, _item=None) -> None:
         icon.visible = False
@@ -107,13 +158,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--data-dir", type=Path, default=default_data_dir())
     p.add_argument("--models-dir", type=Path, default=None)
     p.add_argument("--port", type=int, default=8000)
-    p.add_argument("--no-browser", action="store_true")
+    p.add_argument("--no-browser", action="store_true", help="do not open the dashboard")
+    p.add_argument("--browser", action="store_true", help="open it in a browser tab, not a window")
     args = p.parse_args(argv)
     url = f"http://127.0.0.1:{args.port}"
 
+    def open_it() -> None:
+        open_dashboard(url, args.data_dir, browser=args.browser)
+
     if is_running(args.port):
         if not args.no_browser:
-            webbrowser.open(url)
+            open_it()
         return 0
 
     args.data_dir.mkdir(parents=True, exist_ok=True)
@@ -150,13 +205,13 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
     if not args.no_browser:
-        webbrowser.open(url)
+        open_it()
 
     def stop() -> None:
         for server in list(cli.RUNNING):
             server.should_exit = True
 
-    run_tray(url, stop)
+    run_tray(open_it, stop)
     stop()
     server_thread.join(timeout=20)
     with contextlib.suppress(Exception):

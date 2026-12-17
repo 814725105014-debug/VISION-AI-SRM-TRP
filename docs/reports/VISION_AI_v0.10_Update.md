@@ -118,9 +118,19 @@ from the live counters:
 `START_HERE.md` has the IP Webcam settings for a phone used as a camera (1280×720 or 1920×1080,
 quality 80–90, continuous-video focus, on a stand 2–5 m from where vehicles stop).
 
+## 5. The dashboard in its own window
+
+The *VISION AI* shortcut now opens the dashboard as an app window instead of a browser tab: no
+address bar or tabs, its own taskbar icon, sized 1440×900. It uses Microsoft Edge, which Windows
+10/11 include (or Chrome), with its own profile folder (`data\window`), so the sign-in is kept and
+the window is separate from everyday browsing. Nothing new is installed and no cloud service is
+involved: it shows the same local dashboard at `http://127.0.0.1:8000`. Closing the window leaves
+the gate system running; the tray icon's *Open dashboard* opens it again. Without Edge or Chrome,
+or with `--browser`, it opens in the default browser as before.
+
 ## Checks
 
 - `make check_format`, `make lint` (ruff, yamllint, pylint, mypy): pass.
-- `uv run pytest`: all pass, with 6 new tests in `tests/test_tilt.py` (turning and mapping boxes
+- `uv run pytest`: all pass, with 5 new tests for the window in `tests/test_desktop.py` and 6 in `tests/test_tilt.py` (turning and mapping boxes
   back, a plate found only at the right angle, small vehicles skipped, only confident readings
   used, the photo check replacing the wrong patch, live cameras only when switched on).
