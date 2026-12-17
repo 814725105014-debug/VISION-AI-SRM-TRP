@@ -4,7 +4,7 @@
 
 ## ⬇️ Download for Windows
 
-**[Download VISION-AI-Setup-0.10.0.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.10.0.exe)** (97 MB, Windows 10/11, 64-bit)
+**[Download VISION-AI-Setup-0.11.0.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.11.0.exe)** (97 MB, Windows 10/11, 64-bit)
 
 Double-click it. On a PC without VISION AI it **installs** it; on a PC that already has it, it
 **updates** that copy in place and keeps every recorded vehicle, photo, camera, user and setting.
@@ -14,7 +14,23 @@ Then follow [START_HERE.md](START_HERE.md).
 
 All setup files and their SHA-256 checksums are on the
 [`downloads` branch](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/tree/downloads).
-What is new: [0.9 report](docs/reports/VISION_AI_v0.9_Update.md).
+
+## Versions
+
+The newest version is at the top. To see which version a PC runs: **Settings → System health**
+(or the Windows *Apps* list). The setup file of the newest version always updates an older copy.
+
+| Version | Date | What changed | Setup file | Details |
+|---|---|---|---|---|
+| **0.11.0** (latest) | 2026-12-17 | Headlight and sun glare: plate contrast boost (night, rain and fog measured); optional campus e-mail sign-in (Supabase) and photo upload (Cloudflare R2) | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.11.0.exe) | [report](docs/reports/VISION_AI_v0.11_Update.md) |
+| 0.10.0 | 2026-12-17 | Tilted plates read in the photo check; Cameras page says how to fix a blurred picture; dashboard in its own window | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.10.0.exe) | [report](docs/reports/VISION_AI_v0.10_Update.md) |
+| 0.9.0 | 2026-12-15 | Testing phase with Excel reports, camera grids up to 4×4, live video at camera speed, one passage per vehicle per gate, one setup file that installs or updates | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.9.0.exe) | [report](docs/reports/VISION_AI_v0.9_Update.md) |
+| 0.8.1 | 2026-12-13 | Test results kept apart from real data; phone camera form fixed | | |
+| 0.8.0 | 2026-12-13 | Plate reader fine-tuned on Indian plates, safer auto-accept, smooth live video, auto-rickshaw check, update installer | | [report](docs/reports/VISION_AI_v0.8_Model_Update.md) |
+| 0.7.0 | 2026-12-13 | Dashboard redesigned as a gate control room, cameras grouped by gate | | |
+| 0.6.0 | 2026-12-11 | Windows setup wizard, college and VISION AI logos, registered-vehicles list | | |
+| 0.5.0 | 2026-12-11 | Phase 1 complete, Phase 1.5 validation fixes | | [report](docs/reports/VISION_AI_Phase1.5_Validation_Report.md) |
+| 0.4.0 | 2026-12-10 | First VISION AI: live camera engine, plate locking, entry log, dashboard | | [report](docs/reports/VISION_AI_Phase1_Report.md) |
 
 [![Actions status](https://github.com/ankandrew/fast-alpr/actions/workflows/test.yaml/badge.svg)](https://github.com/ankandrew/fast-alpr/actions)
 [![Actions status](https://github.com/ankandrew/fast-alpr/actions/workflows/release.yaml/badge.svg)](https://github.com/ankandrew/fast-alpr/actions)
@@ -44,8 +60,9 @@ model of your choice.
 
 `fast-alpr` itself only reads images. The `vision_ai` package turns it into a local gate system: vehicle
 detection and tracking, plate reading voted over each vehicle's passage, IN/OUT direction, one event per
-vehicle with photo evidence, a review queue for uncertain readings, and a signed-in dashboard. Everything
-runs on the gate PC; no cloud service is used.
+vehicle with photo evidence, a review queue for uncertain readings, and a signed-in dashboard. Recognition
+always runs on the gate PC. Campus e-mail sign-in (Supabase) and photo upload to a private Cloudflare R2
+bucket are optional and off by default ([set-up, keys and commands](docs/CLOUD_SETUP.md)).
 
 ```powershell
 pip install -e ".[onnx,dashboard]"
@@ -65,6 +82,7 @@ Add cameras in the dashboard (*Settings → Cameras*): an Android phone running 
 | [Models and licences](docs/vision-ai-models.md) | |
 | [Testing and accuracy evaluation](docs/vision-ai-testing.md) | |
 | [Architecture](docs/vision-ai-architecture.md) | |
+| [Campus cloud: Supabase sign-in, Cloudflare R2 photos, every key and command](docs/CLOUD_SETUP.md) | |
 
 The dashboard is only reachable from the gate PC unless started with `--host 0.0.0.0 --allow-lan`. Do not
 expose it to the internet. Accuracy on Indian plates has not been measured yet; uncertain readings go to

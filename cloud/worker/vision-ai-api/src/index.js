@@ -49,6 +49,7 @@ import {
   listCampusDevices,
   listEventMedia,
   lookupEvent,
+  registerGateEvent,
   updateContinuous,
   updateDevice,
   updateEventMedia,
@@ -283,6 +284,15 @@ async function route(request, env) {
     return uploadInit(env, device, parseJson(raw), limits);
   }
 
+  // ---- gate events (the gate PC reports its own events before uploading their evidence) -----
+  if (method === "POST" && path === "/v1/events") {
+    const raw = await readBody(request);
+    const device = await authenticateDevice(request, env, raw, limits);
+    const ev = gateEventFromBody(parseJson(raw));
+    const saved = await registerGateEvent(env, device.id, ev);
+    return json({ ok: true, event_id: ev.event_id, created: Boolean(saved && saved.created) }, 200);
+  }
+
   let m = /^\/v1\/uploads\/([A-Za-z0-9-]{8,64})(?:\/(parts|complete|abort))?$/.exec(path);
   if (m) {
     const [, mediaId, action] = m;
@@ -425,6 +435,36 @@ async function route(request, env) {
 }
 
 // ---- upload handlers ------------------------------------------------------------------------
+const GATE_EVENT_STATUSES = ["accepted", "pending", "rejected", "confirmed", "corrected"];
+const DIRECTIONS = ["IN", "OUT", "UNKNOWN"];
+
+/** Validate a gate event report. Campus and gate are never taken from the body. */
+export function gateEventFromBody(data) {
+  const eventId = String(data.event_id || "");
+  validateEventId(eventId);
+  const status = String(data.status || "");
+  if (!GATE_EVENT_STATUSES.includes(status)) throw new ValidationError("status is not valid");
+  const direction = String(data.direction || "UNKNOWN").toUpperCase();
+  if (!DIRECTIONS.includes(direction)) throw new ValidationError("direction is not valid");
+  const when = new Date(String(data.occurred_at || ""));
+  if (Number.isNaN(when.getTime())) throw new ValidationError("occurred_at is not a valid time");
+  const plate = String(data.plate || "").toUpperCase();
+  if (!/^[A-Z0-9]{0,16}$/.test(plate)) throw new ValidationError("plate has an invalid format");
+  const cameraId = String(data.camera_id || "").slice(0, 64);
+  if (cameraId) validateCameraId(cameraId);
+  const conf = Number(data.ocr_confidence || 0);
+  return {
+    event_id: eventId,
+    camera_id: cameraId,
+    occurred_at: when.toISOString(),
+    direction,
+    vehicle_type: String(data.vehicle_type || "unknown").replace(/[^a-z_-]/g, "").slice(0, 32) || "unknown",
+    plate,
+    status,
+    ocr_confidence: Number.isFinite(conf) ? Math.min(Math.max(conf, 0), 1) : 0,
+  };
+}
+
 async function uploadInit(env, device, data, limits) {
   const kind = String(data.kind || "");
   const continuous = kind === CONTINUOUS_KIND || data.recording_date !== undefined;

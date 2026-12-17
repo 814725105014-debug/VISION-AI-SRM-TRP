@@ -214,6 +214,23 @@ MIGRATIONS: list[tuple[int, str, str]] = [
           OR (camera_id LIKE 'video-%' AND camera_id NOT IN (SELECT id FROM cameras));
         """,
     ),
+    (
+        6,
+        "cloud upload progress",
+        # Which events (and which version of each) were sent to the campus cloud. Deleting an
+        # event locally removes its row; nothing here is needed for the gate to work offline.
+        """
+        CREATE TABLE cloud_sync (
+            event_id TEXT PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
+            sent_version REAL NOT NULL DEFAULT 0,
+            state TEXT NOT NULL CHECK (state IN ('sent', 'retry', 'failed')),
+            tries INTEGER NOT NULL DEFAULT 0,
+            next_try REAL NOT NULL DEFAULT 0,
+            error TEXT NOT NULL DEFAULT '',
+            updated_at REAL NOT NULL
+        );
+        """,
+    ),
 ]
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

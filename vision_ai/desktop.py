@@ -123,7 +123,7 @@ def _tray_image():
     from PIL import Image  # type: ignore[import-not-found]  # noqa: PLC0415
 
     logo = Path(__file__).resolve().parent / "static" / "vision-ai-logo.png"
-    return Image.open(logo).convert("RGBA").resize((64, 64), Image.LANCZOS)
+    return Image.open(logo).convert("RGBA").resize((64, 64), Image.Resampling.LANCZOS)
 
 
 def run_tray(open_it, stop) -> None:

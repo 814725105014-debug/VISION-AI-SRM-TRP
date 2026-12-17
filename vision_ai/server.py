@@ -31,7 +31,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Streamin
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from vision_ai import live, testdata
+from vision_ai import __version__, live, testdata
 from vision_ai import models as model_registry
 from vision_ai.auth import (
     MIN_LOGIN_LENGTH,
@@ -44,6 +44,7 @@ from vision_ai.auth import (
     verify_password,
 )
 from vision_ai.cameras import CameraSourceError, redact, validate_source
+from vision_ai.cloud import CloudSync, CloudUnavailableError, cloud_sign_in, is_cloud_user
 from vision_ai.config import CameraConfig, LineConfig
 from vision_ai.db import DIRECTIONS, VEHICLE_CATEGORIES, EventQuery, start_of_day
 from vision_ai.detectors import VEHICLE_TYPES
@@ -137,6 +138,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     data_dir: Path = Path("data"),
     secure_cookies: bool = False,
     retention: RetentionWorker | None = None,
+    cloud: CloudSync | None = None,
 ) -> FastAPI:
     db = engine.db
     throttle = LoginThrottle()
@@ -144,7 +146,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     usage_cache = {"at": 0.0, "bytes": 0}
     setup_lock = threading.Lock()
     app = FastAPI(
-        title="VISION AI", version="0.2.0", docs_url=None, redoc_url=None, openapi_url=None
+        title="VISION AI", version=__version__, docs_url=None, redoc_url=None, openapi_url=None
     )
 
     @app.exception_handler(RequestValidationError)
@@ -231,14 +233,23 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
             raise HTTPException(
                 429, f"Too many failed attempts. Try again in {int(wait // 60) + 1} min."
             )
-        user = db.get_user(body.username)
-        if not user:
-            dummy_verify(body.password)
-        ok = (
-            user is not None
-            and not user["disabled"]
-            and verify_password(body.password, user["password_hash"])
-        )
+        if is_cloud_user(engine.settings.cloud, body.username):  # campus account (Supabase)
+            try:
+                user = cloud_sign_in(db, engine.settings.cloud, body.username, body.password)
+            except CloudUnavailableError as exc:
+                raise HTTPException(
+                    503, "Campus sign-in unreachable; use a local account."
+                ) from exc
+            ok = user is not None and not user["disabled"]
+        else:
+            user = db.get_user(body.username)
+            if not user:
+                dummy_verify(body.password)
+            ok = (
+                user is not None
+                and not user["disabled"]
+                and verify_password(body.password, user["password_hash"])
+            )
         if not ok or user is None:
             throttle.failure(*keys)
             db.audit(body.username, "login_failed", {}, client)
@@ -286,6 +297,8 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         }
         out["user"] = user
         out["testing"] = engine.settings.testing.active
+        out["app_version"] = __version__
+        out["cloud"] = cloud.status() if cloud else None
         return out
 
     # ---- events -----------------------------------------------------------------------------

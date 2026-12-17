@@ -88,10 +88,11 @@ def cmd_run(args) -> int:
         lock.release()
 
 
-def _run(args, data_dir, models_dir) -> int:
+def _run(args, data_dir, models_dir) -> int:  # noqa: PLR0915 - the start-up steps, in order
     import uvicorn  # noqa: PLC0415
 
     from vision_ai.cameras import CameraSourceError, validate_source  # noqa: PLC0415
+    from vision_ai.cloud import CloudSync  # noqa: PLC0415
     from vision_ai.config import CameraConfig, LineConfig  # noqa: PLC0415
     from vision_ai.engine import Engine  # noqa: PLC0415
     from vision_ai.evidence import EvidenceStore, RetentionWorker  # noqa: PLC0415
@@ -146,8 +147,10 @@ def _run(args, data_dir, models_dir) -> int:
     evidence = EvidenceStore(data_dir / "evidence")
     engine = Engine(db, evidence, model_dir=models_dir)
     retention = RetentionWorker(db, evidence, engine.get_settings, data_dir=data_dir)
+    cloud = CloudSync(db, evidence, engine.get_settings, data_dir)
     engine.start()
     retention.start()
+    cloud.start()
     if db.count_users() == 0:
         print(
             "\n  No user accounts yet. Create one in another window:\n"
@@ -162,7 +165,11 @@ def _run(args, data_dir, models_dir) -> int:
     shown = "localhost" if host in LOOPBACK else host
     print(f"\n  VISION AI dashboard -> {scheme}://{shown}:{args.port}\n")
     app = create_app(
-        engine, data_dir=data_dir, secure_cookies=bool(args.ssl_certfile), retention=retention
+        engine,
+        data_dir=data_dir,
+        secure_cookies=bool(args.ssl_certfile),
+        retention=retention,
+        cloud=cloud,
     )
     server = uvicorn.Server(
         uvicorn.Config(
@@ -183,6 +190,7 @@ def _run(args, data_dir, models_dir) -> int:
     finally:
         RUNNING.remove(server)
         retention.stop()
+        cloud.stop()
         engine.stop()
         db.close()
     return 0
@@ -285,6 +293,84 @@ def cmd_user(args) -> int:
     elif args.action == "delete":
         print("Deleted." if db.delete_user(args.username) else "No such user.")
     return 0
+
+
+# ---- campus cloud --------------------------------------------------------------------------
+def cmd_cloud(args) -> int:
+    from vision_ai import __version__, cloud  # noqa: PLC0415
+    from vision_ai.evidence import EvidenceStore  # noqa: PLC0415
+
+    db = _db(args)
+    data_dir, _ = _paths(args)
+    settings = db.load_settings()
+    cfg = settings.cloud
+    if args.action == "setup":
+        patch = {
+            k: v
+            for k, v in {
+                "supabase_url": args.supabase_url,
+                "publishable_key": args.publishable_key,
+                "campus_id": args.campus,
+                "api_url": args.api_url,
+                "supabase_login": args.login,
+                "upload": args.upload,
+                "upload_kinds": args.kinds.split(",") if args.kinds else None,
+                "include_tests": args.include_tests,
+            }.items()
+            if v is not None
+        }
+        try:
+            settings = settings.merged({"cloud": patch})
+        except ValueError as exc:
+            raise SystemExit(f"Not saved: {exc}") from exc
+        db.save_settings(settings, user="cli")
+        db.audit("cli", "cloud_settings_saved", patch)
+        print("Saved. Restart VISION AI so the running program uses them.")
+        cfg = settings.cloud
+    if args.action == "activate":
+        if not cfg.api_url:
+            raise SystemExit("Set the Worker address first: cloud setup --api-url https://...")
+        if not args.device_id or not args.code:
+            raise SystemExit("Give --device-id and --code (the vac_... code from the admin).")
+        from vision_ai.gate_uploader import AlreadyActivated, GateClient  # noqa: PLC0415
+
+        path = cloud.credentials_path(data_dir)
+        try:
+            GateClient.activate(
+                cfg.api_url,
+                args.device_id,
+                args.code,
+                creds_path=path,
+                platform=sys.platform,
+                agent_version=f"vision-ai/{__version__}",
+            )
+        except AlreadyActivated as exc:
+            raise SystemExit(f"{exc}. Credentials: {path}") from exc
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            raise SystemExit(f"Activation failed: {exc}") from exc
+        db.audit("cli", "cloud_device_activated", {"device_id": args.device_id})
+        print(f"Activated. Device credentials saved (owner-only) in {path}")
+        return 0
+    if args.action == "test-login":
+        if not args.email:
+            raise SystemExit("Give --email of a Supabase account.")
+        try:
+            role = cloud.supabase_role(cfg, args.email.strip().lower(), _ask_secret())
+        except cloud.CloudUnavailableError as exc:
+            raise SystemExit(f"Supabase not reachable: {exc}") from exc
+        print(f"Signs in as: {role}" if role else "Refused (wrong password, campus or role).")
+        return 0 if role else 1
+    sync = cloud.CloudSync(db, EvidenceStore(data_dir / "evidence"), lambda: settings, data_dir)
+    if args.action == "sync":
+        print(json.dumps(sync.run_once(), indent=1))
+        if sync.last_error:
+            print(sync.last_error)
+    print(json.dumps({"settings": cfg.model_dump(), **sync.status()}, indent=1, default=str))
+    return 0
+
+
+def _ask_secret() -> str:
+    return os.environ.get("VISION_AI_PASSWORD") or getpass.getpass("Password (hidden): ")
 
 
 # ---- cameras -------------------------------------------------------------------------------
@@ -550,6 +636,23 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one flat parse
     e.add_argument("--tolerance", type=float, default=5.0, help="events: match window in seconds")
     e.add_argument("--report", help="also write the JSON report here")
 
+    cl = sub.add_parser(
+        "cloud", parents=[common], help="campus cloud: Supabase sign-in and photo upload"
+    )
+    cl.add_argument("action", choices=["setup", "activate", "status", "sync", "test-login"])
+    cl.add_argument("--supabase-url", help="https://<project>.supabase.co")
+    cl.add_argument("--publishable-key", help="sb_publishable_... (public key)")
+    cl.add_argument("--campus", help="campus id in the accounts' app_metadata, e.g. srm-trp")
+    cl.add_argument("--api-url", help="the vision-ai-api Worker, https://...workers.dev")
+    onoff = argparse.BooleanOptionalAction
+    cl.add_argument("--login", action=onoff, default=None, help="Supabase sign-in on/off")
+    cl.add_argument("--upload", action=onoff, default=None, help="photo upload on/off")
+    cl.add_argument("--kinds", help="photos to upload: plate,vehicle,frame")
+    cl.add_argument("--include-tests", action=onoff, default=None)
+    cl.add_argument("--device-id", help="activate: the device id the admin registered")
+    cl.add_argument("--code", help="activate: the one-time vac_... activation code")
+    cl.add_argument("--email", help="test-login: a Supabase account e-mail")
+
     x = sub.add_parser(
         "export-verified", parents=[common], help="export human-verified plate crops"
     )
@@ -581,6 +684,7 @@ def main(argv: list[str] | None = None) -> int:
         "benchmark": cmd_benchmark,
         "evaluate": cmd_evaluate,
         "export-verified": cmd_export_verified,
+        "cloud": cmd_cloud,
     }
     return handlers[args.cmd](args)
 

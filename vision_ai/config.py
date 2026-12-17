@@ -11,6 +11,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Provider = Literal["auto", "cpu", "cuda", "directml", "openvino"]
+PhotoKind = Literal["plate", "vehicle", "frame"]
+# Plate and vehicle crops by default; the full scene (people, other cars) only when asked for.
+DEFAULT_UPLOAD: tuple[PhotoKind, ...] = ("plate", "vehicle")
 
 
 class _Section(BaseModel):
@@ -47,6 +50,8 @@ class OcrSettings(_Section):
     min_plate_width_px: int = Field(60, ge=8, le=1000)
     min_sharpness: float = Field(10.0, ge=0.0, le=5000.0)  # variance of Laplacian; 0 disables
     low_light_enhance: bool = True
+    # Gentle CLAHE on plate crops with headlight or sun glare, before reading.
+    contrast_boost: bool = True
     low_light_brightness: float = Field(70.0, ge=0.0, le=255.0)
     two_row_split: bool = True  # also read squarish plates as two stacked rows
     two_row_max_aspect: float = Field(2.2, ge=1.0, le=4.0)
@@ -67,6 +72,7 @@ class OcrSettings(_Section):
         return {
             "indian_repair": self.indian_repair,
             "low_light_enhance": self.low_light_enhance,
+            "contrast_boost": self.contrast_boost,
             "low_light_brightness": self.low_light_brightness,
             "two_row_split": self.two_row_split,
             "two_row_max_aspect": self.two_row_max_aspect,
@@ -145,6 +151,29 @@ class TestingSettings(_Section):
     auto_clear_hours: float = Field(24.0, ge=0.0, le=2160.0)
 
 
+class CloudSettings(_Section):
+    # Optional campus cloud (Supabase sign-in, Cloudflare R2 evidence). Off by default: the gate
+    # works fully offline. None of these values is a secret; the device secret is kept in its own
+    # owner-only file (`<data>/cloud/device.json`), never in settings.
+    supabase_login: bool = False  # sign in with a campus e-mail managed in Supabase Auth
+    supabase_url: str = Field("", max_length=200)
+    publishable_key: str = Field("", max_length=200)  # sb_publishable_... (public by design)
+    campus_id: str = Field("srm-trp", pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")
+    upload: bool = False  # send events and their photos to the campus cloud
+    api_url: str = Field("", max_length=200)  # the vision-ai-api Worker
+    upload_kinds: list[PhotoKind] = Field(default_factory=lambda: list(DEFAULT_UPLOAD))
+    include_tests: bool = False  # trial results (testing phase, videos) stay on this PC
+    interval_s: float = Field(30.0, ge=5.0, le=3600.0)
+
+    @field_validator("supabase_url", "api_url")
+    @classmethod
+    def _https(cls, v: str) -> str:
+        v = v.strip().rstrip("/")
+        if v and not v.startswith("https://"):
+            raise ValueError("must start with https://")
+        return v
+
+
 class Settings(_Section):
     detection: DetectionSettings = Field(default_factory=DetectionSettings)
     ocr: OcrSettings = Field(default_factory=OcrSettings)
@@ -155,6 +184,7 @@ class Settings(_Section):
     storage: StorageSettings = Field(default_factory=StorageSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     testing: TestingSettings = Field(default_factory=TestingSettings)
+    cloud: CloudSettings = Field(default_factory=CloudSettings)
 
     def merged(self, patch: dict) -> Settings:
         """Return new validated settings with `patch` (nested dict) applied on top."""

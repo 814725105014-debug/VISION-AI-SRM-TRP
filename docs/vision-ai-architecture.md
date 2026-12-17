@@ -4,7 +4,7 @@ Decisions are recorded newest first. Proposed records need the project owner's s
 
 ## ADR-005: Keep inference and data on the gate PC; Phase 2 sync options
 
-**Status:** Proposed (Phase 2 is not approved; nothing here is implemented)  **Date:** 2026-12-11
+**Status:** Decided in 0.11 (2026-12-17): optional, outbound-only sync to Supabase + Cloudflare R2 (a managed variant of option B), off by default; see `docs/CLOUD_VERSION.md` and `docs/CLOUD_SETUP.md`  **Date:** 2026-12-11
 **Deciders:** Project owner (SRM TRP ANPR team), campus IT for any network change
 
 ### Context
@@ -69,8 +69,9 @@ privacy and a stored secret for less setup work. A is enough while there is one 
 
 ### Action items
 
-1. [ ] Owner decides A, B or C (and whether photos leave the gate PC at all).
-2. [ ] If B or C: write the data-sharing note for campus IT, then an implementation ADR.
+1. [x] Owner decided: Supabase (sign-in, event records) and Cloudflare R2 (plate and vehicle crops; full
+   frames only if switched on), outbound only, off by default (0.11).
+2. [ ] Write the data-sharing note for campus IT before switching photo upload on at a live gate.
 
 ---
 

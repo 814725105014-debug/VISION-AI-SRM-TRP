@@ -50,6 +50,25 @@ export function makeWorld() {
         const ev = events[body.p_event_id];
         return jsonRes(ev ? [ev] : []);
       }
+      if (fn === "vision_ai_register_gate_event") {
+        const dev = db.campus_devices.find((d) => d.id === body.p_device && !d.revoked_at);
+        if (!dev) return jsonRes({ code: "42501", message: "device not active" }, 403);
+        const prev = events[body.p_event_id];
+        if (prev && prev.device_row_id !== body.p_device) {
+          return jsonRes({ code: "42501", message: "event belongs to another device" }, 403);
+        }
+        events[body.p_event_id] = {
+          event_id: body.p_event_id,
+          gate: dev.gate_id,
+          camera_id: body.p_camera_id,
+          flagged: false,
+          demo: false,
+          device_row_id: body.p_device,
+          plate: body.p_plate,
+          status: body.p_status,
+        };
+        return jsonRes([{ event_id: body.p_event_id, created: !prev }]);
+      }
       if (fn === "vision_ai_claim_nonce") {
         const exists = db.device_request_nonces.some(
           (n) => n.device_row_id === body.p_device && n.nonce === body.p_nonce,

@@ -75,6 +75,30 @@ def enhance_low_light(img: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(cv2.merge((l_chan, a_chan, b_chan)), cv2.COLOR_LAB2BGR)
 
 
+GLARE_LEVEL = 245
+GLARE_SHARE = 0.10
+
+
+def has_glare(img: np.ndarray, share: float = GLARE_SHARE) -> bool:
+    """True when more than `share` of the crop is blown out (headlight or sun glare)."""
+    gray = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    return bool((gray >= GLARE_LEVEL).mean() > share)
+
+
+def boost_contrast(img: np.ndarray) -> np.ndarray:
+    """Gentle CLAHE on the luminance of a plate crop, worked at twice the size. Used only on
+    crops with glare: there it gave more exact reads and fewer confident wrong ones, while on
+    every crop it caused wrong auto-accepts in the video checks
+    (docs/reports/VISION_AI_v0.11_Update.md)."""
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
+    l_chan = lab[:, :, 0]
+    h, w = l_chan.shape
+    big = cv2.resize(l_chan, (w * 2, h * 2), interpolation=cv2.INTER_CUBIC)
+    big = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4)).apply(big)
+    lab[:, :, 0] = cv2.resize(big, (w, h), interpolation=cv2.INTER_AREA)
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+
+
 def split_rows(img: np.ndarray, overlap: float = 0.08) -> tuple[np.ndarray, np.ndarray]:
     """Top and bottom halves of a two-row plate, with a little overlap so characters on the
     boundary are not cut in half."""

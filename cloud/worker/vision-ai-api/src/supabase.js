@@ -280,3 +280,19 @@ export async function lookupEvent(env, eventId) {
   const rows = await sbRpc(env, "vision_ai_event_lookup", { p_event_id: eventId });
   return Array.isArray(rows) ? rows[0] || null : null;
 }
+
+/** Insert or update an event reported by a gate device (campus and gate come from the device). */
+export async function registerGateEvent(env, deviceRowId, ev) {
+  const rows = await sbRpc(env, "vision_ai_register_gate_event", {
+    p_device: deviceRowId,
+    p_event_id: ev.event_id,
+    p_camera_id: ev.camera_id,
+    p_occurred_at: ev.occurred_at,
+    p_direction: ev.direction,
+    p_vehicle_type: ev.vehicle_type,
+    p_plate: ev.plate,
+    p_status: ev.status,
+    p_ocr_confidence: ev.ocr_confidence,
+  });
+  return Array.isArray(rows) ? rows[0] || null : rows;
+}

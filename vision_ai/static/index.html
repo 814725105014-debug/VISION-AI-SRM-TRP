@@ -475,7 +475,7 @@ dialog::backdrop{background:rgba(3,6,11,.65)}
       <ul>
         <li><svg class="i" aria-hidden="true"><use href="#i-gate"/></svg>Entry and exit cameras for every gate</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Instant alarm for blocked vehicles</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Runs on this PC. No data leaves the campus</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Recognition runs on this PC. Cloud copies only if switched on</li>
       </ul>
       <div class="srmcard"><img src="/static/srm-logo.png" alt="SRM Group of Institutions, Tiruchirappalli" width="320" height="93"></div>
     </div>
@@ -483,7 +483,7 @@ dialog::backdrop{background:rgba(3,6,11,.65)}
     <h2>Sign in</h2>
     <p class="hint" id="loginHint">Gate console for security staff, operators and administrators.</p>
     <form id="loginForm" class="dlg" style="padding:14px 0 0">
-      <div class="field"><label for="lu">Username</label><input id="lu" type="text" autocomplete="username" required></div>
+      <div class="field"><label for="lu">Username or campus e-mail</label><input id="lu" type="text" autocomplete="username" required></div>
       <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
       <div class="result bad" id="loginErr" role="alert"></div>
       <button class="btn primary" type="submit">Sign in</button>
@@ -1480,6 +1480,7 @@ const LABELS = {
   plate_model: "Plate model", plate_conf: "Plate confidence threshold", provider: "Inference device", motion_gate: "Skip inference when nothing moves",
   motion_threshold: "Motion threshold", plate_only_tracks: "Track plates seen without a vehicle box", ocr_model: "OCR model",
   min_plate_width_px: "Minimum plate width (px)", min_sharpness: "Minimum sharpness (0 = off)", low_light_enhance: "Enhance dark plates",
+  contrast_boost: "Boost plate contrast (headlight and sun glare)",
   low_light_brightness: "Dark below brightness", two_row_split: "Also read as two-row plate", two_row_max_aspect: "Two-row if width/height ≤", two_row_extend: "Look below the plate for a second row",
   tilt_search_live: "Live cameras: also look for tilted plates (about twice the CPU)",
   indian_repair: "Repair look-alike characters (O/0, I/1…)", max_reads_per_track: "Max OCR reads per vehicle", settle_reads: "Stop after N agreeing reads",
@@ -1767,6 +1768,10 @@ async function setSystem(body){
       h("div", {class: "body"}, h("label", {class: "check"}, boxes, "Show detection boxes on the live video"),
         h("p", {class: "sub", text: "For checking what the system sees: vehicle and plate boxes with the plate read so far. Only in this browser tab, and only until you sign out; the gate staff always see the plain video."}))),
     h("div", {class: "sysgrid"},
+    card("VISION AI", [["Program version", s.app_version || "—"], ["Newest versions", "README on GitHub, table Versions"]]),
+    card("Campus cloud", s.cloud ? [["Campus e-mail sign-in", s.cloud.login ? "on (Supabase)" : "off"], ["Photo upload", s.cloud.upload ? (s.cloud.activated ? "on" : "on, but this PC is not activated") : "off"],
+      ["Last upload run", s.cloud.last_run ? when(s.cloud.last_run) : "not yet"], ["Events sent", String(s.cloud.progress.sent || 0)], ["Waiting to retry", String(s.cloud.progress.retry || 0)],
+      ["Refused by the cloud", String(s.cloud.progress.failed || 0)], ["Problem", s.cloud.last_error || "none"]] : [["State", "not running"]]),
     card("AI models", [["Loaded", s.models.loaded ? "yes" : "no"], ["Version", s.models.version], ["Error", s.models.error || "none"]]),
     card("Computer", [["CPU", sys.cpu_percent != null ? `${sys.cpu_percent}% of ${sys.cpu_count} cores` : "—"], ["This program CPU", sys.process_cpu_percent != null ? `${sys.process_cpu_percent}%` : "—"],
       ["RAM", sys.ram_percent != null ? `${sys.ram_percent}% of ${sys.ram_total_gb} GB` : "—"], ["This program RAM", sys.process_rss_mb != null ? `${sys.process_rss_mb} MB` : "—"],

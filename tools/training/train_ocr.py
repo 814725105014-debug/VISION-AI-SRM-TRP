@@ -22,6 +22,13 @@ from fast_plate_ocr.train.model.loss import cce_loss  # noqa: E402
 sys.path.insert(0, str(Path(__file__).parent))
 import synth_plates as synth  # noqa: E402
 
+# Share of training images given a night / glare / weather condition (conditions.py); 0 = off.
+CONDITION_AUG = float(os.environ.get("VAI_CONDITION_AUG", "0"))
+if CONDITION_AUG:
+    from conditions import CONDITIONS  # noqa: E402
+
+    COND_FNS = list(CONDITIONS.values())
+
 HERE = Path(__file__).parent
 # Folder made by extract_plate_crops.py, with labels.json ({track: plate}) written by hand.
 DS = Path(os.environ.get("VAI_PLATE_DATASET", "data/training/plates"))
@@ -101,6 +108,8 @@ class Data(keras.utils.PyDataset):
                 img = light_aug(img, rng)
             else:
                 img, text = synth.sample(rng)
+            if CONDITION_AUG and rng.random() < CONDITION_AUG:
+                img = rng.choice(COND_FNS)(img, np.random.default_rng(rng.randrange(1 << 30)))
             xs.append(prep(img))
             ys.append(encode(text))
         return np.stack(xs).astype(np.float32), np.stack(ys)

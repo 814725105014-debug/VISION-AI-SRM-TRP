@@ -4,15 +4,11 @@ This folder holds everything for Phase 2: a private Cloudflare R2 bucket for evi
 Cloudflare Worker (`vision-ai-api`) that is the only gatekeeper, Supabase tables/RLS for media
 metadata, and a Python gate-device client. **Nothing in here is deployed to campus production.**
 
-> **Two independent products.** This repository (`VISION-AI-SRM-TRP-CLOUD`, branch
-> `feature/cloud-connected-version`) is the **CLOUD-CONNECTED** version: Supabase Auth/database,
-> Cloudflare R2 evidence storage and the Cloudflare Worker API, while the local ANPR engine and
-> SQLite database stay intact for offline processing and later synchronisation. The **ORIGINAL
-> LOCAL** application lives, untouched and read-only, in its own folder
-> (`VISION-AI-SRM-TRP`, branch `main`, commit `c0f1d6f`) and keeps using SQLite, its existing
-> local authentication and its existing evidence storage with no dependency on any cloud service.
-> Everything cloud-specific is confined to this `cloud/` folder plus the `.gitignore` entries and
-> `docs/CLOUD_VERSION.md`; the ANPR engine (`vision_ai/`) is unmodified from `main`.
+> **Connected to the gate application since 0.11.** The gate PC's VISION AI program reports
+> its events (`POST /v1/events`, stored in `public.gate_events`) and uploads their plate and
+> vehicle crops through this Worker; campus e-mail sign-in uses Supabase Auth. Both are optional
+> and off by default. Set-up with every key and command: [`docs/CLOUD_SETUP.md`](../docs/CLOUD_SETUP.md).
+> The gate client source is `vision_ai/gate_uploader.py`; `gate_client/gate_uploader.py` loads it.
 
 ```
   Gate PC (cloud/gate_client)                 Dashboard / review user
@@ -52,6 +48,7 @@ row to `ready`.
 | `supabase/migrations/20261216070351_phase2_security.sql` | RLS enable, campus-scoped policies, views, claim helper |
 | `supabase/migrations/20261216070418_phase2_view_grants_hardening.sql` | View/function/default-grant hardening |
 | `supabase/migrations/20261216070434_phase2_authenticated_select.sql` | Authenticated read grants on media tables, write lock-down |
+| `supabase/migrations/20261217090000_gate_events.sql` | 0.11: `gate_events` table (RLS, campus-scoped read), `vision_ai_register_gate_event` RPC, event lookup that also finds gate events |
 | `worker/vision-ai-api/` | Worker source (`src/`), config (`wrangler.toml` — `SUPABASE_PUBLISHABLE_KEY` in `[vars]`, `SUPABASE_SECRET_KEY` as a Wrangler secret), tests (`tests/`) |
 | `gate_client/gate_uploader.py` | Stdlib-only Python client + CLI for gate PCs |
 | `gate_client/test_gate_uploader.py` | 22 Python integration tests against the real Worker (Node dev server), including cross-platform credential-protection tests |
@@ -276,6 +273,7 @@ calls.
 | --- | --- | --- |
 | `GET /v1/health` | none | Liveness / config echo |
 | `POST /v1/devices/activate` | activation code | Exchange one-time code for device key + secret (once) |
+| `POST /v1/events` | device | Report a gate event (id, time, direction, vehicle type, plate, status); campus and gate come from the device; a device can only change its own events |
 | `POST /v1/uploads` | device | Validate + create row + return presigned plan (single or multipart) |
 | `POST /v1/uploads/{id}/parts` | device | More presigned part URLs (multipart) |
 | `POST /v1/uploads/{id}/complete` | device | Complete multipart (if any), verify object in R2, mark `ready` |
@@ -353,12 +351,12 @@ Three separate layers, counted separately (no overlap between them):
 
 | Layer | Command | Count |
 | --- | --- | --- |
-| Node Worker unit + route tests | `cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs` | **46 tests** = 17 unit (`tests/worker.test.mjs`, pure functions: validation, signing, SigV4 goldens, `keyIsAllowed`, `safeEqual`, Supabase key headers, static guards against legacy keys/duplicated DB helpers) + 29 route (`tests/worker.routes.test.mjs`, the full Worker `fetch` against an in-memory Supabase/R2 mock, incl. modern `sb_secret_` header discipline and admin/device regressions) |
+| Node Worker unit + route tests | `cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs` | **49 tests** = 3 gate-event route tests (`tests/worker.events.test.mjs`) + 17 unit (`tests/worker.test.mjs`, pure functions: validation, signing, SigV4 goldens, `keyIsAllowed`, `safeEqual`, Supabase key headers, static guards against legacy keys/duplicated DB helpers) + 29 route (`tests/worker.routes.test.mjs`, the full Worker `fetch` against an in-memory Supabase/R2 mock, incl. modern `sb_secret_` header discipline and admin/device regressions) |
 | Python integration tests | `python3 cloud/gate_client/test_gate_uploader.py` | **22 tests** (real `gate_uploader.py` client + CLI against the real Worker code running on the Node dev server; includes activation, event rejection, upload/idempotency, multipart, integrity, continuous retry, auth/replay, admin, and cross-platform credential protection: POSIX 0600, Windows NTFS ACL by SID, simulated Windows save/load/remediation, secret-redaction, and unauthorized-access checks; the Windows-only NTFS test is skipped on Linux and runs on Windows) |
 | Synthetic end-to-end script | `python3 cloud/tools/local_e2e.py` | **1 script** uploading all 5 synthetic files (`cloud/synthetic/`) through the Worker mock and downloading one back; not a unit/integration test suite and not counted in either number above |
 
 ```bash
-# Node Worker unit + route tests: 46 (17 unit + 29 route)
+# Node Worker unit + route tests: 49 (17 unit + 29 route + 3 gate events)
 cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs
 
 # Python gate client integration tests: 22 (21 pass + 1 Windows-only skip on Linux)

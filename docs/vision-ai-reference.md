@@ -239,6 +239,13 @@ session cookie; every request that changes something must also send the header `
   scripts, fonts or CDNs.
 - The activity log records sign-ins (including failures), reviews, exports, deletions and settings, camera
   and user changes.
+- Optional campus cloud (`docs/CLOUD_SETUP.md`), off by default:
+  - Campus e-mail sign-in checks the password with Supabase Auth over HTTPS, using only the public
+    publishable key. Access needs `app_metadata.campus_id` equal to this gate's campus and a known role.
+    Local accounts are unaffected and work offline.
+  - Photo upload uses a per-device key: an HMAC signature with a single-use nonce on every request. The
+    key is stored owner-only in `data/cloud/device.json` and can be revoked by a campus admin. The
+    Supabase secret key and R2 keys never reach the gate PC.
 
 ## Privacy and retention
 
@@ -251,6 +258,10 @@ do face recognition or identify people. Recommended practice:
   oldest images are deleted first when evidence storage passes **20 GB** (*Settings → Storage and
   security*). Retention runs every hour; *Apply retention now* runs it immediately.
 - Exports (CSV, training crops) leave the system's protection; store and delete them accordingly.
+- With campus cloud upload on, plate and vehicle crops and each event's plate, time, gate, direction and
+  status are also stored in the campus Supabase project and the private R2 bucket. Local retention does
+  not delete those copies: agree a retention period with campus IT and set it on the bucket (`cloud/r2/README.md`).
+  Full scene frames and trial results are not sent unless switched on.
 - Protect `data/` (it contains plates, images and camera addresses) with Windows account permissions and
   disk encryption (BitLocker).
 
