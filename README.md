@@ -74,7 +74,14 @@ pip install -e ".[onnx,dashboard]"
 python -m vision_ai models download          # once, about 39 MB (internet needed only here)
 python -m vision_ai user add admin --role admin
 python -m vision_ai run                      # then open http://127.0.0.1:8000
+python -m vision_ai scan path/to/image-folder --out data/scan --recursive
 ```
+
+`scan` handles still images (or folders of images), saves annotated copies and vehicle/plate crops,
+and writes `results.csv` plus `results.json` with raw, normalized and Indian-corrected OCR candidates,
+per-character confidence, and unreadable/not-detected status. A format-valid flag is only a syntax check,
+not proof that a plate was read correctly or an event was accepted. A still image cannot establish IN/OUT
+direction; use `replay` for videos and camera-passage events.
 
 Add cameras in the dashboard (*Settings → Cameras*): an Android phone running IP Webcam
 (`192.168.1.7:8080`), DroidCam, an RTSP CCTV camera on the local network, a USB webcam (`0`), or `demo`.

@@ -6,6 +6,7 @@
     python -m vision_ai camera add gate --name "Main gate" --source 192.168.1.7:8080 --mode line
     python -m vision_ai check 192.168.1.7:8080    test that a camera opens
     python -m vision_ai replay clip.mp4 ...       process a recording offline
+    python -m vision_ai scan image-or-folder --out results
     python -m vision_ai evaluate plates|events    accuracy reports
     python -m vision_ai benchmark clip.mp4        speed report for this PC
     python -m vision_ai export-verified --out d   human-verified plate crops for training
@@ -503,6 +504,37 @@ def cmd_replay(args) -> int:
     return 0
 
 
+def cmd_scan(args) -> int:
+    """Scan still images and export annotated images, crops, and OCR details."""
+    from vision_ai.config import Settings  # noqa: PLC0415
+    from vision_ai.detectors import load_models  # noqa: PLC0415
+    from vision_ai.scanner import scan_images  # noqa: PLC0415
+
+    settings = Settings()
+    if args.settings_from:
+        from vision_ai.db import Database  # noqa: PLC0415
+
+        settings = Database(args.settings_from).load_settings()
+    _, models_dir = _paths(args)
+    bundle = load_models(settings.detection, settings.ocr, models_dir)
+    rows = scan_images(
+        args.input,
+        args.out,
+        bundle,
+        settings,
+        recursive=args.recursive,
+        run_ocr=not args.detect_only,
+    )
+    counts: dict[str, int] = {}
+    for row in rows:
+        status = row.get("plate_status", "image_error")
+        counts[status] = counts.get(status, 0) + 1
+    print(f"Scanned {len(rows)} vehicle/plate rows from {args.input}")
+    print(json.dumps(counts, indent=2))
+    print(f"\nAnnotated images, crops, CSV, and JSON written to {args.out}")
+    return 0
+
+
 def cmd_benchmark(args) -> int:
     from vision_ai.engine import replay_video  # noqa: PLC0415
     from vision_ai.metrics import SystemMonitor  # noqa: PLC0415
@@ -647,6 +679,17 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one flat parse
     r.add_argument("--every", type=int, default=1, help="process every Nth frame")
     r.add_argument("--no-motion-gate", action="store_true")
 
+    scan = sub.add_parser(
+        "scan", parents=[common], help="detect and extract plates from an image or image folder"
+    )
+    scan.add_argument("input", help="image file or folder containing images")
+    scan.add_argument("--out", default="data/scan", help="output folder for crops and reports")
+    scan.add_argument("--recursive", action="store_true", help="scan nested folders too")
+    scan.add_argument(
+        "--detect-only", action="store_true", help="skip OCR and export detections only"
+    )
+    scan.add_argument("--settings-from", help="use OCR/model settings from a database")
+
     b = sub.add_parser(
         "benchmark", parents=[common], help="measure speed of every stage on this PC"
     )
@@ -720,6 +763,7 @@ def main(argv: list[str] | None = None) -> int:
         "user": cmd_user,
         "camera": cmd_camera,
         "replay": cmd_replay,
+        "scan": cmd_scan,
         "benchmark": cmd_benchmark,
         "evaluate": cmd_evaluate,
         "export-verified": cmd_export_verified,
