@@ -28,7 +28,7 @@ def api(tmp_path, gate_scene):
         db.upsert_user(name, hash_password(PW), role)
     evidence = EvidenceStore(tmp_path / "evidence")
     engine = Engine(db, evidence, bundle=make_bundle(scene_cls([])))
-    app = create_app(engine, data_dir=tmp_path)
+    app = create_app(engine, data_dir=tmp_path, firebase_enabled=False)
 
     def client(user: str | None = None) -> TestClient:
         c = TestClient(app)
@@ -386,6 +386,7 @@ def test_cli_first_account_is_admin_and_short_password_is_explained(tmp_path, mo
         create_app(
             Engine(Database(tmp_path / "vision_ai.db"), EvidenceStore(tmp_path / "e")),
             data_dir=tmp_path,
+            firebase_enabled=False,
         )
     )
     r = client.post("/api/login", json={"username": "boss", "password": PW}, headers=H)

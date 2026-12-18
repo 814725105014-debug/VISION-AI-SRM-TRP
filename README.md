@@ -4,7 +4,7 @@
 
 ## ⬇️ Download for Windows
 
-**[Download VISION-AI-Setup-0.12.1.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe)** (97 MB, Windows 10/11, 64-bit)
+**Latest published installer: [VISION-AI-Setup-0.12.1.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe)** (97 MB, Windows 10/11, 64-bit). Version 0.12.2 is in development; no 0.12.2 installer has been released.
 
 Double-click it. On a PC without VISION AI it **installs** it; on a PC that already has it, it
 **updates** that copy in place and keeps every recorded vehicle, photo, camera, user and setting.
@@ -22,7 +22,8 @@ The newest version is at the top. To see which version a PC runs: **Settings →
 
 | Version | Date | What changed | Setup file | Details |
 |---|---|---|---|---|
-| **0.12.1** (latest) | 2026-12-17 | Opening VISION AI twice while it loads brings the first window forward instead of an error; the log names the version | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |
+| **0.12.2** (in development) | — | Firebase Authentication for the fixed verified admin UID; reviewed-event metadata sync to Supabase with offline queue, without media uploads. Installer and real sign-in test not yet complete | — | [report](docs/reports/VISION_AI_v0.12.2_Update.md) |
+| 0.12.1 (latest published) | 2026-12-17 | Opening VISION AI twice while it loads brings the first window forward instead of an error; the log names the version | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |
 | 0.12.0 | 2026-12-17 | VISION AI in its own program window (not a browser); closing it keeps recording; sign-in with Firebase e-mail accounts, approved and given roles by the administrator | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.0.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |
 | 0.11.0 | 2026-12-17 | Headlight and sun glare: plate contrast boost (night, rain and fog measured); optional campus e-mail sign-in (Supabase) and photo upload (Cloudflare R2) | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.11.0.exe) | [report](docs/reports/VISION_AI_v0.11_Update.md) |
 | 0.10.0 | 2026-12-17 | Tilted plates read in the photo check; Cameras page says how to fix a blurred picture; dashboard in its own window | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.10.0.exe) | [report](docs/reports/VISION_AI_v0.10_Update.md) |
@@ -63,8 +64,9 @@ model of your choice.
 `fast-alpr` itself only reads images. The `vision_ai` package turns it into a local gate system: vehicle
 detection and tracking, plate reading voted over each vehicle's passage, IN/OUT direction, one event per
 vehicle with photo evidence, a review queue for uncertain readings, and a signed-in dashboard. Recognition
-always runs on the gate PC. Campus e-mail sign-in (Firebase or Supabase) and photo upload to a private Cloudflare R2
-bucket are optional and off by default ([set-up, keys and commands](docs/CLOUD_SETUP.md)).
+always runs on the gate PC. In the 0.12.2 work-in-progress, Firebase Authentication is used for the fixed verified admin,
+and only reviewed event metadata syncs to Supabase; photos and videos stay local. The separate 0.12.1
+optional Worker/R2 cloud upload feature remains off by default ([cloud setup](docs/CLOUD_SETUP.md)).
 
 ```powershell
 pip install -e ".[onnx,dashboard]"
@@ -88,7 +90,7 @@ Add cameras in the dashboard (*Settings → Cameras*): an Android phone running 
 
 The dashboard is only reachable from the gate PC unless started with `--host 0.0.0.0 --allow-lan`. Do not
 expose it to the internet. Accuracy on Indian plates has not been measured yet; uncertain readings go to
-the review queue instead of being recorded as registrations.
+the review queue instead of being recorded as registrations. Firebase handles sign-in; the 0.12.2 work-in-progress syncs reviewed event metadata to Supabase only. See [Firebase + Supabase sync](docs/firebase-cloud-sync.md).
 
 ## 📋 Table of Contents
 

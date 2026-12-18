@@ -687,6 +687,7 @@ const LEVEL = {security: 1, operator: 2, admin: 3};
 const TYPES = ["motorcycle","scooter","car","bus","van","truck","auto_rickshaw","bicycle","unknown"];
 let pendingPreset = null;
 let me = null, cameras = [], activeCam = null, latest = [], page = 0, es = null, statusTimer = null;
+let firebaseAuthRequired = false;
 
 /* ---------- helpers ---------- */
 function h(tag, attrs = {}, ...kids){
@@ -787,6 +788,12 @@ function showLogin(){
   $("#loginForm").hidden = false; $("#setupForm").hidden = true;
   $("#loginView h2").textContent = "Sign in"; $("#loginHint").textContent = "Gate console for security staff, operators and administrators.";
   api("/api/health").then((hl) => {
+    firebaseAuthRequired = Boolean(hl.firebase_auth_required);
+    if (firebaseAuthRequired) {
+      $("#loginForm label[for=lu]").textContent = "SRM TRP Firebase email";
+      $("#loginHint").textContent = "Sign in with your SRM TRP Firebase account (verified administrator).";
+      return;
+    }
     if (hl.users_configured) return;
     $("#loginForm").hidden = true; $("#setupForm").hidden = false;
     $("#loginView h2").textContent = "Welcome to VISION AI";
@@ -810,6 +817,8 @@ $("#logout").onclick = async () => { tryLS(() => sessionStorage.removeItem("vai-
 
 async function start(){
   try { me = await api("/api/me"); } catch { return; }
+  firebaseAuthRequired = me.auth_provider === "firebase";
+  document.querySelectorAll('[data-set="users"]').forEach((el) => { el.hidden = firebaseAuthRequired; });
   $("#loginView").hidden = true; document.body.classList.remove("anon");
   $("#who").textContent = me.username; $("#whoRole").textContent = me.role; $("#avatar").textContent = me.username.slice(0, 1);
   $("#logout").title = `Signed in as ${me.username} (${me.role})`;
@@ -1747,7 +1756,7 @@ async function setUsers(body){
 async function setSystem(body){
   const s = await api("/api/status");
   const gb = (b) => `${(b / 1024 ** 3).toFixed(2)} GB`;
-  const card = (title, rows, wide) => h("section", {class: `panel${wide ? " wide" : ""}`}, h("header", {}, h("h2", {text: title})), h("div", {class: "body"}, h("dl", {class: "kv"}, rows.flatMap(([k, v]) => [h("dt", {text: k}), h("dd", {text: v ?? "—"})]))));
+  const card = (title, rows, wide, extra = null) => h("section", {class: `panel${wide ? " wide" : ""}`}, h("header", {}, h("h2", {text: title})), h("div", {class: "body"}, h("dl", {class: "kv"}, rows.flatMap(([k, v]) => [h("dt", {text: k}), h("dd", {text: v ?? "—"})])), extra));
   const sys = s.system;
   const share = (ct, part, whole) => {
     if (!ct) return "—";
@@ -1763,7 +1772,13 @@ async function setSystem(body){
       ["Plates too small to read", c.pipeline ? `${c.pipeline.counters.ocr_skipped_small ?? 0} (below Minimum plate width)` : "—"],
       ["Counters", c.pipeline ? Object.entries(c.pipeline.counters).filter(([k]) => k !== "last_error").map(([k, v]) => `${k}=${v}`).join(", ") : "—"],
       ["Last error", c.error || c.pipeline?.counters?.last_error || "none"]], true); });
-  const boxes = h("input", {type: "checkbox", checked: boxesOn(), onchange: () => { tryLS(() => boxes.checked ? sessionStorage.setItem("vai-boxes", "1") : sessionStorage.removeItem("vai-boxes")); videoFor = null; dashKey = ""; toast(boxes.checked ? "Detection boxes are shown on the live video in this browser tab." : "Detection boxes are hidden."); }});
+  const cloudTest = s.cloud_sync?.provider === "Firebase Auth + Supabase" ? h("button", {class: "btn", type: "button", onclick: async (ev) => {
+    const button = ev.currentTarget; button.disabled = true; button.textContent = "Testing…";
+    try { const result = await api("/api/cloud/smoke-test", {method: "POST"}); toast(result.message); button.textContent = "Test succeeded"; }
+    catch (e) { toast(e.message); button.textContent = "Test again"; }
+    finally { button.disabled = false; }
+  }}, "Test Firebase → Supabase with synthetic data") : null;
+  const boxes = h("input",  {type: "checkbox", checked: boxesOn(), onchange: () => { tryLS(() => boxes.checked ? sessionStorage.setItem("vai-boxes", "1") : sessionStorage.removeItem("vai-boxes")); videoFor = null; dashKey = ""; toast(boxes.checked ? "Detection boxes are shown on the live video in this browser tab." : "Detection boxes are hidden."); }});
   body.replaceChildren(h("section", {class: "panel", style: "margin-bottom:14px"}, h("header", {}, h("h2", {text: "Detection check"})),
       h("div", {class: "body"}, h("label", {class: "check"}, boxes, "Show detection boxes on the live video"),
         h("p", {class: "sub", text: "For checking what the system sees: vehicle and plate boxes with the plate read so far. Only in this browser tab, and only until you sign out; the gate staff always see the plain video."}))),
@@ -1772,6 +1787,7 @@ async function setSystem(body){
     card("Campus cloud", s.cloud ? [["Campus e-mail sign-in", s.cloud.login ? "on (Supabase)" : "off"], ["Photo upload", s.cloud.upload ? (s.cloud.activated ? "on" : "on, but this PC is not activated") : "off"],
       ["Last upload run", s.cloud.last_run ? when(s.cloud.last_run) : "not yet"], ["Events sent", String(s.cloud.progress.sent || 0)], ["Waiting to retry", String(s.cloud.progress.retry || 0)],
       ["Refused by the cloud", String(s.cloud.progress.failed || 0)], ["Problem", s.cloud.last_error || "none"]] : [["State", "not running"]]),
+    card("Firebase login · Supabase metadata", [["Login", s.cloud_sync?.signed_in ? "Firebase signed in" : "not signed in"], ["Backend", s.cloud_sync?.connected ? "Supabase connected" : "waiting/offline"], ["Pending metadata", String(s.cloud_sync?.pending_events ?? 0)], ["Last sync", s.cloud_sync?.last_sync_at ? when(s.cloud_sync.last_sync_at) : "not yet"], ["Problem", s.cloud_sync?.last_error || "none"]], false, cloudTest),
     card("AI models", [["Loaded", s.models.loaded ? "yes" : "no"], ["Version", s.models.version], ["Error", s.models.error || "none"]]),
     card("Computer", [["CPU", sys.cpu_percent != null ? `${sys.cpu_percent}% of ${sys.cpu_count} cores` : "—"], ["This program CPU", sys.process_cpu_percent != null ? `${sys.process_cpu_percent}%` : "—"],
       ["RAM", sys.ram_percent != null ? `${sys.ram_percent}% of ${sys.ram_total_gb} GB` : "—"], ["This program RAM", sys.process_rss_mb != null ? `${sys.process_rss_mb} MB` : "—"],
