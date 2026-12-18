@@ -1,14 +1,19 @@
 """Offline replay output and argument validation tests."""
+# pylint: disable=invalid-name,no-member  # mocks mirror OpenCV's C++ API
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, cast
 
 import numpy as np
 import pytest
 
 from vision_ai import engine
+from vision_ai.config import CameraConfig, Settings
+from vision_ai.db import Database
+from vision_ai.detectors import ModelBundle
+from vision_ai.evidence import EvidenceStore
 
 
 class FakeCapture:
@@ -65,13 +70,13 @@ class FakePipeline:
     def __init__(self, *_args, **_kwargs) -> None:
         self.timestamps: list[float] = []
 
-    def process_frame(self, frame: np.ndarray, ts: float) -> list[dict]:
+    def process_frame(self, _frame: np.ndarray, ts: float) -> list[dict]:
         self.timestamps.append(ts)
         return []
 
-    def draw_overlay(self, frame: np.ndarray) -> np.ndarray:
-        frame[0, 0] = (0, 255, 0)
-        return frame
+    def draw_overlay(self, _frame: np.ndarray) -> np.ndarray:
+        _frame[0, 0] = (0, 255, 0)
+        return _frame
 
     def flush(self) -> list[dict]:
         return []
@@ -86,18 +91,26 @@ def test_annotated_replay_samples_frames_and_creates_parent(monkeypatch, tmp_pat
 
     output = tmp_path / "nested" / "review.mp4"
     events, pipeline = engine.replay_video(
-        "source.mp4", None, None, None, None, None, every_nth=2, annotated_path=output
+        "source.mp4",
+        cast(CameraConfig, None),
+        cast(ModelBundle, None),
+        cast(Database, None),
+        cast(EvidenceStore, None),
+        cast(Settings, None),
+        every_nth=2,
+        annotated_path=output,
     )
+    fake_pipeline = cast(FakePipeline, pipeline)
 
     writer = FakeWriter.created[0]
-    assert events == []
+    assert not events
     assert output.parent.is_dir()
     assert writer.path == str(output)
     assert writer.fps == 4.0  # source 8 FPS, retaining every second frame
     assert writer.size == (16, 12)
     assert len(writer.frames) == 3  # source frame indices 0, 2 and 4
     assert all(tuple(frame[0, 0]) == (0, 255, 0) for frame in writer.frames)
-    assert pipeline.timestamps == [0.0, 0.25, 0.5]
+    assert fake_pipeline.timestamps == [0.0, 0.25, 0.5]
     assert capture.released and writer.released
 
 
