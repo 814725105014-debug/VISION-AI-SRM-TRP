@@ -54,8 +54,8 @@ from vision_ai.imaging import (
 )
 from vision_ai.metrics import RollingStat, StageTimer
 from vision_ai.plates import format_plate
-from vision_ai.replay import replay_video
 from vision_ai.recognition import decide
+from vision_ai.replay import replay_video
 from vision_ai.source import CameraSource
 from vision_ai.tracker import Track, Tracker, TrackInput
 from vision_ai.voting import read_weight, vote
