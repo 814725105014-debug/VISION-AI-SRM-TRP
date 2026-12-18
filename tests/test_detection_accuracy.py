@@ -34,7 +34,6 @@ def test_accuracy_defaults_select_tiny_and_tiled_plate_search():
     assert detection.plate_tiled_search is True
 
 
-
 def test_tiled_plate_detection_maps_boxes_to_full_frame_coordinates():
     detector = PlateDetector.__new__(PlateDetector)
     detector.conf = 0.4
