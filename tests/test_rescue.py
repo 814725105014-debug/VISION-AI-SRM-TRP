@@ -316,6 +316,7 @@ def _pipeline_with_reader(reader: Any) -> Any:
 def test_small_plate_frames_are_kept_for_a_fast_vehicle_only():
     from types import SimpleNamespace
 
+    from vision_ai.config import OcrSettings
     from vision_ai.engine import TrackState
 
     pipe = _pipeline_with_reader(SimpleNamespace())
@@ -325,7 +326,7 @@ def test_small_plate_frames_are_kept_for_a_fast_vehicle_only():
     for _ in range(10):
         pipe._keep_for_stack(frame, fast, (120, 400, 150, 418), s)
         pipe._keep_for_stack(frame, slow, (120, 400, 150, 418), s)
-    assert len(fast.small_crops) == s.ocr.frame_stack_reads  # capped, not unbounded
+    assert len(fast.small_crops) == OcrSettings().frame_stack_reads  # capped, not unbounded
     assert not slow.small_crops  # an ordinary vehicle is not stacked
 
 
@@ -373,8 +374,10 @@ def test_a_reader_without_stacking_is_simply_skipped():
 
 
 def test_fast_motion_settings_have_safe_defaults():
-    s = Settings()
-    assert s.ocr.rescue_variants and s.ocr.retry_when_weak
-    assert s.ocr.frame_stack_reads >= 2 and s.ocr.upscale_min_width >= 64
-    assert s.processing.fast_motion_boost and s.processing.fast_motion_fps > s.processing.max_fps
-    assert s.recognition.require_clear_view
+    from vision_ai.config import OcrSettings, ProcessingSettings, RecognitionSettings
+
+    ocr, processing, recognition = OcrSettings(), ProcessingSettings(), RecognitionSettings()
+    assert ocr.rescue_variants and ocr.retry_when_weak
+    assert ocr.frame_stack_reads >= 2 and ocr.upscale_min_width >= 64
+    assert processing.fast_motion_boost and processing.fast_motion_fps > processing.max_fps
+    assert recognition.require_clear_view
