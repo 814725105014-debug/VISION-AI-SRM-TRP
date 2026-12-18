@@ -1,0 +1,1209 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="VISION AI - Fast ALPR for SRM TRP.">
+      
+      
+        <meta name="author" content="ankandrew">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>VISION AI 0.13: two/three-wheelers, the first vehicle, and wrong plates - VISION AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#vision-ai-013-twothree-wheelers-the-first-vehicle-and-wrong-plates" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="VISION AI" class="md-header__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            VISION AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              VISION AI 0.13: two/three-wheelers, the first vehicle, and wrong plates
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="VISION AI" class="md-nav__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    VISION AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quick_start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="Page contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Page contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a-root-causes-in-the-code-as-it-stood-at-0122" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Root causes, in the code as it stood at 0.12.2
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="A. Root causes, in the code as it stood at 0.12.2">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-two-wheelers-and-auto-rickshaws-were-missed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Two-wheelers and auto-rickshaws were missed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-the-first-vehicle-was-sometimes-not-detected-at-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. The first vehicle was sometimes not detected at all
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-plates-were-registered-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Plates were registered wrong
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b-twothree-wheelers-what-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Two/three-wheelers: what changed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c-first-vehicle-what-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. First vehicle: what changed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#d-plate-accuracy-what-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D. Plate accuracy: what changed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#e-files-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        E. Files changed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#f-settings-changed-old-new" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        F. Settings changed (old -&gt; new)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#g-how-to-test" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        G. How to test
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#h-what-was-and-was-not-measured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        H. What was and was not measured
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#i-remaining-limitations-and-risks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        I. Remaining limitations and risks
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="vision-ai-013-twothree-wheelers-the-first-vehicle-and-wrong-plates">VISION AI 0.13: two/three-wheelers, the first vehicle, and wrong plates<a class="headerlink" href="#vision-ai-013-twothree-wheelers-the-first-vehicle-and-wrong-plates" title="Permanent link">&para;</a></h1>
+<p>What was wrong, what was changed, and what was (and was not) measured. Released in 0.14.0 (the
+0.12.2 work in progress plus these changes). Nothing here is estimated:
+the tests listed at the end were run; no field accuracy is claimed, because <strong>no Tamil Nadu gate
+footage and no real bike/auto photos were available in this environment</strong>.</p>
+<hr />
+<h2 id="a-root-causes-in-the-code-as-it-stood-at-0122">A. Root causes, in the code as it stood at 0.12.2<a class="headerlink" href="#a-root-causes-in-the-code-as-it-stood-at-0122" title="Permanent link">&para;</a></h2>
+<h3 id="1-two-wheelers-and-auto-rickshaws-were-missed">1. Two-wheelers and auto-rickshaws were missed<a class="headerlink" href="#1-two-wheelers-and-auto-rickshaws-were-missed" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Cause</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1a</td>
+<td><strong>The tracker start threshold was above the motorcycle detector threshold.</strong> <code>tracking.high_thresh</code> was <strong>0.50</strong> while <code>detection.vehicle_conf</code> was 0.35 and the bicycle 0.25. <code>Tracker.update</code> only <em>started</em> tracks from <code>high</code> detections (<code>confidence &gt;= high_thresh</code>); a detection between 0.25 and 0.50 could only keep an <strong>existing</strong> track alive. A bike first seen at 0.30-0.45 therefore never started a track, so it was not tracked, not read, and not logged.</td>
+<td><code>tracker.py: update</code>, <code>config.py</code></td>
+</tr>
+<tr>
+<td>1b</td>
+<td><strong>One confidence threshold for every class.</strong> A distant bike scores 0.2-0.35 where a car scores 0.6. A single 0.35 cut bikes off first.</td>
+<td><code>detectors.YoloxVehicleDetector.predict</code></td>
+</tr>
+<tr>
+<td>1c</td>
+<td><strong>No auto-rickshaw class.</strong> COCO has car / motorcycle / bus / truck / bicycle only. An auto arrives as a low-scoring <code>car</code>/<code>truck</code>, or not at all. The bundled <code>vehicle-type-in</code> model could only <em>relabel</em> an existing detection <strong>after</strong> the passage; it cannot create a detection that does not exist.</td>
+<td><code>models.py</code> (COCO), <code>detectors.refine_vehicle_type</code></td>
+</tr>
+<tr>
+<td>1d</td>
+<td><strong>416 px input for the vehicle detector.</strong> <code>yolox-nano/tiny</code> are exported at 416x416; a bike 20 m away is about 15x25 px in that input. Nothing was done to recover the resolution.</td>
+<td><code>models.REGISTRY</code>, <code>detectors</code></td>
+</tr>
+<tr>
+<td>1e</td>
+<td><strong>Plates of bikes were skipped.</strong> <code>ocr.min_plate_width_px = 60</code> (36 for two-row boxes). Bike plates at 1080p often arrive 40-55 px wide, so the reader was never called (<code>stats.ocr_skipped_small</code>).</td>
+<td><code>config.py</code>, <code>engine._read_plates</code></td>
+</tr>
+<tr>
+<td>1f</td>
+<td><strong>No second look for a small plate.</strong> The tilted-plate search (<code>tilt.py</code>) is off by default for live cameras, and it only turns the picture; it never <em>zooms</em> into the vehicle, which is what makes a 40 px plate big enough for the plate detector.</td>
+<td><code>config.py: tilt_search_live</code>, <code>engine._tilt_read</code></td>
+</tr>
+<tr>
+<td>1g</td>
+<td><strong>Small/tilted crops were read as-is.</strong> No enlargement, no straightening, no extra sharpening for bike rear plates.</td>
+<td><code>detectors.PlateReader.read</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="2-the-first-vehicle-was-sometimes-not-detected-at-all">2. The first vehicle was sometimes not detected at all<a class="headerlink" href="#2-the-first-vehicle-was-sometimes-not-detected-at-all" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Cause</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2a</td>
+<td><strong>Models loaded after the cameras started.</strong> <code>Engine.start()</code> started the camera workers first and loaded the models on a background thread. <code>CameraWorker._loop</code> skipped every frame until <code>bundle</code> existed and then took only the newest frame, so every vehicle that passed during model load (typically the first seconds after switching the gate on) was never processed.</td>
+<td><code>engine.Engine.start</code>, <code>CameraWorker._loop</code></td>
+</tr>
+<tr>
+<td>2b</td>
+<td><strong>No warm-up.</strong> onnxruntime sets a session up on its first run, which takes several times longer than a normal frame. The first vehicle was therefore processed at a fraction of the normal rate — exactly when it is hardest to track.</td>
+<td><code>detectors.load_models</code></td>
+</tr>
+<tr>
+<td>2c</td>
+<td><strong>The first track needed 3 hits.</strong> <code>tracking.min_hits = 3</code>. At the idle rate (3 frames/s) a bike crossing in half a second produced 1-2 hits and was dropped as noise by <code>_finalize</code> (<code>not t.confirmed</code>).</td>
+<td><code>tracker.py</code>, <code>engine._finalize</code></td>
+</tr>
+<tr>
+<td>2d</td>
+<td><strong>The motion gate could stay closed.</strong> It compares processed frames; a slow vehicle far from the camera changes fewer than <code>motion_threshold</code> (0.4 %) of the pixels, so detection did not run until the vehicle was at the barrier — where it is partially out of the frame.</td>
+<td><code>imaging.MotionGate</code>, <code>engine.process_frame</code></td>
+</tr>
+<tr>
+<td>2e</td>
+<td><strong>A vehicle entering the frame partially lost its track.</strong> Matching used IoU &gt;= <code>match_iou</code> (0.25). A vehicle half outside the frame changes shape by more than that between two processed frames, so a new track started on every frame; hits never reached 3 and no event was written. The "near match" third pass only helps boxes that barely overlap <em>and</em> are close by (and requires IoU &gt;= 0.1).</td>
+<td><code>tracker.Tracker._match</code></td>
+</tr>
+<tr>
+<td>2f</td>
+<td>Same 1a/1c causes: a first vehicle at 0.3-0.45 confidence never started a track at all.</td>
+<td><code>tracker.py</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="3-plates-were-registered-wrong">3. Plates were registered wrong<a class="headerlink" href="#3-plates-were-registered-wrong" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Cause</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3a</td>
+<td><strong>Character confidences could be misaligned.</strong> <code>PlateRead.char_confs</code> was built from the reader's raw text, but <code>voting</code> indexed it with the <em>normalised</em> text position. Any separator/padding character the model emitted shifted every position, so the per-character check compared the wrong numbers.</td>
+<td><code>detectors.PlateReader._candidates</code>, <code>voting.vote</code></td>
+</tr>
+<tr>
+<td>3b</td>
+<td><strong>The invalid-consensus fallback borrowed the group's confidence.</strong> When the per-position vote formed a text that is not a valid Indian plate, <code>vote()</code> adopted the best <em>single</em> valid reading but kept the <strong>group's</strong> confidence, agreement and support. A plate one reading happened to get right could then look as well-supported as the consensus, and auto-accepted.</td>
+<td><code>voting.vote</code></td>
+</tr>
+<tr>
+<td>3c</td>
+<td><strong>No limit on look-alike repairs.</strong> <code>correct_indian</code> may rewrite 0/O, 1/I, 8/B, 5/S, 2/Z. A reading that only became a valid Indian plate after changing 2-3 characters was treated exactly like a clean read.</td>
+<td><code>plates.correct_indian</code>, <code>recognition.decide</code></td>
+</tr>
+<tr>
+<td>3d</td>
+<td><strong>Per-character confidence was low and not really per-character.</strong> <code>min_char_conf</code> was 0.50; the score was the char confidence multiplied by that position's vote share, but a 51/49 split between two characters still passed.</td>
+<td><code>config.py</code>, <code>voting.vote</code>, <code>recognition.decide</code></td>
+</tr>
+<tr>
+<td>3e</td>
+<td><strong>Format check was loose.</strong> Any <code>LL DD L* DDDD</code> shape with a state code passed: district <code>00</code> was accepted ("TN00AB1234"), BH year <code>19</code> was accepted, and Telangana's new <code>TG</code> code was rejected.</td>
+<td><code>plates.is_valid_indian</code></td>
+</tr>
+<tr>
+<td>3f</td>
+<td><strong>A reading that only came from a processed crop counted normally.</strong> Enlarged/straightened crops (new in this version) can turn a wrong patch into a valid-looking number (measured in v0.10/v0.11); nothing distinguished them from a plain read.</td>
+<td><code>detectors.PlateReader</code>, <code>voting.vote</code></td>
+</tr>
+<tr>
+<td>3g</td>
+<td><strong>Thresholds were tuned before these checks existed</strong>: <code>accept_conf</code> 0.80, <code>min_agreement</code> 0.70, <code>min_reads</code> 2, with no repair or close-call rule.</td>
+<td><code>config.RecognitionSettings</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="b-twothree-wheelers-what-changed">B. Two/three-wheelers: what changed<a class="headerlink" href="#b-twothree-wheelers-what-changed" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Per-class confidence thresholds</strong> (<code>detection.vehicle_conf_motorcycle = 0.22</code>,
+   <code>vehicle_conf_bicycle = 0.25</code>; car/bus/truck keep <code>vehicle_conf</code>). The YOLOX post-processing
+   now builds a per-class threshold array instead of one number.</li>
+<li><strong>Tiling (a second, zoomed pass).</strong> With <code>detection.vehicle_tiling = "when_empty"</code> (default),
+   when the full-size pass finds <strong>nothing</strong> on a picture at least <code>tile_min_frame_width</code> (960) px
+   wide, the detector runs again over a 2x2 grid with 12 % overlap. Each tile is resized to the
+   model's 416 px, so a vehicle in a tile has ~4x the pixels it had in the whole frame. Detections
+   touching an <em>inner</em> tile border are dropped (the neighbouring tile or the full pass has the whole
+   vehicle); the two passes are merged with a high-IoU NMS so one vehicle is one box.
+   <code>"always"</code> runs it every frame, <code>"off"</code> disables it. It never runs on a 640 px test picture.</li>
+<li><strong>Auto-rickshaws.</strong> There is no COCO auto class, so the only honest options are a new detector
+   (not available offline) or a second look at the vehicle photo. What this version fixes is the
+   path that made autos <em>invisible</em>: the tracker now starts a track from any detection the detector
+   reports (1a), autos arrive at the lower <code>car</code> threshold, tiling recovers small ones, and the
+   existing <code>vehicle-type-in</code> model then labels them <code>auto_rickshaw</code> at finalise time. In the
+   dashboard models are now described as <em>detector label or vehicle-type model</em>, not as a COCO class.</li>
+<li><strong>Plate zoom.</strong> When a motorcycle/scooter/auto (or a plate-only track), or any vehicle whose
+   box is narrower than 35 % of the picture (a distant car, an auto), has no plate, the plate
+   detector is run again on a <strong>crop of the vehicle</strong>, where its plate is several times larger in
+   the detector's 384 px input. Up to 3 zoomed looks per vehicle (<code>ZOOM_MAX_TRIES</code>, one extra
+   plate-detector call each), plus the existing turned looks (<code>tilt_search_two_wheelers = True</code>;
+   the global <code>tilt_search_live</code> stays opt-in).</li>
+<li><strong>Bike plate crops.</strong> <code>min_plate_width_px</code> 60 -&gt; 50 (two-row boxes 0.6x that = 30 px). Small
+   crops are enlarged to <code>upscale_to_px</code> (64 px high, 4x max, cubic + mild unsharp) and a visibly
+   tilted crop is straightened (<code>deskew_plates</code>, 2-18 degrees, measured from the plate text's
+   minimum-area rectangle). Both are extra <em>variants</em> of the same read.</li>
+</ol>
+<p>Safety rule for variants: a plate read <strong>only</strong> from an enlarged or straightened crop can support a
+number but <strong>never auto-accept</strong> it (<code>require_plain_read</code>); it goes to the review queue. A plate the
+<em>detector</em> found again in a zoomed or turned crop is a real detection and may auto-accept, exactly
+as the v0.10 tilted-plate feature already did.</p>
+<hr />
+<h2 id="c-first-vehicle-what-changed">C. First vehicle: what changed<a class="headerlink" href="#c-first-vehicle-what-changed" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Models first, cameras second.</strong> <code>Engine.start()</code> loads and warms up the models, then starts
+   the camera workers (<code>_load_models_then_cameras</code>). No camera frame is ever skipped waiting for a
+   model; the dashboard still opens immediately and the camera tiles appear when the models are
+   ready.</li>
+<li><strong>Warm-up</strong> (<code>detection.warm_up</code>): every model runs once on a blank picture after loading.</li>
+<li><strong>The first track is confirmed on its first hit</strong> (<code>tracking.min_hits_first = 1</code>; later tracks
+   keep <code>min_hits = 3</code>).</li>
+<li><strong>Idle probe</strong> (<code>detection.idle_probe_s = 1.0</code>): while the gate is empty, detection runs at
+   least once a second even when the motion gate sees nothing.</li>
+<li><strong>Track start is guaranteed for every detected vehicle</strong> (<code>tracker.start_thresh =
+   min(high_thresh, detection.min_vehicle_conf)</code>). This also fixes an existing installation whose
+   stored settings still say <code>high_thresh = 0.50</code>: bikes are no longer filtered out (test
+   <code>test_legacy_high_thresh_setting_still_lets_a_bike_start_a_track</code>).</li>
+<li><strong>Generous matching while a track is young</strong> (<code>tracking.entry_relax_hits = 3</code>): for the first
+   frames, a detection whose size is comparable and whose centre is close (or inside) the predicted
+   box matches the track even if IoU is below <code>match_iou</code>. <code>match_iou</code> itself went 0.25 -&gt; 0.20.
+   A genuine overlap always wins the assignment over an entry match.</li>
+</ol>
+<hr />
+<h2 id="d-plate-accuracy-what-changed">D. Plate accuracy: what changed<a class="headerlink" href="#d-plate-accuracy-what-changed" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Alignment fixed</strong>: one confidence per alphanumeric character, so position <em>i</em> of
+   <code>char_confs</code> is position <em>i</em> of <code>normalized</code>/<code>corrected</code>.</li>
+<li><strong>Format rules</strong> (<code>plates.py</code>): known state/UT code (added <code>TG</code>), RTO number 01-99 (<code>00</code>
+   rejected), BH series year &gt;= 20, no I/O in series letters, BH/standard layouts 8-11 characters.
+   <code>invalid_reason()</code> gives the reviewer one sentence.</li>
+<li><strong>Deterministic repair</strong>: repairs are ranked by the number of characters changed, layout order
+   breaks a tie; <code>repair_options()</code> exposes alternatives, and the vote counts how many characters
+   the observations needed (<code>VoteResult.repairs</code>). More than <code>max_repairs</code> (1) -&gt; review.</li>
+<li><strong>Position-aware voting</strong> now also reports:</li>
+<li><code>weak_positions</code>: positions whose weighted vote share is below <code>min_char_agreement</code> (0.60);</li>
+<li><code>plain_support</code>: winning reads that came from the plain crop;</li>
+<li><code>fallback_used</code>: the vote itself was invalid and a single observed valid reading was used.</li>
+<li><strong>The fallback no longer inherits the group's numbers</strong>: it uses that reading's own confidence
+   and character confidences, and <code>decide()</code> always sends it to review.</li>
+<li><strong><code>decide()</code> (recognition.py)</strong> now also requires: no fallback, weak positions &lt;= 0, repairs
+   &lt;= 1, plain-crop support &gt;= <code>min_reads</code>, on top of format, confidence, weakest character,
+   agreement and read count.</li>
+<li><strong>Stricter defaults</strong>: <code>accept_conf</code> 0.80 -&gt; 0.85, <code>min_char_conf</code> 0.50 -&gt; 0.60,
+   <code>min_agreement</code> 0.70 -&gt; 0.75, <code>min_reads</code> 2 (unchanged), <code>reject_conf</code> 0.35 (unchanged).</li>
+</ol>
+<p>Every threshold lives in <code>vision_ai/config.py</code> and is editable in the dashboard
+(<em>Settings -&gt; Recognition</em>), with labels added for the new fields.</p>
+<hr />
+<h2 id="e-files-changed">E. Files changed<a class="headerlink" href="#e-files-changed" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vision_ai/plates.py</code></td>
+<td>State/RTO/BH format rules, deterministic repair, <code>repair_options</code>, <code>repair_count</code>, <code>invalid_reason</code>.</td>
+</tr>
+<tr>
+<td><code>vision_ai/voting.py</code></td>
+<td>Per-character votes with weak-position and repair counts, plain-crop support, fallback no longer borrows group confidence.</td>
+</tr>
+<tr>
+<td><code>vision_ai/recognition.py</code></td>
+<td>New accept/review rules (repairs, close calls, plain read, fallback).</td>
+</tr>
+<tr>
+<td><code>vision_ai/detectors.py</code></td>
+<td>Per-class thresholds, tiled second pass, zoomed/turned second look entry point, plate-crop upscale + deskew variants, aligned char confidences, model warm-up.</td>
+</tr>
+<tr>
+<td><code>vision_ai/imaging.py</code></td>
+<td><code>upscale_for_ocr</code>, <code>plate_tilt_deg</code>, <code>deskew</code>.</td>
+</tr>
+<tr>
+<td><code>vision_ai/tracker.py</code></td>
+<td><code>start_thresh</code>, <code>min_hits_first</code>, <code>entry_relax_hits</code>, entry matching by centre/size.</td>
+</tr>
+<tr>
+<td><code>vision_ai/engine.py</code></td>
+<td>Models-before-cameras start, warm-up, idle probe, zoomed second look for two-wheelers/autos, settle rule, diagnostics counters, model key.</td>
+</tr>
+<tr>
+<td><code>vision_ai/config.py</code></td>
+<td>All new settings and new defaults (see table).</td>
+</tr>
+<tr>
+<td><code>vision_ai/evaluation.py</code></td>
+<td><code>evaluate_by_class()</code> + <code>evaluate classes</code> CLI: per-class detection rate and plate accuracy.</td>
+</tr>
+<tr>
+<td><code>vision_ai/__main__.py</code></td>
+<td><code>evaluate classes</code> subcommand.</td>
+</tr>
+<tr>
+<td><code>vision_ai/static/index.html</code></td>
+<td>Labels/choices for the new settings.</td>
+</tr>
+<tr>
+<td><code>tests/conftest.py</code></td>
+<td>Fake OCR can carry per-character confidences and a reading mode.</td>
+</tr>
+<tr>
+<td><code>tests/test_two_and_three_wheelers.py</code></td>
+<td>Bike, auto, first-vehicle, partial-entry, zoom tests.</td>
+</tr>
+<tr>
+<td><code>tests/test_plate_safety.py</code></td>
+<td>Format, repair, voting, decision, pipeline-to-review, plate-crop enlarge/straighten tests.</td>
+</tr>
+<tr>
+<td><code>tests/test_eval_classes.py</code></td>
+<td>Per-class evaluation tests.</td>
+</tr>
+<tr>
+<td><code>tests/test_tilt.py</code></td>
+<td>"Off means off" now also switches off the two-wheeler look; new default two-wheeler test.</td>
+</tr>
+<tr>
+<td><code>tests/test_units.py</code></td>
+<td>Updated OCR default (60 -&gt; 50 px).</td>
+</tr>
+<tr>
+<td><code>tools/validation/class_eval.py</code></td>
+<td>The evaluation script.</td>
+</tr>
+<tr>
+<td><code>tools/validation/README.md</code></td>
+<td>Documents it.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="f-settings-changed-old-new">F. Settings changed (old -&gt; new)<a class="headerlink" href="#f-settings-changed-old-new" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Old</th>
+<th>New</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>detection.vehicle_conf_motorcycle</code></td>
+<td>(did not exist; 0.35 for all)</td>
+<td><strong>0.22</strong></td>
+</tr>
+<tr>
+<td><code>detection.vehicle_conf_bicycle</code></td>
+<td>(did not exist)</td>
+<td><strong>0.25</strong></td>
+</tr>
+<tr>
+<td><code>detection.vehicle_tiling</code></td>
+<td>(none)</td>
+<td><strong>when_empty</strong></td>
+</tr>
+<tr>
+<td><code>detection.tile_grid</code> / <code>tile_overlap</code></td>
+<td>-</td>
+<td><strong>2 / 0.12</strong></td>
+</tr>
+<tr>
+<td><code>detection.tile_min_frame_width</code></td>
+<td>-</td>
+<td><strong>960 px</strong></td>
+</tr>
+<tr>
+<td><code>detection.idle_probe_s</code></td>
+<td>(none)</td>
+<td><strong>1.0 s</strong></td>
+</tr>
+<tr>
+<td><code>detection.plate_zoom</code></td>
+<td>(none)</td>
+<td><strong>on</strong></td>
+</tr>
+<tr>
+<td><code>detection.warm_up</code></td>
+<td>(none)</td>
+<td><strong>on</strong></td>
+</tr>
+<tr>
+<td><code>ocr.min_plate_width_px</code></td>
+<td>60</td>
+<td><strong>50</strong></td>
+</tr>
+<tr>
+<td><code>ocr.upscale_small_plates</code> / <code>upscale_to_px</code></td>
+<td>(none)</td>
+<td><strong>on / 64 px</strong></td>
+</tr>
+<tr>
+<td><code>ocr.deskew_plates</code> / <code>deskew_max_deg</code></td>
+<td>(none)</td>
+<td><strong>on / 18°</strong></td>
+</tr>
+<tr>
+<td><code>ocr.tilt_search_two_wheelers</code></td>
+<td>(none)</td>
+<td><strong>on</strong></td>
+</tr>
+<tr>
+<td><code>ocr.tilt_search_live</code></td>
+<td>off</td>
+<td>off (unchanged)</td>
+</tr>
+<tr>
+<td><code>recognition.accept_conf</code></td>
+<td>0.80</td>
+<td><strong>0.85</strong></td>
+</tr>
+<tr>
+<td><code>recognition.min_char_conf</code></td>
+<td>0.50</td>
+<td><strong>0.60</strong></td>
+</tr>
+<tr>
+<td><code>recognition.min_agreement</code></td>
+<td>0.70</td>
+<td><strong>0.75</strong></td>
+</tr>
+<tr>
+<td><code>recognition.min_char_agreement</code></td>
+<td>(none)</td>
+<td><strong>0.60</strong></td>
+</tr>
+<tr>
+<td><code>recognition.max_repairs</code></td>
+<td>(none)</td>
+<td><strong>1</strong></td>
+</tr>
+<tr>
+<td><code>recognition.max_weak_positions</code></td>
+<td>(none)</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td><code>recognition.require_plain_read</code></td>
+<td>(none)</td>
+<td><strong>on</strong></td>
+</tr>
+<tr>
+<td><code>recognition.min_reads</code></td>
+<td>2</td>
+<td>2 (unchanged)</td>
+</tr>
+<tr>
+<td><code>recognition.reject_conf</code></td>
+<td>0.35</td>
+<td>0.35 (unchanged)</td>
+</tr>
+<tr>
+<td><code>tracking.high_thresh</code></td>
+<td>0.50</td>
+<td><strong>0.20</strong></td>
+</tr>
+<tr>
+<td><code>tracking.low_thresh</code></td>
+<td>0.20</td>
+<td><strong>0.10</strong></td>
+</tr>
+<tr>
+<td><code>tracking.match_iou</code></td>
+<td>0.25</td>
+<td><strong>0.20</strong></td>
+</tr>
+<tr>
+<td><code>tracking.min_hits</code></td>
+<td>3</td>
+<td>3 (unchanged)</td>
+</tr>
+<tr>
+<td><code>tracking.min_hits_first</code></td>
+<td>(none)</td>
+<td><strong>1</strong></td>
+</tr>
+<tr>
+<td><code>tracking.entry_relax_hits</code></td>
+<td>(none)</td>
+<td><strong>3</strong></td>
+</tr>
+<tr>
+<td><code>tracking.max_lost_s</code> / <code>min_track_s</code> / <code>max_track_age_s</code></td>
+<td>1.5 / 0.4 / 120</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td><code>processing.max_fps</code> / <code>idle_fps</code></td>
+<td>8 / 3</td>
+<td>unchanged</td>
+</tr>
+</tbody>
+</table>
+<p>An existing installation keeps its stored settings; the tracker's <code>start_thresh</code> makes even an old
+<code>high_thresh = 0.50</code> safe. To get the new defaults, reset Settings or set them in the dashboard.</p>
+<hr />
+<h2 id="g-how-to-test">G. How to test<a class="headerlink" href="#g-how-to-test" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># everything except the upstream fast_alpr tests that download models</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>tests
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># expected: 314 passed, 4 skipped (Linux, no gate camera; the fast_alpr tests under test/ need</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># model downloads and were already failing in this environment)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># the new cases only</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>tests/test_two_and_three_wheelers.py<span class="w"> </span>tests/test_plate_safety.py<span class="w"> </span>tests/test_eval_classes.py
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># expected: 42 passed</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="c1"># the linters CI runs (`make lint` runs the same through uv)</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>ruff<span class="w"> </span>check<span class="w"> </span>fast_alpr<span class="w"> </span>vision_ai<span class="w"> </span><span class="nb">test</span><span class="w"> </span>tests
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>ruff<span class="w"> </span>format<span class="w"> </span>--check<span class="w"> </span>fast_alpr<span class="w"> </span>vision_ai<span class="w"> </span><span class="nb">test</span><span class="w"> </span>tests
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>mypy<span class="w"> </span>fast_alpr<span class="w"> </span>vision_ai<span class="w"> </span><span class="nb">test</span><span class="w"> </span>tests
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>pylint<span class="w"> </span>fast_alpr<span class="w"> </span>vision_ai<span class="w"> </span><span class="nb">test</span><span class="w"> </span>tests
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="c1"># per-class accuracy on labelled footage (needs real models: python -m vision_ai models download)</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>python<span class="w"> </span>-m<span class="w"> </span>vision_ai<span class="w"> </span>replay<span class="w"> </span>--source<span class="w"> </span>clip.mp4<span class="w"> </span>--out<span class="w"> </span>data/replay
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>python<span class="w"> </span>-m<span class="w"> </span>vision_ai<span class="w"> </span>evaluate<span class="w"> </span>classes<span class="w"> </span>--truth<span class="w"> </span>labels.csv<span class="w"> </span>--db<span class="w"> </span>data/replay/vision_ai.db
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="c1"># or: python tools/validation/class_eval.py --truth labels.csv --db data/replay/vision_ai.db</span>
+</span></code></pre></div>
+<p><code>labels.csv</code> for the last command: <code>ts,class,plate</code> (class = bike / auto / car / bus / truck, aliases
+accepted; plate empty if even a person could not read it). The table prints, per class, the number
+of real passages, how many produced an event (detection rate), and the plate exact-match accuracy,
+plus <strong>wrong auto-accepted</strong>, which must be 0.</p>
+<h2 id="h-what-was-and-was-not-measured">H. What was and was not measured<a class="headerlink" href="#h-what-was-and-was-not-measured" title="Permanent link">&para;</a></h2>
+<p>Measured here:</p>
+<ul>
+<li>314 Python tests (including 42 new ones) pass on Linux; ruff (check + format), mypy and pylint
+  (10.00/10) are clean on <code>fast_alpr vision_ai test tests</code>.</li>
+<li>The real bundled <code>cct-xs-in</code> reader was run on rendered crops with and without the new
+  enlarge/straighten variants: the code path works with the ONNX model, and a valid plain reading is
+  always preferred over a variant (the synthetic font is not the model's training font, so those
+  readings are not an accuracy measurement).</li>
+<li>Synthetic deskew check: for a rendered plate rotated by -18 to +18 degrees, the measured tilt is
+  within ~1-4 degrees of the truth and straightening clearly reduces it (residual under 8 degrees;
+  two cases reach 0). The 2-18 degree gate leaves level plates untouched.</li>
+</ul>
+<p><strong>Not measured:</strong> detection and plate accuracy on real Tamil Nadu gate footage, and real bikes and
+autos. The vehicle detector and plate detector ONNX files are not bundled and cannot be downloaded
+in this environment. <code>evaluate classes</code> is the tool for that measurement on the gate PC.</p>
+<h2 id="i-remaining-limitations-and-risks">I. Remaining limitations and risks<a class="headerlink" href="#i-remaining-limitations-and-risks" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>No auto-rickshaw detector class.</strong> Tiling + lower car threshold + the type model recover many
+   autos, but a fine-tuned vehicle detector (with <code>auto_rickshaw</code>/<code>scooter</code> classes) is still the
+   real fix. The dataset instructions for that are in <code>docs/vision-ai-dataset.md</code>.</li>
+<li><strong>Tiling costs CPU.</strong> Each tile is a full 416x416 inference. <code>when_empty</code> limits it to the case
+   where the full pass found nothing, but on a 2-core gate PC at 8 fps this can matter; measure with
+   <code>tools/validation/live_perf.py</code> before turning on <code>always</code>.</li>
+<li><strong>The zoomed/turned second look costs up to 3 + 3 extra plate-detector calls per two-wheeler
+   without a plate.</strong> Bounded per vehicle, but it is the price of finding bike plates.</li>
+<li><strong>Stricter accept thresholds mean more review-queue items</strong> (fewer auto-accepts). That is the
+   intended trade-off, but the review workload should be watched in the first weeks.</li>
+<li><strong>Bike plates are still the hardest case</strong>: a plate hidden behind a leg, or under 30 px wide,
+   will go to review with a candidate rather than being registered. The camera position (a rear or
+   side-rear view of the two-wheeler lane) matters more than any setting.</li>
+<li><strong>No real-model regression measurement</strong> was possible here; the model files are not in the repo
+   and the download host was unreachable. Re-run <code>evaluate plates</code>/<code>evaluate classes</code> on the gate
+   PC before trusting the new defaults in production.</li>
+<li>A plate is only auto-accepted when the plain crop itself supports it; a bike whose plate is
+   readable <strong>only</strong> through the enlarged crop will be queued for review. This is deliberate.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "content.code.select", "content.footnote.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.instant", "navigation.instant.progress", "navigation.path", "navigation.sections", "search.highlight", "search.suggest", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

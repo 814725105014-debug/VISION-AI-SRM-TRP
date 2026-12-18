@@ -1,0 +1,948 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="VISION AI - Fast ALPR for SRM TRP.">
+      
+      
+        <meta name="author" content="ankandrew">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>VISION AI – Phase 1 implementation report - VISION AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#vision-ai-phase-1-implementation-report" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="VISION AI" class="md-header__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            VISION AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              VISION AI – Phase 1 implementation report
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="VISION AI" class="md-nav__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    VISION AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quick_start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="Page contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Page contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-updated-repository-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Updated repository structure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-implemented-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Implemented features
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-preserved-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Preserved features
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-new-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. New dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-models-and-licences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Models and licences
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-test-results-measured-on-the-development-pc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Test results (measured on the development PC)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-known-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Known limitations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-install-commands-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Install commands (Windows)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-exact-start-command" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Exact start command
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-camera-connection-steps-android-ip-webcam" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Camera connection steps (Android IP Webcam)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-live-test-steps-at-the-gate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Live-test steps at the gate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-inspecting-sqlite-records-and-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Inspecting SQLite records and evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-phase-2-recommendations-not-started-needs-approval" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Phase 2 recommendations (not started; needs approval)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="vision-ai-phase-1-implementation-report">VISION AI – Phase 1 implementation report<a class="headerlink" href="#vision-ai-phase-1-implementation-report" title="Permanent link">&para;</a></h1>
+<p>Repository: <code>E:\VISION AI\alpr</code> (clone of <code>814725105014-debug/alpr</code>, branch <code>main</code>, base commit <code>d98fbc6</code>).
+All work is <strong>uncommitted</strong> in the working tree. Nothing has been committed, staged or pushed, the Git
+identity and history are unchanged, and no bots, apps or cloud services were added. Phase 2 has not been
+started.</p>
+<hr />
+<h2 id="1-updated-repository-structure">1. Updated repository structure<a class="headerlink" href="#1-updated-repository-structure" title="Permanent link">&para;</a></h2>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>alpr/
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── fast_alpr/                 upstream library, MIT, content unchanged
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── vision_ai/
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│   ├── __main__.py            CLI: run, check, models, user, camera, replay, benchmark, evaluate, export-verified   (rewritten)
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│   ├── engine.py              per-camera pipeline, workers, event bus, offline replay                                   (rewritten)
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│   ├── server.py              FastAPI app: auth, roles, CSRF header, API, MJPEG, SSE                                    (rewritten)
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│   ├── source.py              reconnecting capture thread (+ open/read timeouts, reconnect count, frame timestamps)     (modified)
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>│   ├── static/index.html      dashboard: sign-in, Live, History, Analytics, Review, Settings                           (rewritten)
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>│   ├── models.py              NEW model registry: official URLs, pinned SHA-256, licences, download/verify, offline resolve
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>│   ├── detectors.py           NEW YOLOX vehicle detector, plate detector, PlateReader (OCR variants)
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>│   ├── tracker.py             NEW ByteTrack-style tracker
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>│   ├── voting.py              NEW fuzzy grouping + weighted per-character vote
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>│   ├── recognition.py         NEW accepted / pending / rejected decision with reasons
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>│   ├── direction.py           NEW virtual-line judge (IN/OUT/UNKNOWN)
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>│   ├── imaging.py             NEW crops, sharpness, low-light enhancement, two-row split, motion gate
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>│   ├── config.py              NEW validated settings and camera configuration
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>│   ├── db.py                  NEW SQLite WAL database with migrations
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>│   ├── evidence.py            NEW evidence storage + retention worker
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>│   ├── cameras.py             NEW camera address policy, redaction, {env:NAME} secrets
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>│   ├── auth.py                NEW scrypt passwords, session tokens, login throttle
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>│   ├── metrics.py             NEW stage timings p50/p95, CPU/RAM/GPU/disk
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>│   ├── evaluation.py          NEW accuracy reports, verified-label export
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>│   ├── instance.py            NEW one running copy per data folder
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>│   ├── plates.py, locker.py, store.py   prototype modules, kept (Indian rules; upgrade path)
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>├── tests/
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>│   ├── conftest.py            fake phone camera + scripted gate scenes with fake models (rewritten)
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>│   ├── test_pipeline.py, test_units.py, test_db.py, test_api.py, test_real_models.py   NEW
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>│   ├── test_plates.py, test_locker.py, test_source.py, test_store.py                    kept (docstrings/formatting only)
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>│   └── test_engine_and_api.py  REMOVED (see §3)
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>├── test/                      upstream fast_alpr tests, unchanged
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>├── docs/
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>│   ├── vision-ai-setup.md, vision-ai-cameras.md, vision-ai-reference.md, vision-ai-models.md   NEW
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>│   └── vision-ai-architecture.md, vision-ai-testing.md                                          rewritten
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>├── models/                    downloaded ONNX models (git-ignored)
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>├── .github/workflows/         branch master→main; release no longer publishes to PyPI under &quot;fast-alpr&quot;
+</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>├── pyproject.toml, uv.lock, Makefile, .gitignore, README.md   updated
+</span></code></pre></div>
+<h2 id="2-implemented-features">2. Implemented features<a class="headerlink" href="#2-implemented-features" title="Permanent link">&para;</a></h2>
+<p><strong>Detection and classification.</strong> YOLOX-nano (default) or YOLOX-tiny vehicle detector (COCO: car,
+motorcycle, bus, truck, optional bicycle), YOLO-v9-t plate detector, configurable confidence and IoU
+thresholds, class-agnostic NMS, CPU baseline with automatic CUDA / DirectML / OpenVINO selection, motion
+gate, FPS cap.</p>
+<p><strong>Tracking and OCR voting.</strong> ByteTrack-style two-stage tracker with velocity prediction and time-based
+ageing; plate-only tracks for close-ups; per-track OCR with size/sharpness checks, a read budget and early
+stop once readings agree; OCR variants (normal, low-light enhanced, two-row split); per-character confidence
+(padding slots removed, which fixes inflated confidence in the prototype); Levenshtein grouping and
+weighted per-position voting.</p>
+<p><strong>Indian / Tamil Nadu plates.</strong> State codes, BH series, look-alike repair only in positions where a letter
+or digit is required, valid-format check used in the accept decision.</p>
+<p><strong>Three outcomes.</strong> <em>Accepted</em> only when all thresholds and the format check pass; <em>pending</em> (review queue)
+with listed reasons otherwise; <em>rejected</em> for very low confidence with too few reads. The trusted <code>plate</code>
+field stays empty unless accepted or human-verified; the best guess is kept separately.</p>
+<p><strong>Direction.</strong> Entry-lane (IN), exit-lane (OUT) and virtual-line modes; line crossing with a dead band;
+reversals and unclear paths become UNKNOWN with a reason; stopping vehicles handled by tracking plus
+duplicate merging.</p>
+<p><strong>One event per passage</strong> with full evidence (frame, vehicle, plate crop), timing, confidences, candidates,
+track path, model versions and merged-track count.</p>
+<p><strong>Database.</strong> SQLite WAL, numbered transactional migrations, automatic prototype upgrade, persistent settings
+and cameras, users/sessions/audit, search and filters, streaming CSV export without a row cap
+(formula-injection safe), plate history, analytics, safe evidence storage, retention by age and storage cap.</p>
+<p><strong>Dashboard.</strong> Sign-in; Live (multi-camera video, timings, live event cards); History (filters, evidence
+viewer, plate history, CSV); Analytics (hourly, 7-day, types, outcomes, frequent plates, on-campus count
+labelled approximate); Review (confirm / correct / reject, candidates, direction and type); Settings
+(cameras with test and line drawing on a snapshot, thresholds, storage, users, system health, activity log).</p>
+<p><strong>Security.</strong> Accounts with security/operator/admin roles; scrypt; server-side sessions (hashed tokens,
+HttpOnly SameSite=Strict cookie); CSRF header on all state changes; login throttling; camera addresses
+limited to private networks / allow-listed hosts / USB / <code>data/videos</code> files; credentials redacted
+everywhere and storable as <code>{env:NAME}</code>; evidence served by id only; CSP and security headers; API docs
+disabled; localhost by default, <code>--allow-lan</code> required for LAN, public IPs refused; audit log.</p>
+<p><strong>Reliability and diagnostics.</strong> Per-camera capture and processing threads; 5 s open/read timeouts so a dead
+camera does not block others; reconnect with back-off; single instance per data folder; models never
+downloaded at run time; p50/p95 per stage, capture-to-result and track-end-to-event latency, CPU/RAM/GPU/disk,
+DB and storage health.</p>
+<p><strong>Evaluation.</strong> <code>evaluate events</code> (missed, duplicate, false events, exact plate accuracy, CER, wrong-plate
+rate, direction accuracy, trusted-wrong rate), <code>evaluate plates</code> (detection precision/recall, OCR accuracy,
+CER, latency), <code>replay</code>, <code>benchmark</code>, <code>export-verified</code> (human-verified labels only by default).</p>
+<p><strong>CI / tooling.</strong> Workflows target <code>main</code> (they targeted <code>master</code>, so CI never ran); release builds and
+attaches distributions to a GitHub release instead of publishing to PyPI as <code>fast-alpr</code>; Makefile lints and
+tests <code>vision_ai/</code> and <code>tests/</code>; <code>uv.lock</code> regenerated and consistent; ruff, pylint (10.00/10), mypy clean.</p>
+<h2 id="3-preserved-features">3. Preserved features<a class="headerlink" href="#3-preserved-features" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>fast_alpr</code> library and its MIT licence: content unchanged, its tests pass.</li>
+<li>Camera types: USB, Android IP Webcam / DroidCam, RTSP, looping video file, <code>demo</code>; address shortcuts.</li>
+<li>MJPEG live video, server-sent events, single-file offline dashboard, HSRP-style plate display, light/dark theme.</li>
+<li>Indian plate rules (<code>plates.py</code>).</li>
+<li>Prototype data: an existing <code>entries</code> table is migrated into <code>events</code> automatically.</li>
+<li>Prototype CLI: <code>--source</code> (now validated and saved as camera <code>main</code>) and <code>--check</code>; <code>/api/entries</code>
+  (now requires sign-in).</li>
+<li>Prototype <code>locker.py</code> and <code>store.py</code> with their tests (used by the upgrade-path test).</li>
+<li><strong>Removed with justification:</strong> <code>tests/test_engine_and_api.py</code> targeted the frame-by-frame engine and the
+  unauthenticated API that Phase 1 replaces. Its camera, plate-rule and storage cases remain in the kept test
+  files, and its engine/API cases were rewritten against the new design in <code>test_pipeline.py</code> and
+  <code>test_api.py</code>. The old dashboard's unauthenticated camera switching was removed on purpose (security
+  requirement). The fixed "SRM TRP · Main gate" header label was dropped: the dashboard now shows each
+  camera's configured name.</li>
+</ul>
+<h2 id="4-new-dependencies">4. New dependencies<a class="headerlink" href="#4-new-dependencies" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Where</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>psutil&gt;=5.9</code></td>
+<td><code>dashboard</code> extra</td>
+<td>CPU/RAM/process metrics on <em>System health</em> and in <code>benchmark</code></td>
+</tr>
+<tr>
+<td><code>open-image-models&gt;=0.6.0</code> (was ≥0.5.1)</td>
+<td>core</td>
+<td>0.6 can load the plate detector from a local file (<code>create_detector</code>), needed for offline operation</td>
+</tr>
+<tr>
+<td>(dev) pydantic mypy plugin config</td>
+<td><code>pyproject.toml</code></td>
+<td>Correct type checking of settings models (pydantic already comes with FastAPI)</td>
+</tr>
+</tbody>
+</table>
+<p>No other runtime packages were added. <code>vision_ai</code> needs the <code>dashboard</code> extra (FastAPI brings pydantic).
+The distribution was renamed from <code>fast-alpr</code> to <code>vision-ai</code> (0.5.0) so it cannot be confused with or
+published as the upstream package; the <code>fast_alpr</code> import name is unchanged.</p>
+<h2 id="5-models-and-licences">5. Models and licences<a class="headerlink" href="#5-models-and-licences" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Task</th>
+<th>Licence</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>yolox-nano (default)</td>
+<td>vehicles</td>
+<td>Apache-2.0</td>
+<td>Megvii-BaseDetection/YOLOX release 0.1.1rc0 (COCO)</td>
+</tr>
+<tr>
+<td>yolox-tiny</td>
+<td>vehicles</td>
+<td>Apache-2.0</td>
+<td>same</td>
+</tr>
+<tr>
+<td>yolo-v9-t-384 plate</td>
+<td>plates</td>
+<td>MIT</td>
+<td>ankandrew/open-image-models</td>
+</tr>
+<tr>
+<td>cct-xs-v2-global (default)</td>
+<td>OCR</td>
+<td>MIT</td>
+<td>ankandrew/fast-plate-ocr</td>
+</tr>
+<tr>
+<td>cct-s-v2-global</td>
+<td>OCR</td>
+<td>MIT</td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
+<p>All five were downloaded (39 MB) to <code>models/</code> and verified against pinned SHA-256 hashes. Ultralytics
+YOLOv5/8/11 were not used because their AGPL-3.0 licence would apply to the whole system.</p>
+<h2 id="6-test-results-measured-on-the-development-pc">6. Test results (measured on the development PC)<a class="headerlink" href="#6-test-results-measured-on-the-development-pc" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>python -m pytest</code> (VISION AI + upstream): <strong>140 passed, 0 failed, 0 skipped</strong> (real-model tests ran
+  because models are installed).</li>
+<li>Real models on <code>assets/test_image.png</code>: plate read <code>5AU5341</code>; synthetic clip of that car crossing a line →
+  exactly one IN event, status <em>pending</em> (not an Indian format, so correctly not auto-accepted).</li>
+<li>Dashboard checked in a browser against a running server with seeded data: sign-in, live video and HUD,
+  event cards, History, Analytics, Review (a correction was saved and shown as <em>Corrected</em>), camera editor
+  with snapshot, System health, Users, Activity log. No console errors except the expected 401 before sign-in.</li>
+<li><code>ruff check</code> and <code>ruff format --check</code>: clean. <code>mypy</code>: no issues (40 files). <code>pylint</code>: 10.00/10.
+  <code>yamllint</code>: only CRLF line-ending reports caused by the Windows checkout (<code>core.autocrlf=true</code>); Git stores
+  LF, so Linux CI sees LF.</li>
+<li><code>benchmark</code> (AMD PRO A4-4350B, 2 cores, 3.5 GB RAM, CPU only, yolox-nano + cct-xs, 60-frame synthetic
+  518×900 clip): <strong>2.21 processed frames/s</strong>; vehicle detection p50 174 ms (p95 262), plate detection p50
+  221 ms (p95 413), OCR p50 21 ms (p95 45), tracking 0.3 ms, frame total p50 414 ms (p95 587).</li>
+<li><strong>Not measured:</strong> any accuracy on Indian plates or real gate footage, GPU speed, real phone/RTSP cameras,
+  long-running stability.</li>
+</ul>
+<h2 id="7-known-limitations">7. Known limitations<a class="headerlink" href="#7-known-limitations" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The OCR models are not trained on Indian plates; accuracy at the gate is unknown until measured.</li>
+<li>COCO has no scooter, van or auto-rickshaw class (reviewers can set them by hand).</li>
+<li>Two-row and low-light handling are implemented but unverified on real plates; no perspective correction.</li>
+<li>The development PC is slow (about 2 frames/s); fast vehicles may be read in only a few frames. A 4+ core
+  CPU or a GPU is recommended for the gate.</li>
+<li>The on-campus count is approximate by design.</li>
+<li>HTTPS only via <code>--ssl-certfile/--ssl-keyfile</code> or a reverse proxy; no built-in certificate management.</li>
+<li>Several cameras on one weak PC share the CPU.</li>
+<li><code>fast_alpr</code> and <code>test/</code> show CRLF format warnings on Windows only (checkout setting), not real issues.</li>
+</ul>
+<h2 id="8-install-commands-windows">8. Install commands (Windows)<a class="headerlink" href="#8-install-commands-windows" title="Permanent link">&para;</a></h2>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">cd </span><span class="s2">&quot;E:\VISION AI\alpr&quot;</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">py</span> <span class="p">-</span><span class="n">3</span><span class="p">.</span><span class="n">12</span> <span class="n">-m</span> <span class="n">venv</span> <span class="p">.</span><span class="n">venv</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">Activate</span><span class="p">.</span><span class="n">ps1</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">pip</span> <span class="n">install</span> <span class="n">-e</span> <span class="s2">&quot;.[onnx,dashboard]&quot;</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="n">models</span> <span class="n">download</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="n">models</span> <span class="n">verify</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">python</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="n">user</span> <span class="n">add</span> <span class="n">admin</span> <span class="p">-</span><span class="n">-role</span> <span class="n">admin</span>
+</span></code></pre></div>
+<p>(The existing <code>.venv</code> in this folder already has everything installed and the models are downloaded.)</p>
+<h2 id="9-exact-start-command">9. Exact start command<a class="headerlink" href="#9-exact-start-command" title="Permanent link">&para;</a></h2>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">cd </span><span class="s2">&quot;E:\VISION AI\alpr&quot;</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="p">.\.</span><span class="n">venv</span><span class="p">\</span><span class="n">Scripts</span><span class="p">\</span><span class="n">python</span><span class="p">.</span><span class="n">exe</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="n">run</span>
+</span></code></pre></div>
+<p>Then open http://127.0.0.1:8000. For other PCs on the trusted college LAN:
+<code>.\.venv\Scripts\python.exe -m vision_ai run --host 0.0.0.0 --allow-lan</code>.</p>
+<h2 id="10-camera-connection-steps-android-ip-webcam">10. Camera connection steps (Android IP Webcam)<a class="headerlink" href="#10-camera-connection-steps-android-ip-webcam" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Phone and gate PC on the same Wi-Fi; phone on a charger; mobile data off.</li>
+<li>IP Webcam: resolution 1280×720, quality ~70, <em>Prevent sleep</em>; tap <em>Start server</em>; note <code>192.168.x.y:8080</code>.</li>
+<li>Dashboard → <em>Settings → Cameras → Add camera</em>: ID <code>gate</code>, name, address <code>192.168.x.y:8080</code>,
+   <strong>Test connection</strong>.</li>
+<li>Choose <em>Virtual line</em> (one camera, both directions) or <em>Entry/Exit lane</em>; for a line, click two points on
+   the snapshot and check the IN arrow; <strong>Save camera</strong>.</li>
+<li>Ask for a fixed IP (DHCP reservation) for the phone.
+RTSP CCTV: <code>rtsp://user:{env:GATE_CAM_PASSWORD}@192.168.1.20:554/...</code> with the password in an environment
+variable. Details: <code>docs/vision-ai-cameras.md</code>.</li>
+</ol>
+<h2 id="11-live-test-steps-at-the-gate">11. Live-test steps at the gate<a class="headerlink" href="#11-live-test-steps-at-the-gate" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Back up nothing yet (fresh install) or copy <code>data/</code> if upgrading.</li>
+<li>Start the system, add the camera, watch <em>Live</em>: camera fps, AI fps, boxes on vehicles and plates.</li>
+<li>Drive/ride a known vehicle IN then OUT several times; check <em>History</em> shows one event per passage with the
+   right direction and photos. Flip the IN side if reversed.</li>
+<li>Note real passages for 30–60 minutes (time, plate, direction) or record the video to <code>data/videos/</code>.</li>
+<li>Review the <em>Review</em> queue; read the reasons to see what the camera position needs.</li>
+<li>Score it: <code>python -m vision_ai evaluate events --truth truth.csv --db data\vision_ai.db</code> (or replay the
+   recording into <code>data\eval</code>), and keep the report.</li>
+<li>Check <em>System health</em> (fps, latency, CPU, RAM, reconnects) during busy periods; try unplugging the phone
+   and confirm it reconnects.</li>
+<li>Adjust camera placement first, thresholds last; re-run the evaluation after each change.</li>
+</ol>
+<h2 id="12-inspecting-sqlite-records-and-evidence">12. Inspecting SQLite records and evidence<a class="headerlink" href="#12-inspecting-sqlite-records-and-evidence" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Database: <code>data\vision_ai.db</code> (WAL; safe to read while running). Example:
+  <code>python -c "import sqlite3; c=sqlite3.connect('data/vision_ai.db'); [print(r) for r in c.execute(\"SELECT datetime(ts,'unixepoch','localtime'), direction, plate, plate_candidate, status, status_reason FROM events ORDER BY ts DESC LIMIT 20\")]"</code>
+  or DB Browser for SQLite in read-only mode. Tables: <code>events</code>, <code>reviews</code>, <code>settings</code>, <code>cameras</code>, <code>users</code>,
+  <code>sessions</code>, <code>audit_log</code>, <code>schema_migrations</code>.</li>
+<li>Evidence: <code>data\evidence\YYYY\MM\DD\&lt;event id&gt;_{frame|vehicle|plate}.jpg</code>; paths are in the event row; also
+  viewable from the event details in the dashboard.</li>
+<li>More queries, backup and integrity check: <code>docs/vision-ai-reference.md#database</code>.</li>
+</ul>
+<h2 id="13-phase-2-recommendations-not-started-needs-approval">13. Phase 2 recommendations (not started; needs approval)<a class="headerlink" href="#13-phase-2-recommendations-not-started-needs-approval" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Collect and verify a gate dataset (confirmed/corrected readings via <code>export-verified</code>), then fine-tune the
+   OCR model with <code>fast-plate-ocr</code> on Indian plates and measure the gain with <code>evaluate</code>.</li>
+<li>Train or fine-tune a vehicle detector with scooter, van and auto-rickshaw classes (licence-compatible,
+   e.g. YOLOX).</li>
+<li>Plate perspective correction and better two-row handling, validated on real two-wheeler footage.</li>
+<li>Visitor / allow-list workflows (staff, students, visitors) and alerts for unknown vehicles at night.</li>
+<li>Packaging as a Windows service or installer, with automatic start and log files.</li>
+<li>Optional central sync or multi-gate view, designed with the college's privacy policy (not cloud by default).</li>
+<li>Hardware: a 4+ core CPU or a small GPU at the gate, and IR lighting for night.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "content.code.select", "content.footnote.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.instant", "navigation.instant.progress", "navigation.path", "navigation.sections", "search.highlight", "search.suggest", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

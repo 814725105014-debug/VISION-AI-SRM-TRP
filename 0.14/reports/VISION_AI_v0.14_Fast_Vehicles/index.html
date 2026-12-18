@@ -1,0 +1,1065 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="VISION AI - Fast ALPR for SRM TRP.">
+      
+      
+        <meta name="author" content="ankandrew">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>VISION AI 0.14: fast vehicles at the gate - VISION AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#vision-ai-014-fast-vehicles-at-the-gate" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="VISION AI" class="md-header__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            VISION AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              VISION AI 0.14: fast vehicles at the gate
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="VISION AI" class="md-nav__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    VISION AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quick_start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="Page contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Page contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a-root-causes-in-the-order-a-bike-hits-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Root causes, in the order a bike hits them
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b-capture-pipeline-what-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Capture pipeline: what changed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c-detection-speed-and-the-gate-zone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. Detection speed and the gate zone
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#d-tracker-for-fast-objects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D. Tracker for fast objects
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#e-plate-reading-for-few-frame-passages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        E. Plate reading for few-frame passages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#f-camera-guidance-also-in-docsvision-ai-camerasmd-and-on-the-cameras-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        F. Camera guidance (also in docs/vision-ai-cameras.md and on the Cameras page)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#g-speed-test-what-to-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        G. Speed test: what to run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#h-settings-changed-old-new" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        H. Settings changed (old → new)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#i-files-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        I. Files changed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#j-how-to-test-exact-commands-and-expected-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        J. How to test (exact commands and expected results)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#k-remaining-limitations-and-risks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        K. Remaining limitations and risks
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="vision-ai-014-fast-vehicles-at-the-gate">VISION AI 0.14: fast vehicles at the gate<a class="headerlink" href="#vision-ai-014-fast-vehicles-at-the-gate" title="Permanent link">&para;</a></h1>
+<p>Why bikes, autos and cars at speed were missed or registered late, what changed, and how to measure
+it on the gate PC. Released as 0.14.0, on top of the two-wheeler and plate-safety work described in
+<code>docs/reports/VISION_AI_v0.13_Two_Wheelers_First_Vehicle_Plate_Safety.md</code>.</p>
+<p>Numbers in this report that describe <em>behaviour</em> come from the code and the test suite. Numbers that
+would describe <em>accuracy on a real clip</em> are not claimed here: the vehicle and plate ONNX files are
+not in this environment and cannot be downloaded, so <code>tools/validation/speed_eval.py</code> is the tool
+that measures them on your gate PC.</p>
+<hr />
+<h2 id="a-root-causes-in-the-order-a-bike-hits-them">A. Root causes, in the order a bike hits them<a class="headerlink" href="#a-root-causes-in-the-order-a-bike-hits-them" title="Permanent link">&para;</a></h2>
+<p>A bike at 30 km/h crosses a 6 m wide gate view in about 0.7 s. At 25 fps that is ~18 captured
+frames. Here is what happened to those 18 frames at 0.13.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Cause</th>
+<th>Evidence in the code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td><strong>The pipeline looked at 3 frames per second, not 25.</strong> <code>CameraWorker._loop</code> slept to hold <code>processing.idle_fps</code> = <strong>3</strong> while the gate was empty (and <strong>8</strong> with a vehicle in view). The camera delivered 25 fps; the pipeline <em>sampled</em> 3 of them. The rest were overwritten in <code>CameraSource._frame</code>.</td>
+<td><code>engine.CameraWorker._loop</code> (<code>rate = proc.max_fps if pipeline.busy else min(proc.idle_fps, proc.max_fps)</code>), <code>config.ProcessingSettings</code></td>
+</tr>
+<tr>
+<td>A2</td>
+<td><strong>Only the newest frame was ever offered.</strong> <code>latest_with_meta()</code> returns <code>self._frame</code> — the last one the camera thread read. Between two pipeline passes (125-333 ms) the frames in between were gone, so the tracker saw a vehicle jump by most of its own width, and sometimes saw it once.</td>
+<td><code>source.CameraSource.latest_with_meta</code>, <code>CameraWorker._loop</code></td>
+</tr>
+<tr>
+<td>A3</td>
+<td><strong>The wake-up latency came on top.</strong> The worker slept <em>after</em> processing, so after motion appeared it could be up to <code>1/idle_fps</code> = <strong>333 ms</strong> before the gate even looked at a frame. A 0.7 s passage had already covered half the view.</td>
+<td><code>CameraWorker._loop</code> (sleep at the end of the iteration)</td>
+</tr>
+<tr>
+<td>A4</td>
+<td><strong>A track needed 3 hits, and 0.4 s of life.</strong> <code>tracking.min_hits</code> = 3 and <code>tracking.min_track_s</code> = 0.4 s; <code>_finalize</code> dropped everything else as <code>tracks_noise</code>. A vehicle first detected halfway across the view produced 2-3 processed frames; at 3-8 fps that is 0.25-1.0 s, so a late start was dropped.</td>
+<td><code>tracker.Tracker.update</code>/<code>_update_track</code>, <code>engine._finalize</code></td>
+</tr>
+<tr>
+<td>A5</td>
+<td><strong>The detector used the whole picture, not the gate zone.</strong> Every inference letterboxed the full 1280x720 (or 4K) frame into 416x416; a vehicle in a narrow lane therefore got a fraction of the pixels, and motion anywhere in the picture (trees, pavement) woke the detectors.</td>
+<td><code>detectors.YoloxVehicleDetector._predict_one</code>, <code>imaging.MotionGate</code></td>
+</tr>
+<tr>
+<td>A6</td>
+<td><strong>The tiled second pass could land on the worst frames.</strong> With <code>vehicle_tiling = "when_empty"</code> (0.13) every "empty" frame during a fast vehicle's approach ran 4 extra inferences, so the frames around the passage were the slowest of the second: fewer processed frames exactly when they were needed.</td>
+<td><code>detectors.YoloxVehicleDetector.predict</code></td>
+</tr>
+<tr>
+<td>A7</td>
+<td><strong>Nothing measured the loss.</strong> There was no frame-drop counter and no log line, so "the gate misses bikes" could not be separated from "this PC cannot keep up".</td>
+<td><code>CameraWorker</code></td>
+</tr>
+<tr>
+<td>A8</td>
+<td><strong>Camera-side causes</strong> (not fixable in software): 15 fps streams, a slow shutter (motion blur at 1/60 s is worse than any resolution), steep downward angles, night glare, and vehicles crossing at 40-50 km/h.</td>
+<td>—</td>
+</tr>
+<tr>
+<td>A9</td>
+<td><strong>Transport latency on RTSP.</strong> FFmpeg's demuxer could queue frames (<code>max_delay</code> was unset), so a frame read "now" could be 200-500 ms old.</td>
+<td><code>source._DEFAULT_CAPTURE_OPTIONS</code></td>
+</tr>
+</tbody>
+</table>
+<p>What was <strong>not</strong> the cause: capture FPS (the camera thread always read as fast as the device
+delivered), the tracker's motion model (constant-velocity prediction with smoothing already existed),
+and plate voting (a passage with only one frame <em>should</em> end up in review).</p>
+<hr />
+<h2 id="b-capture-pipeline-what-changed">B. Capture pipeline: what changed<a class="headerlink" href="#b-capture-pipeline-what-changed" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Frames are handed over in capture order, not "the newest one".</strong> <code>CameraSource</code> keeps a short
+   ring buffer (<code>BUFFER_FRAMES = 4</code>) of <code>(frame, id, capture time)</code>. <code>CameraWorker</code> asks for the
+   next frames after the last one it handled (<code>new_frames(after_id)</code>), up to
+   <code>processing.max_backlog</code> (2) per pass. Frames that the buffer had to evict are counted and
+   reported.</li>
+<li><strong>No frame-rate sleep at all.</strong> The worker no longer throttles itself; it waits 4 ms only when no
+   new frame has arrived. The motion check now runs on <strong>every</strong> frame the camera delivers, and
+   <code>processing.max_fps</code> (10) caps only how often the detectors run. A vehicle entering the view is
+   noticed within one frame (~40 ms at 25 fps) instead of up to 333 ms later.</li>
+<li><strong>Capture timestamps are used as the pipeline clock.</strong> <code>process_frame(frame, frame_ts)</code> — the
+   tracker, the line judge, evidence and dedup now use when the frame was <em>captured</em>, so a busy PC
+   cannot distort velocity, direction or "when exactly did it cross".</li>
+<li><strong>Frame-drop counter and log.</strong> <code>CameraWorker</code> counts frames read, processed and dropped; the
+   status API and dashboard show <em>Frames read / processed</em>, <em>Frames dropped (%)</em> and the capture
+   backend, and the log prints every <code>processing.drop_log_s</code> (30 s):
+   <code>camera gate: 24.9 fps in, 9.8 fps processed, 61 of 250 frames dropped (24%)</code>.</li>
+<li><strong>Lower-latency transport.</strong> The FFmpeg open options now include <code>max_delay;500000</code> (500 ms
+   demux queue cap) next to the existing TCP transport and timeouts. <code>VISION_AI_CAPTURE_OPTIONS</code>
+   overrides them per installation (e.g. <code>rtsp_transport;udp</code> for a camera whose TCP stream adds
+   latency). Every camera logs which VideoCapture backend it opened (<code>FFMPEG</code>, <code>V4L2</code>, <code>MSMF</code>) and
+   shows it in the dashboard.</li>
+<li><strong>USB cameras prefer a platform backend</strong> (<code>MSMF</code> on Windows, <code>V4L2</code> on Linux) before the
+   generic one; that is where a driver can hand over frames with the least copying and, where the
+   driver supports it, hardware-assisted decode.</li>
+</ol>
+<h2 id="c-detection-speed-and-the-gate-zone">C. Detection speed and the gate zone<a class="headerlink" href="#c-detection-speed-and-the-gate-zone" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Motion is checked on every frame; the detectors run when it matters.</strong> A frame is fully
+   processed when motion is present, when a vehicle is being tracked, or when the idle probe
+   (<code>idle_probe_s</code>, 1 s) is due — and then at most <code>max_fps</code> times per second. Frames skipped only
+   by that cap are counted (<code>skipped_rate</code>) and are <em>not</em> lost silently: the frames around them were
+   still motion-checked.</li>
+<li><strong>Gate zone (<code>detection.vehicle_roi</code>).</strong> Four fractions <code>[x1, y1, x2, y2]</code>, empty = the whole
+   picture. When set, the motion gate watches only that region (a tree or pavement outside the zone
+   no longer wakes the detectors) and both the vehicle and plate detectors run on the crop, with
+   boxes mapped back. More pixels per vehicle, less unrelated motion. Set it in
+   <em>Settings → Detection</em>; an invalid value (wrong count, outside 0-1, x2 ≤ x1) is refused with a
+   clear message.</li>
+<li><strong>Tiling cannot slow down a passage any more.</strong> The zoomed second pass now runs at most every
+   <code>detection.tile_min_interval_s</code> (0.25 s), so a fast vehicle entering an empty gate still gets
+   full-rate detection on most of its frames.</li>
+<li><strong>Inference device.</strong> Unchanged (the models are YOLOX-nano/tiny on CPU by default); the existing
+   <code>detection.provider</code> (<code>directml</code>, <code>cuda</code>, <code>openvino</code>) is the supported speed-up, and the model's
+   input size is fixed by the ONNX file (416 for the bundled YOLOX exports), so "smaller input" is a
+   model-export change, not a setting. See <em>Limitations</em>.</li>
+</ol>
+<h2 id="d-tracker-for-fast-objects">D. Tracker for fast objects<a class="headerlink" href="#d-tracker-for-fast-objects" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>A track starts from its second detection</strong> (<code>tracking.min_hits</code> 3 → <strong>2</strong>); the very first
+   track of a camera start still needs only one (<code>min_hits_first</code> 1).</li>
+<li><strong>A passage may be 0.2 s long</strong> (<code>min_track_s</code> 0.4 → <strong>0.2</strong>), with an epsilon so a track that is
+   exactly 0.2 s long is not lost to floating-point rounding. What still filters noise: two
+   consecutive detections, a direction decision, and (for automatic registration) a plate vote.</li>
+<li><strong>Looser matching</strong> (<code>match_iou</code> 0.20 → <strong>0.15</strong>), with generous matching for the first
+   <code>entry_relax_hits</code> = <strong>4</strong> hits (centre/size based, entry_score) and the existing near-match pass
+   (centre distance within half the vehicle size) for a vehicle that jumps between frames. A real
+   overlap always wins over these fallbacks, which is what keeps two different vehicles apart.</li>
+<li><strong>Velocity prediction</strong> already extrapolates the box (<code>Track.predicted</code>, constant velocity with
+   exponential smoothing, capped at 2 s); the looser IoU and the near match now give it something to
+   work with. <code>max_lost_s</code> stays 1.5 s — that is ~15 detection intervals, far more than the 2-5
+   frames a fast vehicle can be missed for; a longer value bridged genuine stop-then-go passages
+   into one track and broke the "one event per vehicle, duplicates merged" behaviour, so it was
+   deliberately not raised.</li>
+<li><strong>No duplicate events</strong>: the dedup window, the entry/near matching and the one-event-per-track
+   rule are unchanged; <code>test_fast_vehicle_in_a_few_frames_is_one_passage</code> asserts exactly one track
+   and one event for a 3-7 frame passage.</li>
+</ol>
+<h2 id="e-plate-reading-for-few-frame-passages">E. Plate reading for few-frame passages<a class="headerlink" href="#e-plate-reading-for-few-frame-passages" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Blur threshold lowered</strong> (<code>ocr.min_sharpness</code> 10 → <strong>8</strong>): a vehicle crossing at speed adds
+   motion blur, and 8 keeps the sharper frames of a fast bike while still refusing the worst ones.
+   Reads below the threshold are skipped, never voted.</li>
+<li><strong>More reads per passage</strong> (<code>max_reads_per_track</code> 12 → <strong>16</strong>) and an earlier stop once the vote
+   has settled (<code>settle_reads</code> 5 → <strong>4</strong>), so the CPU is free again for the next vehicle.</li>
+<li><strong>Sharpness already weighs a vote</strong>: <code>voting.read_weight</code> multiplies OCR confidence, weakest
+   character, plate-detector confidence <em>and</em> sharpness (<code>0.4 + sharpness/250</code>), so among several
+   frames the sharper reading counts for more. The sharpest crop is also the one stored as plate
+   evidence.</li>
+<li><strong>Too few good frames → review, never auto-registration</strong>: unchanged and enforced by
+   <code>recognition.min_reads</code> (2), <code>min_char_agreement</code>, <code>max_repairs</code>, <code>max_weak_positions</code> and
+   <code>require_plain_read</code>. A passage seen in two frames with weak reads is logged with its candidate
+   and a reason (<code>test_a_fast_passage_with_too_few_good_reads_is_reviewed_not_registered</code>).</li>
+<li>The zoomed plate search inside the vehicle (0.13) runs on <strong>every</strong> such frame now, because
+   frames are no longer thrown away before they reach the pipeline.</li>
+</ol>
+<h2 id="f-camera-guidance-also-in-docsvision-ai-camerasmd-and-on-the-cameras-page">F. Camera guidance (also in <code>docs/vision-ai-cameras.md</code> and on the Cameras page)<a class="headerlink" href="#f-camera-guidance-also-in-docsvision-ai-camerasmd-and-on-the-cameras-page" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>30 fps or more</strong> (25 minimum), and <strong>1/500 s shutter</strong> or lower exposure — motion blur is the
+  usual reason a plate is never read, not resolution.</li>
+<li><strong>1280×720 at the plate</strong>, 1080p if the PC allows; 4K buys nothing if the plate stays small.</li>
+<li><strong>Along the lane, plate height, under 30°</strong>; even light on the plate, no headlights into the lens.</li>
+<li><strong>A speed breaker or a 10-15 km/h limit at the barrier</strong> is the cheapest improvement available.</li>
+<li>Watch <em>Frames dropped</em> in the dashboard; a high percentage means lower the stream resolution, one
+  camera per PC, or turn the zoomed second pass off.</li>
+</ul>
+<h2 id="g-speed-test-what-to-run">G. Speed test: what to run<a class="headerlink" href="#g-speed-test-what-to-run" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># one clip, optional truth list (ts in seconds, plate may be empty)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>tools/validation/speed_eval.py<span class="w"> </span>--video<span class="w"> </span>fast.mp4<span class="w"> </span>--truth<span class="w"> </span>fast.csv
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># before vs after on the same clip, with the 0.13 settings and 0.13 sampling emulated</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>python<span class="w"> </span>tools/validation/speed_eval.py<span class="w"> </span>--video<span class="w"> </span>fast.mp4<span class="w"> </span>--truth<span class="w"> </span>fast.csv<span class="w"> </span>--compare<span class="w"> </span>--emulate-rate<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span>--json<span class="w"> </span>before_after.json
+</span></code></pre></div>
+<p>It reports, per run: frames processed / total, frames dropped, processed frames per second (this PC),
+mean / p95 / max latency per frame, vehicles found vs truth (detection rate), plate exact match,
+right-but-untrusted candidates, wrong auto-accepted plates (must be 0), and the missed passages with
+their timestamps. <code>--compare</code> runs the same clip with today's settings and with the 0.13 settings;
+<code>--emulate-rate</code> strides the clip to each profile's <code>max_fps</code>, which is how the old live gate
+sampled.</p>
+<p>Truth CSV:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ts,plate
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>3.2,TN45AB1234
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>18.7,
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>41.0,TN09C4567
+</span></code></pre></div>
+<h2 id="h-settings-changed-old-new">H. Settings changed (old → new)<a class="headerlink" href="#h-settings-changed-old-new" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Old</th>
+<th>New</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>processing.max_fps</code></td>
+<td>8</td>
+<td><strong>10</strong></td>
+<td>more detections per passage (cap on the detectors, not on intake)</td>
+</tr>
+<tr>
+<td><code>processing.idle_fps</code></td>
+<td>3</td>
+<td><strong>5</strong></td>
+<td>only binds when the idle probe is off; kept so stored settings load</td>
+</tr>
+<tr>
+<td><code>processing.max_backlog</code></td>
+<td>—</td>
+<td><strong>2 frames</strong></td>
+<td>how far behind the pipeline may fall before frames are dropped (and counted)</td>
+</tr>
+<tr>
+<td><code>processing.drop_log_s</code></td>
+<td>—</td>
+<td><strong>30 s</strong></td>
+<td>periodic "frames in / processed / dropped" log line</td>
+</tr>
+<tr>
+<td><code>detection.vehicle_roi</code></td>
+<td>—</td>
+<td><strong>[]</strong> (whole picture)</td>
+<td>gate zone for the motion gate and both detectors</td>
+</tr>
+<tr>
+<td><code>detection.tile_min_interval_s</code></td>
+<td>—</td>
+<td><strong>0.25 s</strong></td>
+<td>the tiled pass can no longer stall the frames around a fast vehicle</td>
+</tr>
+<tr>
+<td><code>tracking.min_hits</code></td>
+<td>3</td>
+<td><strong>2</strong></td>
+<td>a fast vehicle is often visible for only 2-3 processed frames</td>
+</tr>
+<tr>
+<td><code>tracking.match_iou</code></td>
+<td>0.20</td>
+<td><strong>0.15</strong></td>
+<td>the box moves most of its width between frames</td>
+</tr>
+<tr>
+<td><code>tracking.entry_relax_hits</code></td>
+<td>3</td>
+<td><strong>4</strong></td>
+<td>generous matching for longer while entering</td>
+</tr>
+<tr>
+<td><code>tracking.min_track_s</code></td>
+<td>0.4</td>
+<td><strong>0.2</strong></td>
+<td>a 0.4 s passage is 3-5 frames; 0.4 s dropped it</td>
+</tr>
+<tr>
+<td><code>tracking.max_lost_s</code></td>
+<td>1.5</td>
+<td>1.5 (unchanged)</td>
+<td>already ~15 detection intervals; raising it merged real stop-and-go passages</td>
+</tr>
+<tr>
+<td><code>ocr.min_sharpness</code></td>
+<td>10</td>
+<td><strong>8</strong></td>
+<td>fast vehicles are blurrier; worse crops are still skipped</td>
+</tr>
+<tr>
+<td><code>ocr.max_reads_per_track</code></td>
+<td>12</td>
+<td><strong>16</strong></td>
+<td>more frames now reach the reader</td>
+</tr>
+<tr>
+<td><code>ocr.settle_reads</code></td>
+<td>5</td>
+<td><strong>4</strong></td>
+<td>stop reading earlier once the vote is settled</td>
+</tr>
+<tr>
+<td><code>tracking.min_hits_first</code>, <code>idle_probe_s</code>, <code>plate_zoom</code>, <code>tile_*</code>, <code>min_plate_width_px</code></td>
+<td>0.13 values</td>
+<td>unchanged</td>
+<td>they already addressed the first vehicle and small plates</td>
+</tr>
+</tbody>
+</table>
+<p>An existing installation keeps its stored settings. To adopt the new values, reset Settings to
+defaults or edit the two settings sections.</p>
+<h2 id="i-files-changed">I. Files changed<a class="headerlink" href="#i-files-changed" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vision_ai/source.py</code></td>
+<td>Short ring buffer with <code>new_frames()</code> (in-order hand-over), dropped-frame counter, capture backend report, <code>max_delay</code> FFmpeg option, USB backend preference.</td>
+</tr>
+<tr>
+<td><code>vision_ai/engine.py</code></td>
+<td>Worker consumes buffered frames in order with no frame-rate sleep, uses capture timestamps, counts/logs drops, exposes <code>frames_read/processed/dropped/drop_pct/capture_backend</code>; detection-rate cap for live only; gate zone (<code>vehicle_roi</code>) for motion, vehicles and plates; <code>skipped_rate</code>/<code>processed</code> counters; <code>min_track_s</code> epsilon.</td>
+</tr>
+<tr>
+<td><code>vision_ai/imaging.py</code></td>
+<td><code>MotionGate.roi</code>: the motion check can be limited to the gate zone.</td>
+</tr>
+<tr>
+<td><code>vision_ai/detectors.py</code></td>
+<td><code>tile_min_interval_s</code> (rate-limited tiled pass), wired from settings.</td>
+</tr>
+<tr>
+<td><code>vision_ai/config.py</code></td>
+<td>All new settings and the new defaults (table H), <code>vehicle_roi</code> validation.</td>
+</tr>
+<tr>
+<td><code>vision_ai/static/index.html</code></td>
+<td>Labels for the new settings, <em>Frames dropped</em> in the HUD and the camera status card, capture backend, and the fast-vehicle tip on the Cameras page.</td>
+</tr>
+<tr>
+<td><code>docs/vision-ai-cameras.md</code></td>
+<td>"Fast vehicles" section: shutter, fps, resolution, angle, light, speed breaker, drop readings, gate zone.</td>
+</tr>
+<tr>
+<td><code>docs/vision-ai-architecture.md</code></td>
+<td>Pipeline note (motion on every frame, detectors capped) and the fast-vehicle decision row.</td>
+</tr>
+<tr>
+<td><code>tools/validation/speed_eval.py</code></td>
+<td>Speed test: detection rate, missed passages, latency per frame, dropped frames, before/after profiles.</td>
+</tr>
+<tr>
+<td><code>tools/validation/README.md</code></td>
+<td>Documents it.</td>
+</tr>
+<tr>
+<td><code>tests/test_fast_vehicles.py</code></td>
+<td>16 new tests (see below).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="j-how-to-test-exact-commands-and-expected-results">J. How to test (exact commands and expected results)<a class="headerlink" href="#j-how-to-test-exact-commands-and-expected-results" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># everything except the upstream fast_alpr tests that download models</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>tests
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># expected: 330 passed, 4 skipped</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># the new cases only</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>tests/test_fast_vehicles.py
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># expected: 16 passed</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1"># the linters CI runs (`make lint` runs the same through uv)</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>ruff<span class="w"> </span>check<span class="w"> </span>fast_alpr<span class="w"> </span>vision_ai<span class="w"> </span><span class="nb">test</span><span class="w"> </span>tests
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>ruff<span class="w"> </span>format<span class="w"> </span>--check<span class="w"> </span>fast_alpr<span class="w"> </span>vision_ai<span class="w"> </span><span class="nb">test</span><span class="w"> </span>tests
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>mypy<span class="w"> </span>fast_alpr<span class="w"> </span>vision_ai<span class="w"> </span><span class="nb">test</span><span class="w"> </span>tests
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>pylint<span class="w"> </span>fast_alpr<span class="w"> </span>vision_ai<span class="w"> </span><span class="nb">test</span><span class="w"> </span>tests
+</span></code></pre></div>
+<p>What the new tests cover:</p>
+<ul>
+<li><code>test_camera_source_hands_frames_over_in_order</code> — frames in capture order, never twice.</li>
+<li><code>test_camera_source_counts_frames_it_had_to_drop</code> — the buffer overflows and the drops are counted.</li>
+<li><code>test_camera_worker_runs_the_gate_from_a_live_stream</code> — end to end over a real MJPEG stream:
+  frames processed without a frame-rate sleep, status counters consistent, backend reported.</li>
+<li><code>test_detection_rate_cap_applies_to_live_cameras_only</code> — live caps the detectors, a replay does
+  not (the evaluation tools keep their own stride).</li>
+<li><code>test_fast_vehicle_in_a_few_frames_is_one_passage</code> — 7-frame and 4-frame passages: exactly one
+  event, one track, plate accepted.</li>
+<li><code>test_a_single_frame_box_is_not_a_passage</code> — a one-frame false box stays noise.</li>
+<li><code>test_a_fast_passage_with_too_few_good_reads_is_reviewed_not_registered</code> — logged, plate not
+  trusted.</li>
+<li><code>test_motion_outside_the_gate_zone_is_ignored</code>, <code>test_vehicle_roi_is_mapped_back_to_frame_coordinates</code>.</li>
+<li><code>test_tiled_second_pass_is_rate_limited</code>.</li>
+<li>speed-script tests: truth parsing, matched/missed/extra, plate exact match, right candidate,
+  wrong auto-accepted, legacy profile + stride, <code>run_frames</code> latency and events.</li>
+</ul>
+<p>Measured in this environment (fake models, 40-frame replay): 40/40 frames processed, one event,
+latency mean ~5 ms/frame. That number says nothing about the real models; run the command in
+section G on the gate PC for that.</p>
+<h2 id="k-remaining-limitations-and-risks">K. Remaining limitations and risks<a class="headerlink" href="#k-remaining-limitations-and-risks" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>The camera is the limit.</strong> 15 fps and a 1/60 s shutter cannot be fixed in software: at 15 fps a
+   0.7 s passage is 10 frames, and motion blur can make the plate unreadable in all of them. If the
+   gate PC's <em>AI FPS</em> is close to <em>Camera FPS</em> and <em>Frames dropped</em> is high, the PC is the limit
+   instead — lower the resolution or the number of cameras.</li>
+<li><strong>No hardware decode was switched on.</strong> It is a build-level property of the OpenCV/FFmpeg
+   install (and of the driver), not a runtime setting; the code now <em>reports</em> the backend in use and
+   prefers the platform backend for USB cameras. For inference, <code>detection.provider</code> (DirectML/
+   OpenVINO/CUDA) is the real speed-up, and that is where to look first on a 2-core PC.</li>
+<li><strong>The detector input size is fixed by the ONNX export</strong> (416 for the bundled YOLOX files), so
+   "smaller input for lower latency" needs a 320-exported model added to <code>vision_ai/models.py</code>, not a
+   settings change. The gate zone gives the same benefit in practice (more pixels per vehicle) at no
+   cost.</li>
+<li><strong>The gate zone is a rectangle</strong>, set with four numbers in <em>Settings → Detection</em>; there is no
+   drawing tool on the snapshot yet.</li>
+<li><strong>No real-clip measurement was possible here</strong> (no model files, no gate footage). The defaults
+   were chosen to be safe with the existing safety rules; the honest next step is
+   <code>speed_eval.py --compare</code> on a fast-vehicle clip from your gate before/after this change.</li>
+<li><strong>More detection work per second</strong> than before (10 vs 8 fps with a vehicle in view, motion checks
+   at capture rate). On a 2-core PC that can be the difference between "keeps up" and "drops
+   frames": watch <em>Frames dropped</em>, and reduce <code>max_fps</code> to 6-8 if it is high — the drop counter now
+   tells you instead of hiding it.</li>
+<li><strong><code>min_track_s</code> 0.2</strong> admits shorter false tracks than 0.4 did. They still cannot produce a
+   trusted plate (no reads), so the cost is review-queue rows, not wrong registrations.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "content.code.select", "content.footnote.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.instant", "navigation.instant.progress", "navigation.path", "navigation.sections", "search.highlight", "search.suggest", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

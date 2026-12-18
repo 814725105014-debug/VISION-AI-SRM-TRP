@@ -1,0 +1,1183 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="VISION AI - Fast ALPR for SRM TRP.">
+      
+      
+        <meta name="author" content="ankandrew">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>VISION AI: operating reference - VISION AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#vision-ai-operating-reference" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="VISION AI" class="md-header__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            VISION AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              VISION AI: operating reference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="VISION AI" class="md-nav__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    VISION AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quick_start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="Page contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Page contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dashboard
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#registered-vehicles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Registered vehicles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-a-vehicle-becomes-an-event" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a vehicle becomes an event
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#database" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Database
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Database">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspecting-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inspecting records
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evidence-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence images
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#http-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP API
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#privacy-and-retention" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Privacy and retention
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="vision-ai-operating-reference">VISION AI: operating reference<a class="headerlink" href="#vision-ai-operating-reference" title="Permanent link">&para;</a></h1>
+<p>Contents: <a href="#dashboard">dashboard</a> · <a href="#how-a-vehicle-becomes-an-event">how a vehicle becomes an event</a> ·
+<a href="#review-workflow">review workflow</a> · <a href="#database">database</a> · <a href="#evidence-images">evidence images</a> ·
+<a href="#http-api">HTTP API</a> · <a href="#security">security</a> · <a href="#privacy-and-retention">privacy and retention</a> ·
+<a href="#troubleshooting">troubleshooting</a></p>
+<h2 id="dashboard">Dashboard<a class="headerlink" href="#dashboard" title="Permanent link">&para;</a></h2>
+<p>Open <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> and sign in. Tabs depend on your role.</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Dashboard</strong></td>
+<td>Today's entries and exits (with the change against the same time yesterday), the approximate on-campus count, the review count, the live camera of your choice or a grid of the cameras you pick (<strong>1, 2×2, 2×3, 3×3, 3×4, 4×4</strong>; <em>Cameras</em> chooses which, remembered in this browser), <strong>Gates today</strong> (IN/OUT per gate, cameras online) and the last vehicle, big, with earlier vehicles below. Timings (camera fps, AI fps, time per stage, reconnects) sit under the video.</td>
+</tr>
+<tr>
+<td><strong>Cameras</strong></td>
+<td>Every camera, grouped by gate, labelled Entry, Exit or Both ways, with a live/offline dot. Show one gate or all, in 1, 2×2, 2×3, 3×3, 3×4 or 4×4 layouts, all live video; select a camera to see it alone.</td>
+</tr>
+<tr>
+<td><strong>History</strong></td>
+<td>Search by plate (partial, e.g. <code>TN45</code>), date and time, direction, vehicle type, recognition status, camera. Click a row for the evidence (full frame, vehicle, plate crop), per-character OCR confidence, OCR candidates, review history and <em>All visits of this plate</em>. <strong>Export CSV</strong> exports every matching row (no row limit).</td>
+</tr>
+<tr>
+<td><strong>Analytics</strong></td>
+<td>Entries, exits, unknown direction, unique trusted plates, traffic by hour (stacked IN/OUT/unknown), last 7 days, vehicle types, recognition outcomes, frequent vehicles, and the <strong>approximate</strong> on-campus count.</td>
+</tr>
+<tr>
+<td><strong>Vehicles</strong></td>
+<td>The list of registered vehicles: plate, owner or label, category (staff, student, college bus, visitor, service / delivery, blocked) and a note. Everyone can search it; admins add, edit, delete and <strong>Import CSV</strong> (columns <code>plate,owner,category,note</code>; <code>name</code> is accepted for <code>owner</code>); operators and admins <strong>Export CSV</strong>. See <a href="#registered-vehicles">registered vehicles</a>.</td>
+</tr>
+<tr>
+<td><strong>Review</strong> (operator, admin)</td>
+<td>Readings the system was not sure about. See <a href="#review-workflow">review workflow</a>.</td>
+</tr>
+<tr>
+<td><strong>Settings</strong> (admin)</td>
+<td>Cameras (gate, name, role: Entry / Exit / Both ways; add, test, draw line), detection and recognition thresholds, storage and security, users, <strong>testing phase</strong> (save to Excel and clear), system health, activity log.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Live video.</strong> The live picture is the camera as it is, at its own speed (every frame the camera
+sends, up to 60 a second; 1280 px wide on the dashboard), without boxes drawn on it. Several viewers of
+one camera share one encoded picture. A grid of cameras is drawn by the gate PC into <strong>one</strong> stream
+(up to 30 pictures a second, each camera's tile updated when that camera has a new frame), because a
+browser keeps only about six connections open to one server. Measured on the 4-core test PC with 7
+cameras recognising at the same time: each stream ran at its video's own rate (30.1 fps for a 30 fps
+video, 10.3 for a 10 fps video) while recognition held 7.8 frames/s per camera. Recognition runs separately: at <em>max fps</em>
+while vehicles or plates are in view, and at <em>idle fps</em> (default 3) when the road is empty, so a vehicle
+entering the picture is picked up within a third of a second and then followed at full rate. To check
+what the detector sees, an admin can tick <em>System health → Detection check → Show detection boxes on
+the live video</em>; this only affects that browser tab and is cleared at sign-out.</p>
+<p><strong>Testing phase and trial results.</strong> While <em>Settings → Testing phase</em> is on (the default until the
+gate goes live), every vehicle from every camera, the phone included, is recorded as a <strong>trial
+result</strong> (<code>events.test = 1</code>). Trial results show on the dashboard, in the vehicle log, review queue,
+reports and counts with a <strong>TEST</strong> mark. A camera that plays a recorded video (or the demo picture)
+is always a test camera, also after go-live.</p>
+<p>Trial results are <strong>saved before they are cleared</strong>: <em>Save to Excel and clear</em> (Settings → Testing
+phase, administrators; <em>Test → Save to Excel and clear</em> for operators), removing a test camera, and
+the automatic clear of results older than <em>auto_clear_hours</em> (default 24; 0 keeps them) each write a
+folder <code>data\test-archive\&lt;date_time&gt;\</code> with an Excel report (Summary, one row per vehicle,
+Training sheet) and the plate photos, then delete the results and their photos. The report also
+downloads in the browser and stays listed under <em>Saved reports</em>. Plates a person <strong>confirmed or
+corrected</strong> on a live camera are copied to <code>training\</code> with <code>labels.csv</code>: these are the phone-camera
+training data. Unchecked readings are never training labels, and recorded videos are left out.
+Real results are cleared only if an administrator ticks <em>Also clear the real results</em> during the
+testing phase. After go-live (testing phase off) new results are real and kept; recorded-video
+results stay out of the real views and are listed only under <strong>Test → Test results</strong>.</p>
+<p><strong>One vehicle, one passage.</strong> A vehicle is recorded once even when its track breaks in two, or when
+two cameras of the same gate see it (a front and a rear camera on one lane). Within <em>dedup_window_s</em>
+(30 s), an event with the same direction and a plate within the edit distance is merged into the first
+one. Across cameras the rule is stricter: same gate, same direction, and two different plates that
+were each read with confidence stay two vehicles. Entry and exit cameras never merge with each
+other.</p>
+<p><strong>Plates on screen.</strong> A solid plate is trusted (auto-accepted, confirmed or corrected). A <strong>dashed</strong> plate
+is only the best guess for an uncertain reading; it is not a registration and is not counted as a trusted
+plate anywhere. <em>no plate read</em> means the vehicle passed but no plate could be read.</p>
+<p><strong>On campus (approx.)</strong> is the number of trusted plates whose latest event today is IN. A missed or
+misread exit leaves a vehicle "on campus", and vehicles without a readable plate are not counted. Use it
+as a guide only.</p>
+<h2 id="registered-vehicles">Registered vehicles<a class="headerlink" href="#registered-vehicles" title="Permanent link">&para;</a></h2>
+<p>Events show the category and owner of a listed plate next to the plate (Live, History, the event
+details). The list is checked when an event is shown, so a change applies at once, also to older events.</p>
+<ul>
+<li>Only a <strong>trusted</strong> plate (auto-accepted, confirmed or corrected) gives a match. When a reading is not
+  trusted but its best guess equals a listed plate, the dashboard shows a dashed <em>Check plate: may be …</em>
+  label instead. That is never shown or counted as a confirmed registration.</li>
+<li>A <strong>blocked</strong> plate raises a red alarm bar with three beeps on every open dashboard, on any tab, with
+  <em>Show photos</em>, <em>Sound on/off</em> and <em>Dismiss</em>. An unconfirmed match with a blocked plate raises an amber
+  <em>Possible blocked vehicle: check the plate</em> bar with one beep. A reviewer who confirms that reading turns
+  it into the red alarm.</li>
+<li>Plates are stored normalised (<code>TN 45 AB-1234</code> → <code>TN45AB1234</code>); 4 to 12 letters and digits.</li>
+<li>CSV import adds new plates and updates existing ones in one transaction. A plate listed twice keeps its
+  last row; rows with an unreadable plate or unknown category are skipped and reported by line (up to 50).
+  Category names are forgiving: <code>College Bus</code>, <code>bus</code>, <code>faculty</code> (staff), <code>blacklisted</code> (blocked)… Files
+  saved by Excel on Windows (cp1252) are accepted. Limit 2 MB / 20 000 rows.</li>
+</ul>
+<h2 id="how-a-vehicle-becomes-an-event">How a vehicle becomes an event<a class="headerlink" href="#how-a-vehicle-becomes-an-event" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Detect.</strong> Each processed frame finds vehicles (YOLOX) and plates (YOLO-v9). With <em>Skip inference when
+   nothing moves</em> on, an unchanged scene costs almost nothing.</li>
+<li><strong>Track.</strong> A ByteTrack-style tracker follows each vehicle across frames (two-stage matching of strong and
+   weak detections, so a vehicle partly hidden for a moment keeps its identity). A plate seen without a
+   vehicle box (e.g. a close-up motorcycle) gets its own track.</li>
+<li><strong>Read.</strong> Each plate is assigned to the vehicle that contains it. Plates that are too small or too blurry
+   are skipped. Up to <em>Max OCR reads per vehicle</em> readings are taken, and reading stops early once
+   <em>Stop after N agreeing reads</em> readings agree. The sharpest frames are kept as evidence.
+   With <em>Live cameras: also look for tilted plates</em> on (off by default), a vehicle on which no plate was
+   found is searched again with its picture turned by ±15° and ±30°, up to 3 times as it comes closer;
+   only a confident reading in an Indian format is used. <em>Test → Read a photo</em> always does this second
+   look (<code>vision_ai/tilt.py</code>, measurements in <code>docs/reports/VISION_AI_v0.10_Update.md</code>).</li>
+<li><strong>Vote.</strong> When the vehicle leaves, readings that differ by at most one character are grouped as the same
+   plate, and each character position is voted on, weighted by OCR confidence, sharpness and plate size. One
+   bad frame (<code>TN45AB1Z34</code> among several <code>TN45AB1234</code>) does not split the vehicle into two.</li>
+<li><strong>Direction.</strong> In entry/exit lane mode it is fixed. In line mode the vehicle's path (bottom-centre of its
+   box) must cross the line by the margin; a vehicle that turned back is UNKNOWN with the reason recorded.</li>
+<li><strong>Decide.</strong> The reading is <strong>accepted</strong> only if all of these hold: overall confidence ≥ <em>Auto-accept
+   confidence</em>, weakest character ≥ <em>Weakest character at least</em>, enough matching reads, agreement ≥ the
+   minimum, and (by default) a valid Indian format. Very low confidence with too few reads is <strong>rejected</strong>
+   (kept, but hidden from counts). Everything else is <strong>pending</strong> and goes to the review queue with the
+   reasons listed. Nothing uncertain is ever stored as a confirmed registration.</li>
+<li><strong>De-duplicate.</strong> If the same plate, camera and direction was logged within <em>Merge duplicates within</em>
+   seconds (e.g. the vehicle stopped and the tracker lost it), the passages are merged into one event
+   (<code>merged_tracks</code> counts them) instead of creating a second one.</li>
+<li><strong>Store.</strong> One event row per passage with all the data above, the model versions and up to three evidence
+   images, then pushed live to every open dashboard.</li>
+</ol>
+<h2 id="review-workflow">Review workflow<a class="headerlink" href="#review-workflow" title="Permanent link">&para;</a></h2>
+<p>The <em>Review</em> tab lists pending readings, newest first, with the photo, the reason, the raw OCR
+output and the alternative candidates (click one to use it).</p>
+<ul>
+<li><strong>Confirm</strong> if the plate is right. Status becomes <em>confirmed</em>.</li>
+<li>Type the right plate and <strong>Save correction</strong>. Status becomes <em>corrected</em>.</li>
+<li><strong>Reject</strong> if it is not a vehicle passage (a person, a reflection, a duplicate). It stays in the database
+  but is excluded from counts.</li>
+<li>Direction and vehicle type can be fixed at the same time; a note is optional.</li>
+</ul>
+<p>The original OCR output (<code>plate_raw</code>, <code>plate_candidate</code>) is never overwritten. Every decision is stored in
+the <code>reviews</code> table (who, when, old → new) and in the activity log. Confirmed and corrected readings are
+the only ones exported for training.</p>
+<h2 id="database">Database<a class="headerlink" href="#database" title="Permanent link">&para;</a></h2>
+<p><code>data/vision_ai.db</code>, SQLite in WAL mode (safe against power loss, readers never block the camera). The
+schema is upgraded automatically on start by numbered migrations recorded in <code>schema_migrations</code>; each
+migration runs in one transaction, so a failed upgrade leaves the old schema intact. A prototype database
+(<code>entries</code> table) is upgraded in place and its rows are copied into <code>events</code> (ids <code>legacy-&lt;n&gt;</code>, status
+<em>accepted</em> if the plate was a valid Indian format, otherwise <em>pending</em>).</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>events</code></td>
+<td>One row per vehicle passage: time (<code>ts</code>, <code>first_seen</code>, <code>last_seen</code>, Unix seconds), <code>camera_id</code>, <code>track_id</code>, <code>direction</code> (IN/OUT/UNKNOWN) and <code>direction_reason</code>, <code>vehicle_type</code> and confidence, <code>plate</code> (trusted plate or empty), <code>plate_candidate</code> (best guess), <code>plate_raw</code> (OCR output), <code>plate_normalized</code>, <code>ocr_confidence</code>, <code>min_char_confidence</code>, <code>char_confidences</code> (JSON), <code>det_confidence</code>, <code>reads</code>, <code>agreement</code>, <code>format_valid</code>, <code>status</code> (accepted/pending/rejected/confirmed/corrected) and <code>status_reason</code>, <code>candidates</code> (JSON), <code>model_version</code>, image paths, <code>track_boxes</code> (JSON path), <code>merged_tracks</code>, <code>reviewed_by/at</code>.</td>
+</tr>
+<tr>
+<td><code>reviews</code></td>
+<td>Every confirm/correct/reject with old and new values, user, note and time.</td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>Saved settings (JSON per section).</td>
+</tr>
+<tr>
+<td><code>cameras</code></td>
+<td>Camera configuration (JSON). Addresses may contain credentials: protect the file.</td>
+</tr>
+<tr>
+<td><code>users</code>, <code>sessions</code></td>
+<td>Local authorization roles and sign-in sessions (only a SHA-256 of each session token is stored). Firebase is the production credential provider; no Firebase password is stored locally.</td>
+</tr>
+<tr>
+<td><code>cloud_sync</code></td>
+<td>Outbox state for reviewed real event metadata, retries, and remote-delete tombstones. It contains no Firebase token.</td>
+</tr>
+<tr>
+<td><code>audit_log</code></td>
+<td>Sign-ins, failed sign-ins, reviews, exports, deletions and configuration changes.</td>
+</tr>
+<tr>
+<td><code>vehicles</code></td>
+<td>Registered vehicles: <code>plate</code> (normalised, key), <code>owner</code>, <code>category</code>, <code>note</code>, <code>created_at</code>, <code>updated_at</code>, <code>updated_by</code>.</td>
+</tr>
+<tr>
+<td><code>schema_migrations</code></td>
+<td>Applied migrations.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="inspecting-records">Inspecting records<a class="headerlink" href="#inspecting-records" title="Permanent link">&para;</a></h3>
+<p>With the system running or stopped (WAL allows reading at any time):</p>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">python</span> <span class="n">-c</span> <span class="s2">&quot;import sqlite3; c=sqlite3.connect(&#39;data/vision_ai.db&#39;); [print(r) for r in c.execute(\&quot;</span><span class="nb">SELECT </span><span class="n">datetime</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span><span class="s1">&#39;unixepoch&#39;</span><span class="p">,</span><span class="s1">&#39;localtime&#39;</span><span class="p">),</span> <span class="n">direction</span><span class="p">,</span> <span class="n">plate</span><span class="p">,</span> <span class="n">plate_candidate</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">status_reason</span> <span class="n">FROM</span> <span class="n">events</span> <span class="n">ORDER</span> <span class="n">BY</span> <span class="n">ts</span> <span class="n">DESC</span> <span class="n">LIMIT</span> <span class="n">20</span><span class="p">\</span><span class="s2">&quot;)]&quot;</span>
+</span></code></pre></div>
+<p>or open the file in <a href="https://sqlitebrowser.org/">DB Browser for SQLite</a> (read-only mode recommended). Useful
+queries:</p>
+<div class="language-sql highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1">-- today&#39;s trusted entries</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">datetime</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span><span class="s1">&#39;unixepoch&#39;</span><span class="p">,</span><span class="s1">&#39;localtime&#39;</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">time</span><span class="p">,</span><span class="w"> </span><span class="n">plate</span><span class="p">,</span><span class="w"> </span><span class="n">vehicle_type</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">events</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;accepted&#39;</span><span class="p">,</span><span class="s1">&#39;confirmed&#39;</span><span class="p">,</span><span class="s1">&#39;corrected&#39;</span><span class="p">)</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">direction</span><span class="o">=</span><span class="s1">&#39;IN&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">ts</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">strftime</span><span class="p">(</span><span class="s1">&#39;%s&#39;</span><span class="p">,</span><span class="s1">&#39;now&#39;</span><span class="p">,</span><span class="s1">&#39;start of day&#39;</span><span class="p">);</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1">-- what reviewers changed</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">SELECT</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">plate_raw</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">old_plate</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">new_plate</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">username</span><span class="p">,</span><span class="w"> </span><span class="n">datetime</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">ts</span><span class="p">,</span><span class="s1">&#39;unixepoch&#39;</span><span class="p">,</span><span class="s1">&#39;localtime&#39;</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">reviews</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">events</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">event_id</span><span class="p">;</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="c1">-- integrity check</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">PRAGMA</span><span class="w"> </span><span class="n">integrity_check</span><span class="p">;</span>
+</span></code></pre></div>
+<p><strong>Backup:</strong> stop the system and copy <code>data/</code> (database and evidence), or with it running use
+<code>sqlite3 data/vision_ai.db ".backup backup.db"</code>.</p>
+<h2 id="evidence-images">Evidence images<a class="headerlink" href="#evidence-images" title="Permanent link">&para;</a></h2>
+<p>Stored under <code>data/evidence/YYYY/MM/DD/&lt;event id&gt;_&lt;kind&gt;.jpg</code>, where kind is <code>frame</code> (whole camera
+image with the boxes), <code>vehicle</code> (vehicle crop) or <code>plate</code> (plate crop). Open them from the event details
+in the dashboard, or find the path in the event row (<code>frame_image</code>, <code>plate_image</code>, <code>vehicle_image</code>,
+relative to <code>data/evidence</code>). Files are written atomically and only through the event id; the web server
+never serves a path taken from a request.</p>
+<h2 id="http-api">HTTP API<a class="headerlink" href="#http-api" title="Permanent link">&para;</a></h2>
+<p>The dashboard uses this JSON API. All endpoints except <code>/</code>, <code>/api/health</code> and <code>/api/login</code> need a signed-in
+session cookie; every request that changes something must also send the header <code>X-VisionAI: 1</code>
+(cross-site request protection). Production sign-in is Firebase email/password; the configured verified
+admin UID is required. Interactive API docs are disabled.</p>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Role</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/health</code></td>
+<td>none</td>
+<td>Liveness; Firebase configuration and sync status</td>
+</tr>
+<tr>
+<td><code>POST /api/login</code> <code>{username: email, password}</code></td>
+<td>none</td>
+<td>Firebase sign-in; only the configured verified admin UID is authorized (throttled)</td>
+</tr>
+<tr>
+<td><code>POST /api/logout</code>, <code>GET /api/me</code></td>
+<td>any</td>
+<td>Sign out / who am I</td>
+</tr>
+<tr>
+<td><code>GET /api/status</code></td>
+<td>security</td>
+<td>Models, cameras (fps, latency, reconnects, errors), CPU/RAM/GPU/disk, database, storage</td>
+</tr>
+<tr>
+<td><code>GET /api/events?plate=&amp;start=&amp;end=&amp;direction=&amp;vehicle_type=&amp;status=&amp;camera_id=&amp;limit=&amp;offset=</code></td>
+<td>security</td>
+<td>Search (max 1000 per page; <code>total</code> gives the full count)</td>
+</tr>
+<tr>
+<td><code>GET /api/events.csv?…same filters…</code></td>
+<td>security</td>
+<td>Streaming CSV of every match (audited)</td>
+</tr>
+<tr>
+<td><code>GET /api/events/{id}</code></td>
+<td>security</td>
+<td>One event with its reviews</td>
+</tr>
+<tr>
+<td><code>GET /api/events/{id}/image/{frame\|vehicle\|plate}</code></td>
+<td>security</td>
+<td>Evidence image</td>
+</tr>
+<tr>
+<td><code>GET /api/plates/{plate}/history</code></td>
+<td>security</td>
+<td>All events of a plate</td>
+</tr>
+<tr>
+<td><code>GET /api/analytics?days=7</code></td>
+<td>security</td>
+<td>Counts, hourly, daily, types, frequent plates, on-campus estimate (<code>approximate: true</code>)</td>
+</tr>
+<tr>
+<td><code>GET /api/cameras</code></td>
+<td>security</td>
+<td>Cameras with redacted addresses</td>
+</tr>
+<tr>
+<td><code>GET /api/cameras/{id}/snapshot.jpg</code>, <code>GET /video/{id}?width=960&amp;overlay=0</code></td>
+<td>security</td>
+<td>Latest frame / MJPEG live video (every camera frame, up to 60 fps; <code>overlay=1</code> draws the detection boxes)</td>
+</tr>
+<tr>
+<td><code>GET /video-grid?cams=a,b,c&amp;cols=3&amp;rows=2&amp;width=1280&amp;overlay=0</code></td>
+<td>security</td>
+<td>Several cameras as one MJPEG stream (up to 4×4)</td>
+</tr>
+<tr>
+<td><code>GET /events</code></td>
+<td>security</td>
+<td>Server-sent events: <code>event</code>, <code>event_updated</code>, <code>cameras</code></td>
+</tr>
+<tr>
+<td><code>GET /api/review?status=pending</code></td>
+<td>operator</td>
+<td>Review queue</td>
+</tr>
+<tr>
+<td><code>POST /api/events/{id}/review</code> <code>{action: confirm\|correct\|reject, plate?, direction?, vehicle_type?, note?}</code></td>
+<td>operator</td>
+<td>Review a reading</td>
+</tr>
+<tr>
+<td><code>DELETE /api/events/{id}</code></td>
+<td>admin</td>
+<td>Delete an event and its images (audited)</td>
+</tr>
+<tr>
+<td><code>GET/PUT /api/settings</code></td>
+<td>admin</td>
+<td>Read / change settings (validated; unknown fields rejected)</td>
+</tr>
+<tr>
+<td><code>POST /api/cameras</code>, <code>DELETE /api/cameras/{id}</code></td>
+<td>admin</td>
+<td>Add or change / remove a camera (address policy enforced)</td>
+</tr>
+<tr>
+<td><code>POST /api/cameras/test</code> <code>{source}</code>, <code>POST /api/cameras/{id}/test</code></td>
+<td>admin</td>
+<td>Try to open a camera</td>
+</tr>
+<tr>
+<td><code>GET/POST /api/users</code>, <code>DELETE /api/users/{name}</code></td>
+<td>admin</td>
+<td>Accounts (the last admin cannot be removed or demoted)</td>
+</tr>
+<tr>
+<td><code>GET /api/audit</code>, <code>POST /api/retention/run</code></td>
+<td>admin</td>
+<td>Activity log / apply retention now</td>
+</tr>
+<tr>
+<td><code>GET /api/vehicles?q=&amp;category=&amp;limit=&amp;offset=</code></td>
+<td>security+</td>
+<td>Registered vehicles (search by plate or owner) and counts per category</td>
+</tr>
+<tr>
+<td><code>POST /api/vehicles</code> <code>{plate, owner, category, note}</code>, <code>DELETE /api/vehicles/{plate}</code></td>
+<td>admin</td>
+<td>Add or update one vehicle; remove one</td>
+</tr>
+<tr>
+<td><code>POST /api/vehicles/import</code> (raw CSV body, ≤ 2 MB)</td>
+<td>admin</td>
+<td>Bulk add/update; returns <code>added</code>, <code>updated</code>, <code>skipped</code>, <code>problems</code></td>
+</tr>
+<tr>
+<td><code>GET /api/vehicles.csv</code></td>
+<td>operator+</td>
+<td>The whole list as CSV (spreadsheet formulas neutralised)</td>
+</tr>
+<tr>
+<td><code>POST /api/setup</code> <code>{username, password}</code></td>
+<td>nobody signed in</td>
+<td>Disabled in the Firebase-enabled build; manage the admin identity in Firebase Console</td>
+</tr>
+<tr>
+<td><code>POST /api/test/photo</code> (raw image body)</td>
+<td>operator</td>
+<td>Read the plates in one photo; returns plates and an annotated JPEG. Nothing is saved</td>
+</tr>
+<tr>
+<td><code>GET /api/videos</code>, <code>POST /api/videos?name=</code> (raw body, ≤ 2 GB), <code>DELETE /api/videos/{name}</code></td>
+<td>admin</td>
+<td>Test videos in <code>data/videos</code>; a video used by a camera cannot be deleted</td>
+</tr>
+<tr>
+<td><code>GET /api/events?test=true</code></td>
+<td>security</td>
+<td>Trial results only. Without <code>test</code>, searches return real results, plus trial results while the testing phase is on (<code>test: 1</code> on each)</td>
+</tr>
+<tr>
+<td><code>DELETE /api/test-events</code></td>
+<td>operator</td>
+<td>Save all trial results to Excel, then clear them</td>
+</tr>
+<tr>
+<td><code>POST /api/testing/clear</code> <code>{include_real}</code></td>
+<td>admin</td>
+<td>The same; <code>include_real: true</code> (testing phase only) also clears real results</td>
+</tr>
+<tr>
+<td><code>GET /api/testing/archives</code>, <code>GET /api/testing/archives/{name}/report.xlsx</code></td>
+<td>operator</td>
+<td>Saved reports and counts / download one report</td>
+</tr>
+<tr>
+<td><code>GET /api/entries?q=&amp;limit=</code></td>
+<td>security</td>
+<td>Prototype-compatible event list (newest first)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Listens on <code>127.0.0.1</code> only unless started with <code>--host … --allow-lan</code>; refuses public IP addresses and
+  refuses LAN mode before an admin account exists. Do not expose it to the internet; for LAN use prefer
+  HTTPS (<code>--ssl-certfile/--ssl-keyfile</code> or a reverse proxy).</li>
+<li>Firebase email/password identity is required for the packaged cloud-connected build. The configured UID
+  and verified email are checked; the Firebase password and ID/refresh tokens are never written to SQLite
+  or logs. A local HttpOnly, SameSite=Strict session cookie (Secure when HTTPS is used) protects dashboard
+  APIs; only its token hash is stored. Sign-in attempts are throttled. Tokens stay in process memory; after
+  restarting the app, sign in again.</li>
+<li>Every state change needs the <code>X-VisionAI</code> header, which a cross-site form cannot send.</li>
+<li>Camera addresses are restricted to private networks, allow-listed hostnames, USB indexes and files in
+  <code>data/videos</code> (no <code>file://</code>, no other paths, no public hosts), which prevents the server being used to
+  reach other machines or read local files. Camera credentials are removed from every response, log line
+  and audit entry; <code>{env:NAME}</code> keeps them out of the database.</li>
+<li>Evidence is served only by event id and image kind; paths from requests are never used.</li>
+<li>Strict Content-Security-Policy, <code>X-Frame-Options: DENY</code>, no-store caching for API responses, no external
+  scripts, fonts or CDNs.</li>
+<li>The activity log records sign-ins (including failures), reviews, exports, deletions and settings, camera
+  and user changes.</li>
+<li>Optional campus cloud (<code>docs/CLOUD_SETUP.md</code>), off by default:</li>
+<li>Campus e-mail sign-in checks the password over HTTPS with Firebase Authentication (public web
+    apiKey only; a new account waits until an administrator allows it in Settings → Users and never
+    becomes admin by itself) or with Supabase Auth (public publishable key only; access needs
+    <code>app_metadata.campus_id</code> equal to this gate's campus and a known role).
+    Local accounts are unaffected and work offline.</li>
+<li>Photo upload uses a per-device key: an HMAC signature with a single-use nonce on every request. The
+    key is stored owner-only in <code>data/cloud/device.json</code> and can be revoked by a campus admin. The
+    Supabase secret key and R2 keys never reach the gate PC.</li>
+</ul>
+<h2 id="privacy-and-retention">Privacy and retention<a class="headerlink" href="#privacy-and-retention" title="Permanent link">&para;</a></h2>
+<p>VISION AI records vehicle number plates and images of the gate area, which can show people. It does not
+do face recognition or identify people. Recommended practice:</p>
+<ul>
+<li>Put up a notice at the gate that vehicle numbers are recorded for campus security.</li>
+<li>Give accounts only to people who need them, with the lowest role that works.</li>
+<li>Keep the defaults or shorter: images are deleted after <strong>30 days</strong>, events after <strong>365 days</strong>, and the
+  oldest images are deleted first when evidence storage passes <strong>20 GB</strong> (<em>Settings → Storage and
+  security</em>). Retention runs every hour; <em>Apply retention now</em> runs it immediately.</li>
+<li>Exports (CSV, training crops) leave the system's protection; store and delete them accordingly.</li>
+<li>With campus cloud upload on, plate and vehicle crops and each event's plate, time, gate, direction and
+  status are also stored in the campus Supabase project and the private R2 bucket. Local retention does
+  not delete those copies: agree a retention period with campus IT and set it on the bucket (<code>cloud/r2/README.md</code>).
+  Full scene frames and trial results are not sent unless switched on.</li>
+<li>Protect <code>data/</code> (it contains plates, images and camera addresses) with Windows account permissions and
+  disk encryption (BitLocker).</li>
+<li>Firebase sync sends only accepted/confirmed/corrected real event metadata; no photos/video, camera
+  addresses, or credentials. The first sign-in backfills existing eligible events, as approved. The local
+  outbox retries offline and is rate-limited to five events per minute. Firebase Spark quotas can pause
+  sync; the app does not enable billing. See <a href="../firebase-cloud-sync/">Firebase cloud sync</a>.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Models not installed</code> on the dashboard or at start</td>
+<td>Run <code>python -m vision_ai models download</code> (internet needed once), then <code>models verify</code>.</td>
+</tr>
+<tr>
+<td><code>already running with data folder</code></td>
+<td>Another copy is running (perhaps in another window or as a service). Stop it first.</td>
+</tr>
+<tr>
+<td>Camera <em>offline</em></td>
+<td><em>Test connection</em> in the camera editor shows the error. Phone: same Wi-Fi? app still running and screen not locked? IP changed? RTSP: correct path and password? Open the address in VLC on the gate PC.</td>
+</tr>
+<tr>
+<td>Adding a camera says "Unprocessable Entity" (before v0.8.1)</td>
+<td>The camera ID was empty or had capitals/spaces. Since v0.8.1 the ID is optional (made from the name) and errors say what is wrong. For a phone, type the IP (192.168.1.7) or paste the whole address the app shows.</td>
+</tr>
+<tr>
+<td>Camera address refused</td>
+<td>Only private-network IPs are allowed; use the IP instead of a hostname or ask an admin to allow the hostname. Video files must be inside <code>data/videos</code>.</td>
+</tr>
+<tr>
+<td>Very low AI fps</td>
+<td>See <em>Speed</em> in <a href="../vision-ai-setup/#7-speed-on-your-pc">setup</a>: smaller models, lower max fps, motion gate on, lower camera resolution, or a GPU.</td>
+</tr>
+<tr>
+<td>Vehicles logged but no plate read</td>
+<td>Plates too small (&lt; 60 px wide), blurred or at a steep angle. Move/zoom the camera; check the <em>System health</em> counters <code>ocr_skipped_small</code> and <code>ocr_skipped_blur</code>.</td>
+</tr>
+<tr>
+<td>Wrong IN/OUT</td>
+<td>Flip <em>Entering vehicles end up on the</em> for that camera, or move the line to where vehicles fully cross.</td>
+</tr>
+<tr>
+<td>Too many pending readings</td>
+<td>Expected at first: check the review reasons. Improve camera placement before lowering thresholds; lowering <em>Auto-accept confidence</em> means more wrong plates accepted.</td>
+</tr>
+<tr>
+<td>Can't sign in on a new PC</td>
+<td>Install the Firebase-enabled app and sign in with the verified admin account; internet is required for sign-in.</td>
+</tr>
+<tr>
+<td>Firebase sign-in fails</td>
+<td>Check Email/Password is enabled, the account email is verified, and the configured UID matches.</td>
+</tr>
+<tr>
+<td>Cloud sync shows an error</td>
+<td>Check internet and verify the Supabase Firebase-sync function is deployed. Local events remain queued.</td>
+</tr>
+<tr>
+<td>Forgot the admin password</td>
+<td>Use Firebase Console → Authentication → Users to send a password reset email.</td>
+</tr>
+<tr>
+<td>Database error after a crash</td>
+<td>Stop the system and run <code>PRAGMA integrity_check;</code> (above); restore <code>data/</code> from backup if it is not <code>ok</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Logs are printed to the console window that runs <code>python -m vision_ai run</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.copy", "content.code.select", "content.footnote.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.instant", "navigation.instant.progress", "navigation.path", "navigation.sections", "search.highlight", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

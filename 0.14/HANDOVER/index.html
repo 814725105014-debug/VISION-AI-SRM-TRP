@@ -1,0 +1,696 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="VISION AI - Fast ALPR for SRM TRP.">
+      
+      
+        <meta name="author" content="ankandrew">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>Hand-over: continuing Phase 1.5 - VISION AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#hand-over-continuing-phase-15" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="VISION AI" class="md-header__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            VISION AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Hand-over: continuing Phase 1.5
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="VISION AI" class="md-nav__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    VISION AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quick_start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="Page contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Page contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#get-the-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Get the code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-first-in-this-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read first (in this order)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#state-at-hand-over" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State at hand-over
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remaining-work-in-priority-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remaining work (in priority order)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rules-must-follow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules (must follow)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="hand-over-continuing-phase-15">Hand-over: continuing Phase 1.5<a class="headerlink" href="#hand-over-continuing-phase-15" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p><strong>Current update (2026-12-16):</strong> Development has advanced to VISION AI 0.12.2 on Arena branch
+<code>arena/53e346a6-vision-ai-srm-trp</code>, fast-forwarded from 0.9.0 through upstream 0.12.1. Firebase
+Authentication + Supabase reviewed-metadata sync is implemented; Supabase migration/Edge Function
+are active. Verification: 271 Python tests passed, 4 skipped; 49 Worker tests passed. No real event
+data/media was uploaded. The 0.12.2 Windows installer and real auth/sync smoke test remain undone.
+Pre-update working-tree changes are preserved in the local Git stash.</p>
+</blockquote>
+<p>Paste everything below the line into your coding assistant on the new machine to continue.</p>
+<hr />
+<p>You are continuing work on VISION AI, a campus ANPR (number-plate) gate system for the SRM TRP college
+gate (Tamil Nadu, India). Phase 0 (audit), Phase 1 (implementation) and Phase 1.5 (validation + first
+fixes) are done. Continue Phase 1.5 from where it stopped.</p>
+<h2 id="get-the-code">Get the code<a class="headerlink" href="#get-the-code" title="Permanent link">&para;</a></h2>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git clone https://github.com/814725105014-debug/alpr.git
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>cd alpr
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>git switch phase-1.5-validation
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>python -m venv .venv
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a># Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>pip install -e &quot;.[dashboard]&quot; pytest
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>python -m vision_ai models download          # all five models, offline afterwards
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>python -m pytest -q                          # expect 263 passed (a few skipped, platform-specific)
+</span></code></pre></div>
+<p>(If <code>uv</code> is available, <code>uv sync --all-extras</code> also works; <code>uv.lock</code> is up to date.)</p>
+<h2 id="read-first-in-this-order">Read first (in this order)<a class="headerlink" href="#read-first-in-this-order" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>docs/reports/VISION_AI_Phase1.5_Validation_Report.md</code>: what was measured, bugs, prioritised fix
+   list. Section 11 lists the fixes already applied and their re-measured results.</li>
+<li><code>docs/reports/VISION_AI_Phase1_Report.md</code>: what Phase 1 built.</li>
+<li><code>docs/vision-ai-architecture.md</code>, <code>docs/vision-ai-reference.md</code>, <code>docs/vision-ai-dataset.md</code>.</li>
+<li><code>tools/validation/README.md</code>: the measurement scripts (synthetic rendered TN plates on
+   <code>assets/test_image.png</code>, real models, real pipeline).</li>
+</ol>
+<p>Code: <code>vision_ai/</code> (engine.py = per-camera pipeline, detectors.py = models + PlateReader, voting.py,
+recognition.py, direction.py, tracker.py, db.py, server.py, static/index.html; dedup.py, live.py,
+testdata.py and xlsx.py since 0.9, tilt.py since 0.10). <code>fast_alpr/</code> is the
+original MIT library: keep it unchanged with its licence.</p>
+<h2 id="state-at-hand-over">State at hand-over<a class="headerlink" href="#state-at-hand-over" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Phase 1.5 fixes done: admin creation; long waits at the barrier; two-row plates; <code>cct-s-v2-global</code>
+  default OCR; 60 px minimum width; #5 one-sided vehicles logged as UNKNOWN; #9 evidence frame follows
+  the growing plate; #10 orphan evidence sweep; #11 storage-cap loop; #12 <code>load_models(str)</code>;
+  #7 blurry and too-small read counts in System health; #8 vehicle type shown as "detected", editable in review.</li>
+<li>CI: format, ruff, yamllint, pylint, mypy and tests pass on Linux as well as Windows.</li>
+<li>Dashboard redesigned around the last vehicle; a barrier-stripe band appears only when no plates are
+  being read. Decisions in <code>docs/vision-ai-architecture.md</code> (ADR-003 accepted; ADR-004 and ADR-005 proposed).</li>
+<li>Branding: VISION AI badge and SRM Group of Institutions logos (transparent PNGs in
+  <code>vision_ai/static/</code>, served at <code>/static/</code>) in the sidebar, on the sign-in screen,
+  favicon, app and tray icon, and the installer wizard pictures (made by <code>installer/make_icon.py</code>).</li>
+<li>Registered vehicles (migration 3, <code>vision_ai/vehicles.py</code>, <strong>Vehicles</strong> tab): owner and category on events,
+  CSV import/export, blocked-plate alarm. Only trusted plates match; unconfirmed reads show "check plate".</li>
+<li>Dashboard redesign (dark by default): sidebar app shell, KPIs against the same time yesterday,
+  Gates today, a Cameras page (cameras grouped by gate, 1/2×2/3×3), vehicle log as table or photos.
+  Cameras have a <code>gate</code> (default "Main gate").</li>
+<li>v0.8 (see <code>docs/reports/VISION_AI_v0.8_Model_Update.md</code>): live video at camera speed without boxes
+  (boxes only via <em>System health → Detection check</em>), adaptive AI rate (<code>idle_fps</code>), edge plates not read,
+  bundled <code>cct-xs-in</code> plate reader (fine-tuned) and <code>vehicle-type-in</code> (autos, not-a-vehicle),
+  <code>min_agreement</code> 0.70, update installer (<code>installer/build_update.sh</code>). Measured on one public Delhi/UP
+  video only; no Tamil Nadu footage was available.</li>
+<li>v0.9 (see <code>docs/reports/VISION_AI_v0.9_Update.md</code>): testing phase (trial results with a TEST mark,
+  saved to Excel with plate photos and checked training plates before clearing), camera grids up to
+  4×4 as one stream, live video at the source frame rate, ONNX threads per model capped (multi-camera
+  throughput 15.8 → 40.6 frames/s for 3 cameras), cross-camera duplicates merged per gate, I/O never
+  accepted as series letters, one setup file that installs or updates.</li>
+<li>v0.10 (see <code>docs/reports/VISION_AI_v0.10_Update.md</code>): second look for tilted plates (photo check
+  always; live cameras when switched on), Cameras page says what to change when plates are blurred,
+  too small or the picture is low-resolution. Unblur/super-resolution models (FSRCNN, ESPCN,
+  Real-ESRGAN) were measured and made reading worse, so none is shipped. The desktop shortcut opens
+  the dashboard in its own app window (Edge/Chrome <code>--app</code>, own profile under <code>data\window</code>),
+  falling back to the browser.</li>
+<li>Scripted scenes: 15/15 pass. Two-row plates: 100 % clean, 93 % low light, 63 % at 45 px (synthetic).</li>
+<li>No real gate footage or real Tamil Nadu plate photos exist yet. <strong>No field accuracy has been measured.</strong></li>
+<li>Development PC: 2-core AMD A4, 3.5 GB RAM, no GPU. One camera runs at about 92 % CPU.</li>
+</ul>
+<h2 id="remaining-work-in-priority-order">Remaining work (in priority order)<a class="headerlink" href="#remaining-work-in-priority-order" title="Permanent link">&para;</a></h2>
+<ol>
+<li>On the gate PC: create the admin account (<code>python -m vision_ai user add admin</code>; the first account
+   becomes admin), add the camera, draw the line.</li>
+<li>Record real gate footage. Follow <code>docs/vision-ai-dataset.md</code> (split by day, frozen test set,
+   human-verified labels only), run <code>replay</code> + <code>evaluate events</code>, and re-check the two-row crop
+   proportions (1.4x height, 30 % side padding, 0.6x width rule) and the 60 px minimum on real plates.</li>
+<li>Re-measure live performance on the gate PC with <code>tools/validation/live_perf.py</code>, with one and then two
+   cameras (ADR-004).</li>
+<li>Owner decisions: Phase 2 sync option (ADR-005); the secret-scanning check flags a deliberate fake
+   password in the first commit's tests, which can only be cleared by rewriting history (not allowed) or
+   by excluding that commit from the scan.</li>
+</ol>
+<h2 id="rules-must-follow">Rules (must follow)<a class="headerlink" href="#rules-must-follow" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Explain any proposed code change before applying it; preserve the existing architecture; do not
+  rewrite the project or remove useful features or tests without justification.</li>
+<li>Do not commit or push unless I explicitly approve. Never rewrite Git history or force-push. Do not
+  change the Git author identity.</li>
+<li>Do not add AI-assistant branding, names, logos, attribution or co-author lines to code, docs, UI or
+  commit messages.</li>
+<li>Do not invent results or claim accuracy without real measurements; label synthetic results as
+  synthetic.</li>
+<li>Never silently turn uncertain readings into confirmed registrations; never train on unverified OCR
+  output; never use test data for training.</li>
+<li>All inference stays local on the gate PC; keep the API on localhost by default; never expose it to
+  the internet; no secrets in the repo.</li>
+<li>No face recognition or unrelated personal surveillance.</li>
+<li>Firebase Authentication + Supabase metadata backend was approved. The Supabase metadata table and
+  Firebase-token-verifying Edge Function were deployed on 2026-12-16; no real event rows were uploaded.
+  Photos/videos remain local. The desktop installer and real sign-in/sync smoke test remain outstanding.</li>
+</ul>
+<p>Start by running the tests, then summarise the open items and ask which one to take next.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.copy", "content.code.select", "content.footnote.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.instant", "navigation.instant.progress", "navigation.path", "navigation.sections", "search.highlight", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

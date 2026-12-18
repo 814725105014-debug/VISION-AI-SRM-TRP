@@ -1,0 +1,888 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="VISION AI - Fast ALPR for SRM TRP.">
+      
+      
+        <meta name="author" content="ankandrew">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>VISION AI 0.9: testing phase, camera grids, smooth multi-camera live video - VISION AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#vision-ai-09-testing-phase-camera-grids-smooth-multi-camera-live-video" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="VISION AI" class="md-header__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            VISION AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              VISION AI 0.9: testing phase, camera grids, smooth multi-camera live video
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="VISION AI" class="md-nav__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    VISION AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quick_start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="Page contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Page contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-testing-phase-trial-results-excel-report-training-plates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Testing phase: trial results, Excel report, training plates
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-live-video-at-the-cameras-own-speed-and-camera-grids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Live video at the camera's own speed, and camera grids
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-many-cameras-without-starving-each-other" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Many cameras without starving each other
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-one-vehicle-one-passage-across-the-cameras-of-a-gate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. One vehicle, one passage across the cameras of a gate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-look-alike-characters-8b-0o-1i-5s-2z-6g" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Look-alike characters (8/B, 0/O, 1/I, 5/S, 2/Z, 6/G)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-unblurring-plates-research-and-measurement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Unblurring plates: research and measurement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-one-setup-file-that-installs-or-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. One setup file that installs or updates
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="vision-ai-09-testing-phase-camera-grids-smooth-multi-camera-live-video">VISION AI 0.9: testing phase, camera grids, smooth multi-camera live video<a class="headerlink" href="#vision-ai-09-testing-phase-camera-grids-smooth-multi-camera-live-video" title="Permanent link">&para;</a></h1>
+<p>What changed in 0.9, why, and what was measured. Every figure below was measured on the development
+container (4 CPU cores, no GPU) with the files named; nothing is estimated. The plate figures come
+from one public Delhi/UP video (the same one as in 0.8). <strong>No Tamil Nadu gate footage has been
+measured yet</strong>: the phone-camera trial results collected during the testing phase are the way to
+get it.</p>
+<h2 id="1-testing-phase-trial-results-excel-report-training-plates">1. Testing phase: trial results, Excel report, training plates<a class="headerlink" href="#1-testing-phase-trial-results-excel-report-training-plates" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Before (0.8.1)</th>
+<th>Now (0.9)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recorded-video results were hidden from the dashboard (only under <em>Test</em>).</td>
+<td>During the <strong>testing phase</strong> (on by default) every camera's vehicles, the phone's included, are <em>trial results</em>: shown on the dashboard, log, review queue and reports with a <strong>TEST</strong> mark.</td>
+</tr>
+<tr>
+<td><em>Clear test results</em> deleted them.</td>
+<td><strong>Save to Excel and clear</strong> writes <code>data\test-archive\&lt;date_time&gt;\</code> with an Excel report and the plate photos, downloads the report, <em>then</em> clears. The automatic 24-hour clear and removing a test camera do the same.</td>
+</tr>
+<tr>
+<td>Phone results were real data and could not be cleared.</td>
+<td>An administrator can also clear results recorded as real before the testing phase, only by ticking that option, only while testing, and only after a second confirmation. After go-live (testing phase off) results are real and kept.</td>
+</tr>
+</tbody>
+</table>
+<p>The Excel report has three sheets: <strong>Summary</strong> (vehicles, IN/OUT, results by outcome, how many
+checked readings were right, per camera, per vehicle type), <strong>Results</strong> (one row per vehicle: time,
+gate, camera, direction, trusted plate, plate read, outcome, who checked it, OCR confidence,
+agreement, vehicle type, plate photo) and <strong>Training</strong>. It is written by a small built-in writer
+(<code>vision_ai/xlsx.py</code>, no new package); the files were opened with openpyxl and LibreOffice to check
+them.</p>
+<p><strong>Training data from the phone.</strong> Plates a person <em>confirmed</em> or <em>corrected</em> on a live camera are
+copied to <code>training\images</code> with <code>training\labels.csv</code>. Unchecked machine readings are never used as
+training labels (they would teach the reader its own mistakes), and recorded videos are left out
+(they are often downloaded, third-party footage). <code>python -m vision_ai export-verified</code> uses the same
+rule.</p>
+<h2 id="2-live-video-at-the-cameras-own-speed-and-camera-grids">2. Live video at the camera's own speed, and camera grids<a class="headerlink" href="#2-live-video-at-the-cameras-own-speed-and-camera-grids" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Each camera stream now sends <strong>every frame the camera delivers</strong> (cap raised from 25 to 60 fps).
+  Viewers of the same camera share one encoded picture.</li>
+<li>New layouts <strong>1, 2×2, 2×3, 3×3, 3×4, 4×4</strong> on the dashboard (with a camera chooser) and on the
+  Cameras page. A grid is drawn by the gate PC as <strong>one</strong> stream (<code>/video-grid</code>), because a browser
+  keeps only about six connections open to one server. Earlier, 3×3 showed rotating still pictures
+  for that reason. Each tile shows gate, camera name, <strong>ENTRY / EXIT / BOTH WAYS</strong> and <strong>TEST</strong>.</li>
+<li>Recognition keeps running on its own thread per camera; the video never waits for it.</li>
+</ul>
+<p>Measured with 7 cameras running at once (three test videos, demo picture), 4 cores:</p>
+<table>
+<thead>
+<tr>
+<th>Stream</th>
+<th>Source</th>
+<th>Streamed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>delhi.mp4</code> camera</td>
+<td>30 fps</td>
+<td><strong>30.1 fps</strong></td>
+</tr>
+<tr>
+<td><code>gate-clip-1.mp4</code> camera</td>
+<td>10 fps</td>
+<td><strong>10.3 fps</strong></td>
+</tr>
+<tr>
+<td>Demo picture</td>
+<td>15 fps</td>
+<td>15.0 fps</td>
+</tr>
+<tr>
+<td>2×3 grid, 1920 px</td>
+<td>mixed</td>
+<td>25.4 fps</td>
+</tr>
+<tr>
+<td>Recognition, each of 7 cameras</td>
+<td>target 8</td>
+<td>7.75 – 7.91 frames/s</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-many-cameras-without-starving-each-other">3. Many cameras without starving each other<a class="headerlink" href="#3-many-cameras-without-starving-each-other" title="Permanent link">&para;</a></h2>
+<p>ONNX Runtime used every core for every model and spun while waiting, so several camera threads (and
+the video decoding) fought over the same cores. Each model session now uses half the cores, without
+spinning (<code>detectors.session_options</code>). Measured with the user's video (40 frames per camera: vehicle
+detection, plate detection, up to two plate reads):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>1 camera</th>
+<th>3 cameras at once</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before: time per frame, median / 95th percentile</td>
+<td>86 / 120 ms</td>
+<td>186 / 257 ms</td>
+</tr>
+<tr>
+<td>After</td>
+<td><strong>72 / 83 ms</strong></td>
+<td><strong>72 / 86 ms</strong></td>
+</tr>
+<tr>
+<td>Before: frames processed per second, all cameras</td>
+<td>10.4</td>
+<td>15.8</td>
+</tr>
+<tr>
+<td>After</td>
+<td><strong>14.1</strong></td>
+<td><strong>40.6</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The event check on the video (below) was run with this change in place: results unchanged.</p>
+<h2 id="4-one-vehicle-one-passage-across-the-cameras-of-a-gate">4. One vehicle, one passage across the cameras of a gate<a class="headerlink" href="#4-one-vehicle-one-passage-across-the-cameras-of-a-gate" title="Permanent link">&para;</a></h2>
+<p>Two cameras of one gate (front and rear, or two on a wide lane) used to record the same vehicle
+twice. Duplicate merging (<code>vision_ai/dedup.py</code>, moved out of the engine) now looks at every camera of
+the same gate: same direction, plate within the edit distance, within 30 s. Two different plates that
+were each read with confidence stay two vehicles, entry and exit cameras never merge, and test and
+real cameras never merge. The check and the insert happen under one lock, so two cameras finishing
+the same vehicle at the same moment still give one event (tested with two threads).</p>
+<h2 id="5-look-alike-characters-8b-0o-1i-5s-2z-6g">5. Look-alike characters (8/B, 0/O, 1/I, 5/S, 2/Z, 6/G)<a class="headerlink" href="#5-look-alike-characters-8b-0o-1i-5s-2z-6g" title="Permanent link">&para;</a></h2>
+<p>Measured first. Shipped reader <code>cct-xs-in</code>, 1,394 hand-labelled plate crops from the video:</p>
+<ul>
+<li><strong>Most errors are within one kind of character</strong>: M↔H 27, 9→0 23, 2→3 19, 8→0 15, N→M 13,
+  V→Y 12. No position rule can fix those; only more training data can.</li>
+<li>Letters read in a digit's place, or the other way round, were mostly <strong>Q read as 0 or D</strong>
+  (49): the 0 in a letter's place could be D, O or Q, so no fixed table can tell.</li>
+</ul>
+<p>What was tried, and kept or dropped on the numbers:</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Exact crops</th>
+<th>Wrong but valid-looking</th>
+<th>Event check (22 plates, test half)</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.8.1 rules</td>
+<td>1,051</td>
+<td>296 (61 with all characters ≥ 0.7)</td>
+<td>12 accepted, 0 wrong</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Series letters never I or O</strong> (Indian rule)</td>
+<td>1,051</td>
+<td><strong>272 (56)</strong></td>
+<td><strong>12 accepted, 0 wrong</strong></td>
+<td><strong>kept</strong></td>
+</tr>
+<tr>
+<td>Decode with the reader's second choices per position</td>
+<td>1,056</td>
+<td>336</td>
+<td>13 accepted, <strong>1 wrong</strong> (UP16ED1212 for UP16EQ1212)</td>
+<td>dropped</td>
+</tr>
+<tr>
+<td>Extra 4↔A, 7↔T repairs</td>
+<td>1,051</td>
+<td>274</td>
+<td></td>
+<td>dropped</td>
+</tr>
+</tbody>
+</table>
+<p>The I/O rule follows the registration rules: series letters skip I and O because they look like 1
+and 0 (<a href="https://en.wikipedia.org/wiki/Vehicle_registration_plates_of_India">Vehicle registration plates of India</a>);
+none of the 52 labelled plates uses them. A reading such as <code>UP14EO7862</code> is now <em>not</em> a valid plate,
+so it goes to review instead of looking trustworthy. The repair table also covers more layouts now:
+8-character Delhi plates (<code>DL1C1234</code>), 1-digit districts with 3 series letters (<code>DL1CAB1234</code>) and BH
+series (<code>22BH1234AA</code>).</p>
+<p>The decoder that uses the reader's second choices was measured to accept one wrong plate on the video,
+so it was not shipped: a wrong trusted plate is worse than a plate sent to review.</p>
+<h2 id="6-unblurring-plates-research-and-measurement">6. Unblurring plates: research and measurement<a class="headerlink" href="#6-unblurring-plates-research-and-measurement" title="Permanent link">&para;</a></h2>
+<p>Repositories found:</p>
+<table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>What it does</th>
+<th>Fit for the gate PC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/haoyGONG/LPDGAN">LPDGAN</a> (IJCAI 2024)</td>
+<td>GAN that deblurs plates; LPBlur dataset (10,288 real sharp/blurred pairs)</td>
+<td>Trained on Chinese plates; a GAN per plate read is too slow for a CPU at 8 frames/s; licence not checked</td>
+</tr>
+<tr>
+<td><a href="https://github.com/valfride/lpsr-lacd">LPSR-LACD</a></td>
+<td>Plate super-resolution with an OCR model as the judge</td>
+<td>GPU training; research code</td>
+</tr>
+<tr>
+<td><a href="https://github.com/dpgan/mlpsr">MLPSR</a></td>
+<td>Plate super-resolution benchmark dataset (2017)</td>
+<td>Data only</td>
+</tr>
+</tbody>
+</table>
+<p>Light enhancement was measured as an extra read on the same 1,394 crops:</p>
+<table>
+<thead>
+<tr>
+<th>Extra read</th>
+<th>Exact crops</th>
+<th>Wrong but valid-looking</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none (0.9)</td>
+<td>1,051 (75.4 %)</td>
+<td>272</td>
+</tr>
+<tr>
+<td>sharpened (unsharp mask)</td>
+<td>1,050</td>
+<td>286</td>
+</tr>
+<tr>
+<td>local contrast (CLAHE)</td>
+<td>1,053</td>
+<td>288</td>
+</tr>
+<tr>
+<td>both</td>
+<td>1,049</td>
+<td>295</td>
+</tr>
+</tbody>
+</table>
+<p>None helps: each adds wrong valid-looking readings. Not shipped. Blur is best fought at the camera
+(shutter speed 1/500 s or faster, camera aimed so plates cross the picture slowly) and with more
+training data from the gate itself.</p>
+<h2 id="7-one-setup-file-that-installs-or-updates">7. One setup file that installs or updates<a class="headerlink" href="#7-one-setup-file-that-installs-or-updates" title="Permanent link">&para;</a></h2>
+<p><code>VISION-AI-Setup-0.9.0.exe</code> checks the PC. If VISION AI is installed, it shows <strong>Update VISION AI</strong>
+(installed version → 0.9.0), skips the licence, components and folder pages, keeps the folder and
+the shortcut choices, stops the running copy and replaces only the program; data stays in
+<code>%LOCALAPPDATA%\VISION AI\data</code>. Otherwise it installs as before. Database changes are applied by the
+app on its first start (no database change in 0.9; the new settings have defaults).</p>
+<p>sympy and mpmath (32 MB, needed only by ONNX Runtime's model-conversion tools) are no longer
+bundled: the models were loaded and run with both blocked. This keeps the setup file under GitHub's
+100 MB limit so it can be downloaded straight from the repository (link in the README).</p>
+<h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
+<ul>
+<li>220 tests pass (4 skipped: platform or optional models), ruff, pylint 10/10, mypy clean.</li>
+<li>Browser check of the dashboard grid, camera wall (2×3, 4×4), the Testing phase page and
+  automatic clear on the demo data (6 old trial results saved to Excel, then cleared).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "content.code.select", "content.footnote.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.instant", "navigation.instant.progress", "navigation.path", "navigation.sections", "search.highlight", "search.suggest", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,1070 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="VISION AI - Fast ALPR for SRM TRP.">
+      
+      
+        <meta name="author" content="ankandrew">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>Campus cloud set-up: Firebase or Supabase sign-in, Cloudflare photo storage - VISION AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#campus-cloud-set-up-firebase-or-supabase-sign-in-cloudflare-photo-storage" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="VISION AI" class="md-header__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            VISION AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Campus cloud set-up: Firebase or Supabase sign-in, Cloudflare photo storage
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="VISION AI" class="md-nav__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    VISION AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quick_start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="Page contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Page contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-keys-what-each-one-is-and-where-it-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The keys: what each one is and where it goes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0-firebase-sign-in-the-easy-way-skip-if-you-use-supabase-sign-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. Firebase sign-in (the easy way; skip if you use Supabase sign-in)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="0. Firebase sign-in (the easy way; skip if you use Supabase sign-in)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#0a-in-the-firebase-console-once" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0a. In the Firebase console (once)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#0b-on-the-gate-pc-powershell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0b. On the gate PC (PowerShell)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-supabase-in-the-browser-once-needed-for-photo-upload-and-for-supabase-sign-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Supabase (in the browser, once; needed for photo upload, and for Supabase sign-in)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Supabase (in the browser, once; needed for photo upload, and for Supabase sign-in)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1a-add-the-gate-events-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1a. Add the gate-events table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1b-close-public-sign-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1b. Close public sign-up
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1c-create-the-people-who-may-sign-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1c. Create the people who may sign in
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-cloudflare-from-the-repository-folder-once" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Cloudflare (from the repository folder, once)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-the-gate-pc-supabase-sign-in-only-if-you-do-not-use-firebase-sign-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. The gate PC: Supabase sign-in (only if you do not use Firebase sign-in)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-register-the-gate-pc-with-the-cloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Register the gate PC with the cloud
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Register the gate PC with the cloud">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#4a-get-an-admin-sign-in-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4a. Get an admin sign-in token
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4b-register-the-device" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4b. Register the device
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4c-list-or-revoke-devices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4c. List or revoke devices
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-the-gate-pc-activate-and-start-uploading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. The gate PC: activate and start uploading
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-where-to-find-things-afterwards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Where to find things afterwards
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-if-something-does-not-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. If something does not work
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="campus-cloud-set-up-firebase-or-supabase-sign-in-cloudflare-photo-storage">Campus cloud set-up: Firebase or Supabase sign-in, Cloudflare photo storage<a class="headerlink" href="#campus-cloud-set-up-firebase-or-supabase-sign-in-cloudflare-photo-storage" title="Permanent link">&para;</a></h1>
+<p>VISION AI works fully on the gate PC without any of this. Turning the cloud on adds two things:</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where it lives</th>
+<th>Off by default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sign-in with a campus e-mail.</strong> Either <strong>Firebase</strong> (easiest: you add e-mail and password in the Firebase console, and give each person a role in VISION AI) or <strong>Supabase</strong> (roles kept in Supabase). Choose one.</td>
+<td>Firebase Authentication (project <code>vision-ai-srmtrp</code>) or Supabase Auth (project <code>oklejqfzxzreqelynyat</code>)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><strong>Events and photos sent to the campus cloud.</strong> Plate and vehicle crops (the full scene only if you ask for it) go to a private Cloudflare R2 bucket; each event's time, gate, direction, vehicle type, plate and status go to Supabase.</td>
+<td>Cloudflare R2 bucket <code>vision-ai-evidence</code>, Supabase table <code>gate_events</code></td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p>What stays the same:
+- Recognition runs on the gate PC.
+- The dashboard listens only on this PC.
+- Local accounts (names without "@") still work, including when the internet is down.
+- Events are recorded locally first; anything not yet sent is sent later.
+- Pending and rejected readings keep that status in the cloud too, and trial results (testing phase, videos) are not sent.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a> Gate PC (VISION AI)                         Supabase                  Cloudflare
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a> ───────────────────                         ────────                  ──────────
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a> sign-in &quot;name@campus&quot; ──── password ──────► Auth (users, roles)
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a> events + photos ── signed device requests ──────────────────────────► Worker vision-ai-api
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>                                             gate_events, event_media ◄─┤  checks the device,
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>                                                                        │  hands out 15-min upload links
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a> photo bytes ─────────── presigned PUT ────────────────────────────────► R2 vision-ai-evidence (private)
+</span></code></pre></div>
+<h2 id="the-keys-what-each-one-is-and-where-it-goes">The keys: what each one is and where it goes<a class="headerlink" href="#the-keys-what-each-one-is-and-where-it-goes" title="Permanent link">&para;</a></h2>
+<p><strong>Never put a secret key in the repository, in a chat, or in the VISION AI settings.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Secret?</th>
+<th>Where you get it</th>
+<th>Where it goes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Firebase Web API key <code>AIza...</code></td>
+<td>no (public by design)</td>
+<td>Firebase → Project settings → General → Your apps</td>
+<td><code>vision_ai cloud setup --firebase-api-key</code></td>
+</tr>
+<tr>
+<td>Supabase URL <code>https://oklejqfzxzreqelynyat.supabase.co</code></td>
+<td>no</td>
+<td>Supabase → Project Settings → API</td>
+<td><code>wrangler.toml</code> (already there), and <code>vision_ai cloud setup --supabase-url</code></td>
+</tr>
+<tr>
+<td>Publishable key <code>sb_publishable_...</code></td>
+<td>no (public by design)</td>
+<td>Supabase → Project Settings → API Keys</td>
+<td><code>wrangler.toml</code> (already there), and <code>vision_ai cloud setup --publishable-key</code></td>
+</tr>
+<tr>
+<td>Secret key <code>sb_secret_...</code></td>
+<td><strong>yes</strong></td>
+<td>Supabase → Project Settings → API Keys → Secret keys</td>
+<td><strong>only</strong> <code>npx wrangler secret put SUPABASE_SECRET_KEY</code></td>
+</tr>
+<tr>
+<td>R2 Access Key ID</td>
+<td><strong>yes</strong></td>
+<td>Cloudflare → R2 → Manage R2 API Tokens</td>
+<td><strong>only</strong> <code>npx wrangler secret put R2_ACCESS_KEY_ID</code></td>
+</tr>
+<tr>
+<td>R2 Secret Access Key</td>
+<td><strong>yes</strong></td>
+<td>same page; it is shown once</td>
+<td><strong>only</strong> <code>npx wrangler secret put R2_SECRET_ACCESS_KEY</code></td>
+</tr>
+<tr>
+<td>Cloudflare Account ID (32 hex characters)</td>
+<td>not secret, but kept private</td>
+<td><code>npx wrangler whoami</code>, or the dashboard URL</td>
+<td><code>npx wrangler secret put R2_ACCOUNT_ID</code></td>
+</tr>
+<tr>
+<td>Device activation code <code>vac_...</code></td>
+<td><strong>yes</strong>, single use, 15 min</td>
+<td>printed once when an admin registers a gate PC (step 4)</td>
+<td>typed once into <code>vision_ai cloud activate --code</code></td>
+</tr>
+<tr>
+<td>Device secret</td>
+<td><strong>yes</strong></td>
+<td>created at activation</td>
+<td>saved by VISION AI in <code>%LOCALAPPDATA%\VISION AI\data\cloud\device.json</code>, readable only by the Windows user, SYSTEM and Administrators</td>
+</tr>
+</tbody>
+</table>
+<p>If a secret ever leaks:
+- <strong>Supabase secret key:</strong> create a new one in the dashboard, run <code>wrangler secret put SUPABASE_SECRET_KEY</code> again, then delete the old key.
+- <strong>R2 token:</strong> roll it the same way.
+- <strong>Gate PC:</strong> revoke the device (step 4c) and register it again.</p>
+<hr />
+<h2 id="0-firebase-sign-in-the-easy-way-skip-if-you-use-supabase-sign-in">0. Firebase sign-in (the easy way; skip if you use Supabase sign-in)<a class="headerlink" href="#0-firebase-sign-in-the-easy-way-skip-if-you-use-supabase-sign-in" title="Permanent link">&para;</a></h2>
+<p>Firebase only checks e-mail and password. <strong>Who may do what is decided in VISION AI</strong>, by you:</p>
+<ul>
+<li>Everyone you add in Firebase can try to sign in.</li>
+<li>The first time they do, their account appears in VISION AI under <strong>Settings → Users</strong> as
+  <strong>waiting for approval</strong>, and they are told to ask an administrator.</li>
+<li>To let them in, click the account, untick <strong>Disabled</strong>, choose the role
+  (security / operator / admin) and click <strong>Save user</strong>.</li>
+<li>Or add their e-mail there first, with a role and no password: they get in straight away at
+  their first sign-in.</li>
+<li>To take access away, tick <strong>Disabled</strong> or delete the account in VISION AI; disabling the user in
+  Firebase also works.</li>
+</ul>
+<h3 id="0a-in-the-firebase-console-once">0a. In the Firebase console (once)<a class="headerlink" href="#0a-in-the-firebase-console-once" title="Permanent link">&para;</a></h3>
+<p>Open https://console.firebase.google.com → project <strong>vision-ai-srmtrp</strong>.</p>
+<ol>
+<li><strong>Build → Authentication → Get started → Sign-in method → Email/Password → Enable → Save.</strong>
+   Leave "Email link" off.</li>
+<li><strong>Authentication → Settings → User actions:</strong> untick <strong>Enable create (sign-up)</strong> and
+   <strong>Enable deletion</strong>, then <strong>Save</strong>. Only you then create accounts. Even if someone did sign up,
+   they would only appear as "waiting for approval".</li>
+<li><strong>Authentication → Users → Add user:</strong> the person's e-mail and a password of at least
+   10 characters. Repeat for each person.</li>
+<li>Find the <strong>Web API key</strong>: <strong>Project settings (gear) → General → Your apps → Web app →
+   SDK setup and configuration → <code>apiKey</code></strong>. It starts with <code>AIza</code>.</li>
+<li>This key is <strong>not a password</strong>: Google designs it to be public, and it only identifies the
+     project.</li>
+<li>VISION AI needs only this key. The rest of the web snippet (<code>authDomain</code>, <code>appId</code>,
+     <code>measurementId</code>, analytics) is not used. Analytics stays off, so the gate PC sends no
+     usage tracking.</li>
+</ol>
+<h3 id="0b-on-the-gate-pc-powershell">0b. On the gate PC (PowerShell)<a class="headerlink" href="#0b-on-the-gate-pc-powershell" title="Permanent link">&para;</a></h3>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">$VAI</span>  <span class="p">=</span> <span class="s2">&quot;$env:LOCALAPPDATA\Programs\VISION AI\python\python.exe&quot;</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">$DATA</span> <span class="p">=</span> <span class="s2">&quot;$env:LOCALAPPDATA\VISION AI\data&quot;</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="p">&amp;</span> <span class="nv">$VAI</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="p">-</span><span class="n">-data-dir</span> <span class="nv">$DATA</span> <span class="n">cloud</span> <span class="n">setup</span> <span class="p">-</span><span class="n">-firebase-api-key</span> <span class="n">AIza</span><span class="p">...</span> <span class="p">-</span><span class="n">-firebase-login</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">&amp;</span> <span class="nv">$VAI</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="p">-</span><span class="n">-data-dir</span> <span class="nv">$DATA</span> <span class="n">cloud</span> <span class="nb">test-login</span> <span class="p">-</span><span class="n">-email</span> <span class="n">person</span><span class="nv">@trp</span><span class="p">.</span><span class="n">srmtrichy</span><span class="p">.</span><span class="n">edu</span><span class="p">.</span><span class="k">in</span>
+</span></code></pre></div>
+<p><code>test-login</code> asks for the password (hidden) and says whether Firebase accepts it. Then <strong>restart
+VISION AI</strong> (tray icon → Stop VISION AI, then the desktop shortcut) and sign in with the e-mail.</p>
+<p>To let new Firebase accounts in at once as view-only staff, without the approval step:
+<code>cloud setup --firebase-default-role security</code>. They can never become admin automatically.
+To switch Firebase sign-in off again: <code>cloud setup --no-firebase-login</code>.</p>
+<p>If Firebase cannot be reached (no internet), campus e-mail sign-in says so. Local accounts, such
+as the first <code>admin</code>, still work.</p>
+<hr />
+<h2 id="1-supabase-in-the-browser-once-needed-for-photo-upload-and-for-supabase-sign-in">1. Supabase (in the browser, once; needed for photo upload, and for Supabase sign-in)<a class="headerlink" href="#1-supabase-in-the-browser-once-needed-for-photo-upload-and-for-supabase-sign-in" title="Permanent link">&para;</a></h2>
+<h3 id="1a-add-the-gate-events-table">1a. Add the gate-events table<a class="headerlink" href="#1a-add-the-gate-events-table" title="Permanent link">&para;</a></h3>
+<p>Supabase → <strong>SQL Editor</strong> → New query. Paste the whole file
+<code>cloud/supabase/migrations/20261217090000_gate_events.sql</code> and click <strong>Run</strong>.</p>
+<p>If the project has never had the other migrations, first run the four older files in
+<code>cloud/supabase/migrations/</code>, oldest first. The live project already has them.</p>
+<p>Alternatively, use the Supabase command line from the repository folder:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>npx<span class="w"> </span>supabase<span class="w"> </span>login
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>npx<span class="w"> </span>supabase<span class="w"> </span>link<span class="w"> </span>--project-ref<span class="w"> </span>oklejqfzxzreqelynyat
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>npx<span class="w"> </span>supabase<span class="w"> </span>db<span class="w"> </span>push
+</span></code></pre></div>
+<h3 id="1b-close-public-sign-up">1b. Close public sign-up<a class="headerlink" href="#1b-close-public-sign-up" title="Permanent link">&para;</a></h3>
+<p>Supabase → <strong>Authentication → Sign In / Providers</strong>: turn <strong>Allow new users to sign up</strong> off.
+Accounts are created only by an administrator.</p>
+<h3 id="1c-create-the-people-who-may-sign-in">1c. Create the people who may sign in<a class="headerlink" href="#1c-create-the-people-who-may-sign-in" title="Permanent link">&para;</a></h3>
+<p>Supabase → <strong>Authentication → Users → Add user → Create new user</strong>. Enter the e-mail and a
+password of at least 10 characters, and tick <strong>Auto Confirm User</strong>.</p>
+<p>Then give each person a campus and a role, again in the <strong>SQL Editor</strong>:</p>
+<div class="language-sql highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1">-- role: head_admin or admin -&gt; VISION AI administrator; operator -&gt; can review readings;</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c1">--       security -&gt; view only. Any other role, or another campus, cannot sign in.</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">update</span><span class="w"> </span><span class="n">auth</span><span class="p">.</span><span class="n">users</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">set</span><span class="w"> </span><span class="n">raw_app_meta_data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">raw_app_meta_data</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s1">&#39;{&quot;campus_id&quot;: &quot;srm-trp&quot;, &quot;role&quot;: &quot;admin&quot;}&#39;</span><span class="p">::</span><span class="n">jsonb</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">where</span><span class="w"> </span><span class="n">email</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;transport.admin@trp.srmtrichy.edu.in&#39;</span><span class="p">;</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1">-- check</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="k">select</span><span class="w"> </span><span class="n">email</span><span class="p">,</span><span class="w"> </span><span class="n">raw_app_meta_data</span><span class="w"> </span><span class="k">from</span><span class="w"> </span><span class="n">auth</span><span class="p">.</span><span class="n">users</span><span class="w"> </span><span class="k">order</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">email</span><span class="p">;</span>
+</span></code></pre></div>
+<p>To take access away, change the role to something else (for example <code>"none"</code>) or delete the
+user.</p>
+<p>The role is checked at every sign-in. A session that is already open lasts until it ends; the
+default is 12 hours, set by "Sign-in lasts (hours)" in Settings. To end a session sooner,
+disable the person in VISION AI under Settings → Users.</p>
+<h2 id="2-cloudflare-from-the-repository-folder-once">2. Cloudflare (from the repository folder, once)<a class="headerlink" href="#2-cloudflare-from-the-repository-folder-once" title="Permanent link">&para;</a></h2>
+<p>Install Node.js 20 or newer from https://nodejs.org first. Then:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cd</span><span class="w"> </span>cloud/worker/vision-ai-api
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>npx<span class="w"> </span>wrangler<span class="w"> </span>login<span class="w">                     </span><span class="c1"># opens the browser once</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>npx<span class="w"> </span>wrangler<span class="w"> </span>whoami<span class="w">                    </span><span class="c1"># shows your Account ID</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>npx<span class="w"> </span>wrangler<span class="w"> </span>r2<span class="w"> </span>bucket<span class="w"> </span>create<span class="w"> </span>vision-ai-evidence<span class="w"> </span>--location<span class="w"> </span>apac
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>npx<span class="w"> </span>wrangler<span class="w"> </span>r2<span class="w"> </span>bucket<span class="w"> </span>lifecycle<span class="w"> </span><span class="nb">set</span><span class="w"> </span>vision-ai-evidence<span class="w"> </span>--file<span class="w"> </span>../../r2/lifecycle.json
+</span></code></pre></div>
+<p>In the dashboard, open <strong>R2 → vision-ai-evidence → Settings</strong> and check that <strong>Public access</strong>
+is <strong>Disabled</strong>.</p>
+<p>Then create the storage key: <strong>R2 → Manage R2 API Tokens → Create API token</strong>.
+- Permission: <strong>Object Read &amp; Write</strong>.
+- Apply to: <strong>only the <code>vision-ai-evidence</code> bucket</strong>.</p>
+<p>Copy the Access Key ID and the Secret Access Key, then store the four secrets in the Worker.
+Each command asks for the value; paste it and press Enter.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>npx<span class="w"> </span>wrangler<span class="w"> </span>secret<span class="w"> </span>put<span class="w"> </span>SUPABASE_SECRET_KEY<span class="w">     </span><span class="c1"># sb_secret_...</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>npx<span class="w"> </span>wrangler<span class="w"> </span>secret<span class="w"> </span>put<span class="w"> </span>R2_ACCESS_KEY_ID
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>npx<span class="w"> </span>wrangler<span class="w"> </span>secret<span class="w"> </span>put<span class="w"> </span>R2_SECRET_ACCESS_KEY
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>npx<span class="w"> </span>wrangler<span class="w"> </span>secret<span class="w"> </span>put<span class="w"> </span>R2_ACCOUNT_ID<span class="w">           </span><span class="c1"># the 32-character Account ID</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>npx<span class="w"> </span>wrangler<span class="w"> </span>deploy
+</span></code></pre></div>
+<p><code>wrangler deploy</code> prints the Worker address, for example
+<code>https://vision-ai-api.&lt;your-subdomain&gt;.workers.dev</code>. Check it:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>curl<span class="w"> </span>-s<span class="w"> </span>https://vision-ai-api.&lt;your-subdomain&gt;.workers.dev/v1/health
+</span></code></pre></div>
+<p>The answer should contain <code>"ok":true</code> and <code>"supabase_secret_key_configured":true</code>.</p>
+<p>To update the Worker later (for example after <code>git pull</code>), run <code>npx wrangler deploy</code> again in
+the same folder. The secrets stay as they are.</p>
+<h2 id="3-the-gate-pc-supabase-sign-in-only-if-you-do-not-use-firebase-sign-in">3. The gate PC: Supabase sign-in (only if you do not use Firebase sign-in)<a class="headerlink" href="#3-the-gate-pc-supabase-sign-in-only-if-you-do-not-use-firebase-sign-in" title="Permanent link">&para;</a></h2>
+<p>These two lines save typing:</p>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nv">$VAI</span>  <span class="p">=</span> <span class="s2">&quot;$env:LOCALAPPDATA\Programs\VISION AI\python\python.exe&quot;</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nv">$DATA</span> <span class="p">=</span> <span class="s2">&quot;$env:LOCALAPPDATA\VISION AI\data&quot;</span>
+</span></code></pre></div>
+<p>Turn on Supabase e-mail sign-in, then check one account. If you use Firebase sign-in
+(section 0), skip this section; the <code>$VAI</code> and <code>$DATA</code> lines are still needed for steps 4–5.</p>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">&amp;</span> <span class="nv">$VAI</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="p">-</span><span class="n">-data-dir</span> <span class="nv">$DATA</span> <span class="n">cloud</span> <span class="n">setup</span> <span class="p">`</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="p">-</span><span class="n">-supabase-url</span> <span class="n">https</span><span class="p">://</span><span class="n">oklejqfzxzreqelynyat</span><span class="p">.</span><span class="n">supabase</span><span class="p">.</span><span class="n">co</span> <span class="p">`</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="p">-</span><span class="n">-publishable-key</span> <span class="n">sb_publishable_ZYN0-EZ0DZnlYZ4fyEkqJw_3FeT73Oh</span> <span class="p">`</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="p">-</span><span class="n">-campus</span> <span class="n">srm-trp</span> <span class="p">-</span><span class="n">-login</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="p">&amp;</span> <span class="nv">$VAI</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="p">-</span><span class="n">-data-dir</span> <span class="nv">$DATA</span> <span class="n">cloud</span> <span class="nb">test-login</span> <span class="p">-</span><span class="n">-email</span> <span class="n">transport</span><span class="p">.</span><span class="n">admin</span><span class="nv">@trp</span><span class="p">.</span><span class="n">srmtrichy</span><span class="p">.</span><span class="n">edu</span><span class="p">.</span><span class="k">in</span>
+</span></code></pre></div>
+<p><code>test-login</code> asks for the password and prints the role VISION AI would give.</p>
+<h2 id="4-register-the-gate-pc-with-the-cloud">4. Register the gate PC with the cloud<a class="headerlink" href="#4-register-the-gate-pc-with-the-cloud" title="Permanent link">&para;</a></h2>
+<p>A gate PC uploads with its own device key, never with your password. An admin registers it once
+and hands over a one-time code.</p>
+<h3 id="4a-get-an-admin-sign-in-token">4a. Get an admin sign-in token<a class="headerlink" href="#4a-get-an-admin-sign-in-token" title="Permanent link">&para;</a></h3>
+<p>In PowerShell, as a Supabase user with role <code>admin</code> or <code>head_admin</code>:</p>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nv">$SB</span>   <span class="p">=</span> <span class="s2">&quot;https://oklejqfzxzreqelynyat.supabase.co&quot;</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nv">$PUB</span>  <span class="p">=</span> <span class="s2">&quot;sb_publishable_ZYN0-EZ0DZnlYZ4fyEkqJw_3FeT73Oh&quot;</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nv">$API</span>  <span class="p">=</span> <span class="s2">&quot;https://vision-ai-api.&lt;your-subdomain&gt;.workers.dev&quot;</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nv">$cred</span> <span class="p">=</span> <span class="nb">Get-Credential</span> <span class="n">-Message</span> <span class="s2">&quot;Supabase admin e-mail and password&quot;</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="nv">$body</span> <span class="p">=</span> <span class="p">@{</span> <span class="n">email</span> <span class="p">=</span> <span class="nv">$cred</span><span class="p">.</span><span class="n">UserName</span><span class="p">;</span> <span class="n">password</span> <span class="p">=</span> <span class="nv">$cred</span><span class="p">.</span><span class="n">GetNetworkCredential</span><span class="p">().</span><span class="n">Password</span> <span class="p">}</span> <span class="p">|</span> <span class="nb">ConvertTo-Json</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nv">$TOKEN</span> <span class="p">=</span> <span class="p">(</span><span class="nb">Invoke-RestMethod</span> <span class="n">-Method</span> <span class="n">Post</span> <span class="n">-Uri</span> <span class="s2">&quot;$SB/auth/v1/token?grant_type=password&quot;</span> <span class="p">`</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>          <span class="n">-Headers</span> <span class="p">@{</span> <span class="n">apikey</span> <span class="p">=</span> <span class="nv">$PUB</span> <span class="p">}</span> <span class="n">-ContentType</span> <span class="s2">&quot;application/json&quot;</span> <span class="n">-Body</span> <span class="nv">$body</span><span class="p">).</span><span class="n">access_token</span>
+</span></code></pre></div>
+<h3 id="4b-register-the-device">4b. Register the device<a class="headerlink" href="#4b-register-the-device" title="Permanent link">&para;</a></h3>
+<p><code>gate_id</code> is the gate this PC watches: lower case, letters, digits, <code>-</code> and <code>_</code>.</p>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nv">$dev</span> <span class="p">=</span> <span class="p">@{</span> <span class="n">device_id</span> <span class="p">=</span> <span class="s2">&quot;gate-pc-01&quot;</span><span class="p">;</span> <span class="n">gate_id</span> <span class="p">=</span> <span class="s2">&quot;main-gate&quot;</span><span class="p">;</span> <span class="n">name</span> <span class="p">=</span> <span class="s2">&quot;Main gate PC&quot;</span> <span class="p">}</span> <span class="p">|</span> <span class="nb">ConvertTo-Json</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nb">Invoke-RestMethod</span> <span class="n">-Method</span> <span class="n">Post</span> <span class="n">-Uri</span> <span class="s2">&quot;$API/v1/admin/devices&quot;</span> <span class="p">`</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    <span class="n">-Headers</span> <span class="p">@{</span> <span class="n">Authorization</span> <span class="p">=</span> <span class="s2">&quot;Bearer $TOKEN&quot;</span> <span class="p">}</span> <span class="n">-ContentType</span> <span class="s2">&quot;application/json&quot;</span> <span class="n">-Body</span> <span class="nv">$dev</span>
+</span></code></pre></div>
+<p>The answer contains <code>activation_code</code> (<code>vac_...</code>). It is shown once and is valid for 15 minutes.</p>
+<h3 id="4c-list-or-revoke-devices">4c. List or revoke devices<a class="headerlink" href="#4c-list-or-revoke-devices" title="Permanent link">&para;</a></h3>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nb">Invoke-RestMethod</span> <span class="n">-Uri</span> <span class="s2">&quot;$API/v1/admin/devices&quot;</span> <span class="n">-Headers</span> <span class="p">@{</span> <span class="n">Authorization</span> <span class="p">=</span> <span class="s2">&quot;Bearer $TOKEN&quot;</span> <span class="p">}</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nb">Invoke-RestMethod</span> <span class="n">-Method</span> <span class="n">Post</span> <span class="n">-Uri</span> <span class="s2">&quot;$API/v1/admin/devices/gate-pc-01/revoke&quot;</span> <span class="p">`</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    <span class="n">-Headers</span> <span class="p">@{</span> <span class="n">Authorization</span> <span class="p">=</span> <span class="s2">&quot;Bearer $TOKEN&quot;</span> <span class="p">}</span>
+</span></code></pre></div>
+<h2 id="5-the-gate-pc-activate-and-start-uploading">5. The gate PC: activate and start uploading<a class="headerlink" href="#5-the-gate-pc-activate-and-start-uploading" title="Permanent link">&para;</a></h2>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">&amp;</span> <span class="nv">$VAI</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="p">-</span><span class="n">-data-dir</span> <span class="nv">$DATA</span> <span class="n">cloud</span> <span class="n">setup</span> <span class="p">-</span><span class="n">-api-url</span> <span class="nv">$API</span> <span class="p">-</span><span class="n">-upload</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="p">&amp;</span> <span class="nv">$VAI</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="p">-</span><span class="n">-data-dir</span> <span class="nv">$DATA</span> <span class="n">cloud</span> <span class="n">activate</span> <span class="p">-</span><span class="n">-device-id</span> <span class="n">gate-pc</span><span class="p">-</span><span class="n">01</span> <span class="p">-</span><span class="n">-code</span> <span class="n">vac_</span><span class="p">...</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="p">&amp;</span> <span class="nv">$VAI</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="p">-</span><span class="n">-data-dir</span> <span class="nv">$DATA</span> <span class="n">cloud</span> <span class="n">sync</span>      <span class="c"># send what is waiting now, and show the result</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="p">&amp;</span> <span class="nv">$VAI</span> <span class="n">-m</span> <span class="n">vision_ai</span> <span class="p">-</span><span class="n">-data-dir</span> <span class="nv">$DATA</span> <span class="n">cloud</span> <span class="n">status</span>
+</span></code></pre></div>
+<p><strong>Restart VISION AI</strong> (tray icon → Quit, then the desktop shortcut) so that the running program
+uses the new settings. From then on it sends new events every 30 seconds. The <strong>System health</strong>
+page has a <strong>Campus cloud</strong> card showing what was sent, what is waiting and any problem.</p>
+<p>Options for <code>cloud setup</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--kinds plate,vehicle</code></td>
+<td>Which photos to upload: <code>plate</code>, <code>vehicle</code>, <code>frame</code> (the whole scene, which also shows people and other cars, so it is off unless you add it).</td>
+</tr>
+<tr>
+<td><code>--include-tests</code></td>
+<td>Also send trial results (testing phase, videos). Off by default.</td>
+</tr>
+<tr>
+<td><code>--no-upload</code> / <code>--no-login</code></td>
+<td>Turn either part off again.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-where-to-find-things-afterwards">6. Where to find things afterwards<a class="headerlink" href="#6-where-to-find-things-afterwards" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Photos:</strong> Cloudflare → R2 → <code>vision-ai-evidence</code>, under
+  <code>campus/srm-trp/gates/&lt;gate&gt;/events/&lt;event id&gt;/plate-crop/...</code>. The bucket is private; links
+  are made by the Worker and expire after 5 minutes.</li>
+<li><strong>Events:</strong> Supabase → Table Editor → <code>gate_events</code>. Photo records are in <code>event_media</code>
+  (<code>status = ready</code> means the photo was checked after upload).</li>
+<li><strong>Who signed in:</strong> VISION AI → Settings → Activity log (<code>login</code> with the e-mail).</li>
+</ul>
+<h2 id="7-if-something-does-not-work">7. If something does not work<a class="headerlink" href="#7-if-something-does-not-work" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Campus sign-in unreachable; use a local account."</td>
+<td>No internet, or wrong <code>--supabase-url</code> / <code>--publishable-key</code>. Local accounts still work.</td>
+</tr>
+<tr>
+<td>"Wrong username or password." for a campus e-mail</td>
+<td>Wrong password, or the user has no <code>campus_id: srm-trp</code> / no allowed role (step 1c). Check with <code>cloud test-login</code>.</td>
+</tr>
+<tr>
+<td>Campus cloud card: "on, but this PC is not activated"</td>
+<td>Do step 4 and <code>cloud activate</code>.</td>
+</tr>
+<tr>
+<td>"Cloud refused: 401 ..."</td>
+<td>The device was revoked or the PC clock is more than 5 minutes off. Fix the clock, or register and activate again.</td>
+</tr>
+<tr>
+<td>"Cloud not reachable"</td>
+<td>No internet. Nothing is lost: it retries with growing pauses (up to an hour).</td>
+</tr>
+<tr>
+<td>"Refused by the cloud" count grows</td>
+<td>Run <code>cloud status</code> and read <code>last_error</code>. Usually the Worker or Supabase migration is older than this version: redo steps 1a and 2 (<code>npx wrangler deploy</code>).</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.copy", "content.code.select", "content.footnote.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.instant", "navigation.instant.progress", "navigation.path", "navigation.sections", "search.highlight", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

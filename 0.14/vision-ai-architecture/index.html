@@ -1,0 +1,1533 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="VISION AI - Fast ALPR for SRM TRP.">
+      
+      
+        <meta name="author" content="ankandrew">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>VISION AI architecture - VISION AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#vision-ai-architecture" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="VISION AI" class="md-header__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            VISION AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              VISION AI architecture
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="VISION AI" class="md-nav__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    VISION AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quick_start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="Page contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Page contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#adr-006-firebase-administrator-authentication-with-supabase-metadata-sync" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-006: Firebase administrator authentication with Supabase metadata sync
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-006: Firebase administrator authentication with Supabase metadata sync">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adr-005-keep-inference-and-data-on-the-gate-pc-phase-2-sync-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-005: Keep inference and data on the gate PC; Phase 2 sync options
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-005: Keep inference and data on the gate PC; Phase 2 sync options">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#options-considered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options considered
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Options considered">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#option-a-stay-local-only-status-quo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Option A: Stay local-only (status quo)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#option-b-gate-pcs-push-trusted-events-to-a-campus-server-one-way-outbound-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Option B: Gate PCs push trusted events to a campus server (one-way, outbound only)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#option-c-firebase-firestore-storage-as-the-central-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Option C: Firebase (Firestore + Storage) as the central store
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trade-off-analysis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trade-off analysis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequences
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#action-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Action items
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adr-004-running-more-than-one-camera-on-the-gate-pc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-004: Running more than one camera on the gate PC
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-004: Running more than one camera on the gate PC">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#context_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#options-considered_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options considered
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Options considered">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#option-a-one-pipeline-per-camera-current" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Option A: One pipeline per camera (current)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#option-b-shared-inference-worker-with-batching-across-cameras" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Option B: Shared inference worker with batching across cameras
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#option-c-better-hardware-4-cores-or-a-small-nvidiaintel-gpu-via-cudadirectmlopenvino" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Option C: Better hardware (4+ cores or a small NVIDIA/Intel GPU via CUDA/DirectML/OpenVINO)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trade-off-analysis_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trade-off analysis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequences_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequences
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#action-items_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Action items
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adr-003-dashboard-stays-a-single-html-file-without-a-build-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-003: Dashboard stays a single HTML file without a build step
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-003: Dashboard stays a single HTML file without a build step">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#context_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#options-considered_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options considered
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Options considered">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#option-a-single-file-vanilla-js-current" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Option A: Single file, vanilla JS (current)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#option-b-reactvite-single-page-app" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Option B: React/Vite single-page app
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#trade-off-analysis_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trade-off analysis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequences_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequences
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#action-items_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Action items
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adr-002-phase-1-gate-system-supersedes-the-single-camera-prototype-design-in-adr-001" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-002: Phase 1 gate system (supersedes the single-camera prototype design in ADR-001)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-002: Phase 1 gate system (supersedes the single-camera prototype design in ADR-001)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#context_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#options-considered_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequences_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequences
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adr-001-live-camera-and-dashboard-layer-prototype-superseded" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-001: Live camera and dashboard layer (prototype, superseded)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="vision-ai-architecture">VISION AI architecture<a class="headerlink" href="#vision-ai-architecture" title="Permanent link">&para;</a></h1>
+<p>Decisions are recorded newest first. Proposed records need the project owner's sign-off before any work.</p>
+<h2 id="adr-006-firebase-administrator-authentication-with-supabase-metadata-sync">ADR-006: Firebase administrator authentication with Supabase metadata sync<a class="headerlink" href="#adr-006-firebase-administrator-authentication-with-supabase-metadata-sync" title="Permanent link">&para;</a></h2>
+<p><strong>Status:</strong> Approved and deployed as an additive backend. The 0.12.2 desktop integration is in progress.</p>
+<h3 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h3>
+<p>Firebase Authentication is the login provider for the configured, verified administrator UID. Supabase Postgres stores only allowlisted reviewed event metadata in <code>public.reviewed_event_metadata</code>, through the <code>firebase-reviewed-sync</code> Edge Function. The function verifies the Firebase JWT and fixes the owner UID server-side; it never trusts caller-supplied role/UID values. Offline processing remains local, with queued/retried metadata sync. This metadata integration never sends evidence photos or videos and does not enable the separate optional Worker/R2 upload feature.</p>
+<p>The Supabase migration is additive and does not alter the existing <code>gate_events</code>, device, or media tables. The service-role credential remains in Supabase-managed runtime secrets. Real user/event sync and installer validation are not yet smoke-tested; no event rows were uploaded during deployment.</p>
+<hr />
+<h2 id="adr-005-keep-inference-and-data-on-the-gate-pc-phase-2-sync-options">ADR-005: Keep inference and data on the gate PC; Phase 2 sync options<a class="headerlink" href="#adr-005-keep-inference-and-data-on-the-gate-pc-phase-2-sync-options" title="Permanent link">&para;</a></h2>
+<p><strong>Status:</strong> Decided in 0.11 (2026-12-17): optional, outbound-only sync to Supabase + Cloudflare R2 (a managed variant of option B), off by default; see <code>docs/CLOUD_VERSION.md</code> and <code>docs/CLOUD_SETUP.md</code>  <strong>Date:</strong> 2026-12-11
+<strong>Deciders:</strong> Project owner (SRM TRP ANPR team), campus IT for any network change</p>
+<h3 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h3>
+<p>Phase 1 runs entirely on the gate PC: models are downloaded once and verified by SHA-256, the API listens
+on localhost unless <code>--allow-lan</code> is given, binding to a public IP is refused, and there are no external
+services. The data is sensitive (who enters and leaves campus, with photos). Phase 2 has been mentioned
+with Firebase as a possible backend for a central view. This record fixes the boundary that holds today and
+lays out the options so the Phase 2 decision can be made deliberately.</p>
+<h3 id="decision_1">Decision<a class="headerlink" href="#decision_1" title="Permanent link">&para;</a></h3>
+<p>Today: inference, database and evidence stay on the gate PC. Nothing leaves it.
+For Phase 2, the recommendation is option B below, subject to approval.</p>
+<h3 id="options-considered">Options considered<a class="headerlink" href="#options-considered" title="Permanent link">&para;</a></h3>
+<h4 id="option-a-stay-local-only-status-quo">Option A: Stay local-only (status quo)<a class="headerlink" href="#option-a-stay-local-only-status-quo" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complexity</td>
+<td>Low</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Scalability</td>
+<td>One gate PC per gate; no combined view</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td>Best: data never leaves campus hardware</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pros:</strong> nothing new to secure; works when the network is down. <strong>Cons:</strong> each gate is an island; the
+"on campus now" estimate cannot combine gates; backups are manual.</p>
+<h4 id="option-b-gate-pcs-push-trusted-events-to-a-campus-server-one-way-outbound-only">Option B: Gate PCs push trusted events to a campus server (one-way, outbound only)<a class="headerlink" href="#option-b-gate-pcs-push-trusted-events-to-a-campus-server-one-way-outbound-only" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complexity</td>
+<td>Medium: an outbox table, retry, a small receiving service</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>A campus VM or spare PC</td>
+</tr>
+<tr>
+<td>Scalability</td>
+<td>Many gates; the gate keeps working offline and catches up</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td>Data stays on campus infrastructure</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pros:</strong> gates stay independent (no inbound ports); a combined view and backups become possible; only
+accepted/confirmed/corrected events need to be sent, photos optionally. <strong>Cons:</strong> a second system to run
+and patch; needs campus IT for TLS and accounts.</p>
+<h4 id="option-c-firebase-firestore-storage-as-the-central-store">Option C: Firebase (Firestore + Storage) as the central store<a class="headerlink" href="#option-c-firebase-firestore-storage-as-the-central-store" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complexity</td>
+<td>Medium: SDK, security rules, service account on each gate PC</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Usage-based; photos dominate</td>
+</tr>
+<tr>
+<td>Scalability</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td>Vehicle movements and photos held by a third-party cloud; needs an institutional data decision</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pros:</strong> managed, quick to stand up, web/mobile clients easy. <strong>Cons:</strong> a service-account secret on every
+gate PC; data residency and consent questions; vendor lock-in; contradicts the current "no cloud" rule.</p>
+<h3 id="trade-off-analysis">Trade-off analysis<a class="headerlink" href="#trade-off-analysis" title="Permanent link">&para;</a></h3>
+<p>The deciding forces are privacy and offline operation. B keeps both while giving a combined view; C trades
+privacy and a stored secret for less setup work. A is enough while there is one gate.</p>
+<h3 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Any sync must be outbound from the gate PC and must never send pending or rejected readings as registrations.</li>
+<li>The outbox pattern (insert event and outbox row in one SQLite transaction) keeps the gate correct when the link is down.</li>
+<li>Revisit when a second gate is installed or the college asks for a central view.</li>
+</ul>
+<h3 id="action-items">Action items<a class="headerlink" href="#action-items" title="Permanent link">&para;</a></h3>
+<ol>
+<li>[x] Owner decided: Supabase (sign-in, event records) and Cloudflare R2 (plate and vehicle crops; full
+   frames only if switched on), outbound only, off by default (0.11).</li>
+<li>[ ] Write the data-sharing note for campus IT before switching photo upload on at a live gate.</li>
+</ol>
+<hr />
+<h2 id="adr-004-running-more-than-one-camera-on-the-gate-pc">ADR-004: Running more than one camera on the gate PC<a class="headerlink" href="#adr-004-running-more-than-one-camera-on-the-gate-pc" title="Permanent link">&para;</a></h2>
+<p><strong>Status:</strong> Proposed (needs measurement on the gate PC)  <strong>Date:</strong> 2026-12-11
+<strong>Deciders:</strong> Project owner</p>
+<h3 id="context_1">Context<a class="headerlink" href="#context_1" title="Permanent link">&para;</a></h3>
+<p>Each enabled camera gets its own <code>CameraWorker</code> with a full pipeline (vehicle detector, plate detector, OCR).
+On the development PC (2-core AMD A4, 3.5 GB RAM, no GPU) one camera uses about 92 % CPU. A typical gate
+has an entry lane and an exit lane, so two cameras is the realistic target.</p>
+<h3 id="decision_2">Decision<a class="headerlink" href="#decision_2" title="Permanent link">&para;</a></h3>
+<p>Proposed: keep one pipeline per camera, and reach two cameras by lowering work per frame (motion gate
+already on, <code>max_fps</code> 4–5, <code>yolox-nano</code>, OCR stops once a plate has settled) before considering a shared
+detector. Decide after <code>tools/validation/live_perf.py</code> has been run on the real gate PC with two cameras.</p>
+<h3 id="options-considered_1">Options considered<a class="headerlink" href="#options-considered_1" title="Permanent link">&para;</a></h3>
+<h4 id="option-a-one-pipeline-per-camera-current">Option A: One pipeline per camera (current)<a class="headerlink" href="#option-a-one-pipeline-per-camera-current" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complexity</td>
+<td>Low (exists)</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>CPU scales linearly per camera</td>
+</tr>
+<tr>
+<td>Scalability</td>
+<td>1 camera on the dev PC; likely 2 on a 4-core PC</td>
+</tr>
+<tr>
+<td>Team familiarity</td>
+<td>High</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pros:</strong> cameras are isolated; a stalled camera cannot block another; the engine already shares one
+model bundle between workers. <strong>Cons:</strong> inference calls are not batched, so workers compete for the same cores.</p>
+<h4 id="option-b-shared-inference-worker-with-batching-across-cameras">Option B: Shared inference worker with batching across cameras<a class="headerlink" href="#option-b-shared-inference-worker-with-batching-across-cameras" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complexity</td>
+<td>High: a queue, batching, back-pressure, per-camera fairness</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Better CPU/GPU use when several frames are ready at once</td>
+</tr>
+<tr>
+<td>Scalability</td>
+<td>Better for 3+ cameras or with a GPU</td>
+</tr>
+<tr>
+<td>Team familiarity</td>
+<td>Low</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pros:</strong> batched ONNX calls. <strong>Cons:</strong> a slow camera can delay others; harder to test.</p>
+<h4 id="option-c-better-hardware-4-cores-or-a-small-nvidiaintel-gpu-via-cudadirectmlopenvino">Option C: Better hardware (4+ cores or a small NVIDIA/Intel GPU via CUDA/DirectML/OpenVINO)<a class="headerlink" href="#option-c-better-hardware-4-cores-or-a-small-nvidiaintel-gpu-via-cudadirectmlopenvino" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complexity</td>
+<td>Low (providers already supported)</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Hardware purchase</td>
+</tr>
+<tr>
+<td>Scalability</td>
+<td>Highest per rupee of engineering time</td>
+</tr>
+</tbody>
+</table>
+<h3 id="trade-off-analysis_1">Trade-off analysis<a class="headerlink" href="#trade-off-analysis_1" title="Permanent link">&para;</a></h3>
+<p>Option B costs the most engineering and helps most only beyond two cameras. For one gate, tuning (A) plus,
+if needed, modest hardware (C) is cheaper and keeps camera isolation.</p>
+<h3 id="consequences_1">Consequences<a class="headerlink" href="#consequences_1" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The System health page already shows p50/p95 per stage and CPU; use it to decide.</li>
+<li>Revisit B only if a site needs three or more cameras on one PC.</li>
+</ul>
+<h3 id="action-items_1">Action items<a class="headerlink" href="#action-items_1" title="Permanent link">&para;</a></h3>
+<ol>
+<li>[ ] Run <code>live_perf.py</code> on the gate PC with one, then two cameras; record CPU and AI FPS.</li>
+<li>[ ] If AI FPS &lt; 3 per camera with two cameras, apply option C before writing option B.</li>
+</ol>
+<hr />
+<h2 id="adr-003-dashboard-stays-a-single-html-file-without-a-build-step">ADR-003: Dashboard stays a single HTML file without a build step<a class="headerlink" href="#adr-003-dashboard-stays-a-single-html-file-without-a-build-step" title="Permanent link">&para;</a></h2>
+<p><strong>Status:</strong> Accepted  <strong>Date:</strong> 2026-12-11  <strong>Deciders:</strong> Project owner</p>
+<h3 id="context_2">Context<a class="headerlink" href="#context_2" title="Permanent link">&para;</a></h3>
+<p>The dashboard is used by guards and operators on the gate PC (and optionally on the campus LAN). It must
+work fully offline, be easy to audit for security, and be maintainable by a small student team. It was
+redesigned on 2026-12-11 around the "last vehicle" view, with a barrier-stripe band that appears only when
+no plates are being read.</p>
+<h3 id="decision_3">Decision<a class="headerlink" href="#decision_3" title="Permanent link">&para;</a></h3>
+<p>Keep <code>vision_ai/static/index.html</code> as one file of vanilla HTML, CSS and JavaScript: no framework, no npm,
+no external fonts or CDNs. Fonts are system fonts (Bahnschrift on Windows, the DIN road-sign face).
+DOM is built with <code>textContent</code> (no HTML injection from data); the only <code>innerHTML</code> writes numbers and fixed
+labels into the chart SVG.</p>
+<h3 id="options-considered_2">Options considered<a class="headerlink" href="#options-considered_2" title="Permanent link">&para;</a></h3>
+<h4 id="option-a-single-file-vanilla-js-current">Option A: Single file, vanilla JS (current)<a class="headerlink" href="#option-a-single-file-vanilla-js-current" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complexity</td>
+<td>Low; about 920 lines</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Scalability</td>
+<td>Fine for 5 views; harder past ~2,000 lines</td>
+</tr>
+<tr>
+<td>Team familiarity</td>
+<td>High (plain web platform)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pros:</strong> no supply chain, works offline, served straight from FastAPI, easy to review. <strong>Cons:</strong> no
+components or types; tests cover the API, not the page.</p>
+<h4 id="option-b-reactvite-single-page-app">Option B: React/Vite single-page app<a class="headerlink" href="#option-b-reactvite-single-page-app" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complexity</td>
+<td>Medium: Node toolchain, build artefacts in the repo or release</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>npm dependency tree to audit and update</td>
+</tr>
+<tr>
+<td>Scalability</td>
+<td>Better for a large multi-site console</td>
+</tr>
+<tr>
+<td>Team familiarity</td>
+<td>Mixed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pros:</strong> components, typed props, ecosystem. <strong>Cons:</strong> a build step on an offline PC, hundreds of
+transitive packages, larger attack surface for a security product.</p>
+<h3 id="trade-off-analysis_2">Trade-off analysis<a class="headerlink" href="#trade-off-analysis_2" title="Permanent link">&para;</a></h3>
+<p>The console is small and security-sensitive; a dependency tree buys little. If Phase 2 adds a central
+multi-gate console (ADR-005 option B), that separate app can use a framework without changing the gate PC.</p>
+<h3 id="consequences_2">Consequences<a class="headerlink" href="#consequences_2" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Browser checks use Playwright against a running server with synthetic data (screenshots), not unit tests.</li>
+<li>Revisit if the file passes ~2,000 lines or a second UI (central console) is approved.</li>
+</ul>
+<h3 id="action-items_2">Action items<a class="headerlink" href="#action-items_2" title="Permanent link">&para;</a></h3>
+<ol>
+<li>[ ] Add a Playwright smoke test (login, live, review) when the CI budget allows.</li>
+</ol>
+<hr />
+<h2 id="adr-002-phase-1-gate-system-supersedes-the-single-camera-prototype-design-in-adr-001">ADR-002: Phase 1 gate system (supersedes the single-camera prototype design in ADR-001)<a class="headerlink" href="#adr-002-phase-1-gate-system-supersedes-the-single-camera-prototype-design-in-adr-001" title="Permanent link">&para;</a></h2>
+<p><strong>Status:</strong> Accepted  <strong>Date:</strong> 2026-12-11</p>
+<h3 id="context_3">Context<a class="headerlink" href="#context_3" title="Permanent link">&para;</a></h3>
+<p>The prototype (ADR-001, kept below for history) read plates frame by frame and logged a plate once it had been
+read the same way three times. That design could not tell direction, logged a vehicle twice when one
+character flickered, logged nothing for a vehicle whose plate was unreadable, had no login, and let any
+visitor point the server at any URL. Phase 1 needs a system that can be live-tested at the college gate:
+one event per vehicle passage with evidence, IN/OUT/UNKNOWN direction, honest handling of uncertain
+readings, review by staff, and a locked-down local dashboard, all running offline on the gate PC.</p>
+<h3 id="decision_4">Decision<a class="headerlink" href="#decision_4" title="Permanent link">&para;</a></h3>
+<p>Keep <code>fast_alpr</code> unchanged and build the gate system in <code>vision_ai</code> as a per-camera pipeline around
+vehicle <strong>tracks</strong> instead of single reads.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Camera (USB / phone / RTSP / file)            one CameraWorker per enabled camera
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>   |  CameraSource thread: newest frame only, open/read timeouts, reconnect with back-off
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>   v
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>CameraPipeline.process_frame  (motion check on every frame, detectors &lt;= max_fps)
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>   motion gate -&gt; vehicle detector (YOLOX) -&gt; plate detector (YOLO-v9)
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>   -&gt; Tracker (ByteTrack-style, plate-only tracks too)
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>   -&gt; per track: plate assignment, size/sharpness checks, OCR (single / enhanced / two-row variants)
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>      and best evidence frames, stop OCR once settled
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>   -&gt; LineJudge (line mode) or fixed direction (in/out lane)
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>   -&gt; on track end: vote (fuzzy grouping + per-character weighted vote)
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>                    -&gt; decide accepted / pending / rejected (reasons recorded)
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>                    -&gt; merge with a recent duplicate, or save evidence + insert one event
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>   v
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>Database (SQLite WAL, migrations)  +  EvidenceStore (data/evidence/YYYY/MM/DD)
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>   v
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>FastAPI app: auth + roles + CSRF header, /api/*, /video/{camera} (MJPEG), /events (SSE), single-file dashboard
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>RetentionWorker (hourly): image/event retention and storage cap
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>models.py</code></td>
+<td>Model registry (official URLs, pinned SHA-256, licences), explicit download, offline resolve and verify</td>
+</tr>
+<tr>
+<td><code>detectors.py</code></td>
+<td>ONNX vehicle detector (YOLOX decode + NMS), plate detector, <code>PlateReader</code> (OCR variants, per-character confidence trimmed to the text length), provider selection</td>
+</tr>
+<tr>
+<td><code>tracker.py</code></td>
+<td>Two-stage IoU tracker with constant-velocity prediction and time-based ageing</td>
+</tr>
+<tr>
+<td><code>voting.py</code></td>
+<td>Levenshtein grouping and weighted per-position voting over a track's reads</td>
+</tr>
+<tr>
+<td><code>recognition.py</code></td>
+<td>Accepted / pending / rejected decision with human-readable reasons</td>
+</tr>
+<tr>
+<td><code>direction.py</code></td>
+<td>Virtual-line crossing with a dead band; reversals and unclear paths become UNKNOWN</td>
+</tr>
+<tr>
+<td><code>engine.py</code></td>
+<td>Per-camera pipeline, workers, engine lifecycle, live event bus, offline replay</td>
+</tr>
+<tr>
+<td><code>plates.py</code></td>
+<td>Indian plate rules: normalisation, state codes, BH series, look-alike repair</td>
+</tr>
+<tr>
+<td><code>imaging.py</code></td>
+<td>Crops, sharpness, low-light enhancement, two-row split, motion gate</td>
+</tr>
+<tr>
+<td><code>db.py</code></td>
+<td>Schema migrations, events, reviews, settings, cameras, users, sessions, audit, analytics</td>
+</tr>
+<tr>
+<td><code>evidence.py</code></td>
+<td>Safe evidence storage and retention</td>
+</tr>
+<tr>
+<td><code>dedup.py</code></td>
+<td>One vehicle, one passage: merges duplicate events of one camera or of the cameras of one gate</td>
+</tr>
+<tr>
+<td><code>tilt.py</code></td>
+<td>Second look for tilted plates: the vehicle's picture turned by ±15°/±30° and searched again</td>
+</tr>
+<tr>
+<td><code>live.py</code></td>
+<td>Live video: one shared encode per camera frame, camera grids drawn into one stream</td>
+</tr>
+<tr>
+<td><code>testdata.py</code>, <code>xlsx.py</code></td>
+<td>Testing phase: trial results saved to an Excel report (plus plate photos and checked training plates) before clearing</td>
+</tr>
+<tr>
+<td><code>cameras.py</code>, <code>source.py</code></td>
+<td>Camera address policy and redaction; reconnecting capture thread</td>
+</tr>
+<tr>
+<td><code>auth.py</code>, <code>server.py</code></td>
+<td>Passwords, sessions, throttling; HTTP API and dashboard</td>
+</tr>
+<tr>
+<td><code>config.py</code></td>
+<td>Validated settings and camera configuration</td>
+</tr>
+<tr>
+<td><code>metrics.py</code></td>
+<td>Stage timings (p50/p95), CPU/RAM/GPU/disk</td>
+</tr>
+<tr>
+<td><code>evaluation.py</code></td>
+<td>Plate-level and event-level accuracy reports, verified-label export</td>
+</tr>
+<tr>
+<td><code>instance.py</code></td>
+<td>One running copy per data folder</td>
+</tr>
+<tr>
+<td><code>__main__.py</code></td>
+<td>Command line</td>
+</tr>
+</tbody>
+</table>
+<h3 id="options-considered_3">Options considered<a class="headerlink" href="#options-considered_3" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Picked</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit of logging</td>
+<td>Track (vehicle passage)</td>
+<td>Gives one event per vehicle even when a plate is unreadable, enables direction and voting.</td>
+</tr>
+<tr>
+<td>Vehicle detector</td>
+<td>YOLOX nano/tiny (Apache-2.0)</td>
+<td>Small, CPU-friendly, licence compatible with MIT; Ultralytics YOLOv5/8/11 were rejected because AGPL-3.0 would apply to the whole system.</td>
+</tr>
+<tr>
+<td>Tracker</td>
+<td>Own ByteTrack-style IoU tracker</td>
+<td>Gate scenes are slow and sparse; no extra dependency or appearance model needed.</td>
+</tr>
+<tr>
+<td>OCR aggregation</td>
+<td>Fuzzy grouping + weighted character vote</td>
+<td>Majority of exact strings splits one vehicle into two when one character flickers.</td>
+</tr>
+<tr>
+<td>Uncertain readings</td>
+<td>Pending queue, best guess kept separately</td>
+<td>A wrong plate presented as a registration is worse than a missing one.</td>
+</tr>
+<tr>
+<td>Direction</td>
+<td>Line crossing with margin, decided at track end</td>
+<td>Robust to jitter, stopping and reversing.</td>
+</tr>
+<tr>
+<td>Duplicate passages</td>
+<td>Merge same plate/camera/direction within a window</td>
+<td>A vehicle that stops at the barrier can be lost and re-acquired by the tracker.</td>
+</tr>
+<tr>
+<td>Long waits (line mode)</td>
+<td>A vehicle in view longer than <em>Track: max age</em> keeps being tracked until it crosses; it is decided when it leaves, or 5 s after crossing if it stays in view</td>
+<td>A vehicle held at the barrier for a check must still be logged when it finally drives through.</td>
+</tr>
+<tr>
+<td>Two-row plates</td>
+<td>When no valid number is read, also read the plate box extended downwards as two rows; two-row-shaped boxes may be 0.6× the minimum plate width</td>
+<td>The plate detector often boxes only the top row of a motorcycle plate.</td>
+</tr>
+<tr>
+<td>Fast vehicles</td>
+<td>Camera thread buffers every frame; the pipeline takes them in capture order (never only the newest), the motion gate runs on all of them, and only the detectors are rate-capped</td>
+<td>A bike at 30 km/h is in view under a second; taking only the newest frame at 3-8 fps lost it.</td>
+</tr>
+<tr>
+<td>Small vehicles (two/three-wheelers)</td>
+<td>Per-class vehicle confidence (motorcycle 0.22), a 2x2 zoomed second detector pass when the full pass finds nothing, and a zoomed/turned plate search inside the vehicle crop</td>
+<td>A bike at 20 m is ~15x25 px in the detector's 416 px input; autos have no COCO class at all.</td>
+</tr>
+<tr>
+<td>Wrong-plate safety</td>
+<td>Auto-accept needs a valid Indian format, ≤1 look-alike repair, no close-call character, and at least one read of the plain plate crop</td>
+<td>0/O and 1/I mistakes live exactly in readings that only become valid after repair.</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>Local accounts, server-side sessions, CSRF header</td>
+<td>No external identity service (Phase 1 is offline); easy to audit.</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>SQLite WAL + files on disk</td>
+<td>Zero setup, crash-safe, easy to back up and inspect.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="consequences_3">Consequences<a class="headerlink" href="#consequences_3" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Each extra camera adds a full pipeline; on a 2-core PC more than one camera will be slow.</li>
+<li>Accuracy on Indian plates depends on an OCR model not trained on them; the evaluation tools exist so
+  this can be measured on gate footage before relying on auto-accepted results.</li>
+<li>COCO vehicle classes cannot tell scooter, van or auto-rickshaw; the vehicle-type model labels autos, and
+  reviewers can set scooter/van by hand. A fine-tuned detector is still the proper fix.</li>
+<li>Phase 2 (not started): custom vehicle classes, OCR fine-tuning on verified gate data, optional sync to a
+  central server.</li>
+</ul>
+<hr />
+<h2 id="adr-001-live-camera-and-dashboard-layer-prototype-superseded">ADR-001: Live camera and dashboard layer (prototype, superseded)<a class="headerlink" href="#adr-001-live-camera-and-dashboard-layer-prototype-superseded" title="Permanent link">&para;</a></h2>
+<p><strong>Status:</strong> Superseded by ADR-002  <strong>Date:</strong> 2026-12-10  <strong>Deciders:</strong> Hari (SRM TRP ANPR team)</p>
+<p>The prototype added a <code>vision_ai</code> package next to <code>fast_alpr</code> with: an OpenCV camera thread that keeps
+only the newest frame and reconnects; an engine thread calling <code>ALPR.predict</code> up to 6 times per second
+with Indian-format repair; a <code>PlateLocker</code> that logged a plate after N identical reads in a time window
+with a cooldown; an SQLite entry log with snapshots; and a FastAPI server with MJPEG video, server-sent
+events and a single-file dashboard without a build step. It had no login and logged plates, not vehicles.
+The camera thread, MJPEG/SSE delivery, single-file dashboard, SQLite storage and Indian plate rules were
+kept in Phase 1; the locker and entry store are kept only for the database upgrade path and their tests.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.copy", "content.code.select", "content.footnote.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.instant", "navigation.instant.progress", "navigation.path", "navigation.sections", "search.highlight", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

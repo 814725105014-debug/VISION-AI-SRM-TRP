@@ -1,0 +1,1704 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="VISION AI - Fast ALPR for SRM TRP.">
+      
+      
+        <meta name="author" content="ankandrew">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>VISION AI – Phase 1.5 validation and performance audit - VISION AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#vision-ai-phase-15-validation-and-performance-audit" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="VISION AI" class="md-header__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            VISION AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              VISION AI – Phase 1.5 validation and performance audit
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="VISION AI" class="md-nav__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    VISION AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quick_start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="Page contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Page contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0-read-this-first-what-could-and-could-not-be-measured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. Read this first: what could and could not be measured
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-validation-report-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Validation report (summary)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-test-case-matrix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Test case matrix
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Test case matrix">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-number-plates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Number plates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-vehicle-detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Vehicle detection
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#c-tracking-and-direction-real-models-scripted-scenes-line-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. Tracking and direction (real models, scripted scenes, line mode)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D. Performance
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#e-data-quality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        E. Data quality
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-measured-accuracy-results-synthetic-not-field-accuracy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Measured accuracy results (synthetic; not field accuracy)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Measured accuracy results (synthetic; not field accuracy)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-plate-recognition-one-reading-per-image-30-random-tn-plates-per-condition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Plate recognition: one reading per image, 30 random TN plates per condition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-vehicle-classification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Vehicle classification
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-performance-benchmark-this-pc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Performance benchmark (this PC)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-critical-bugs-and-defects-prioritised" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Critical bugs and defects (prioritised)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-recommended-camera-placement-from-the-measurements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Recommended camera placement (from the measurements)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-real-gate-dataset-procedure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Real gate dataset procedure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-model-improvement-recommendations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Model improvement recommendations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-hardware-recommendations-only-where-the-measurements-support-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Hardware recommendations (only where the measurements support them)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-prioritised-fix-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Prioritised fix list
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-fixes-applied-and-re-measured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Fixes applied and re-measured
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="vision-ai-phase-15-validation-and-performance-audit">VISION AI – Phase 1.5 validation and performance audit<a class="headerlink" href="#vision-ai-phase-15-validation-and-performance-audit" title="Permanent link">&para;</a></h1>
+<p>Date: 2026-12-11 · Code: branch <code>phase-1.5-validation</code> (based on <code>d98fbc6</code>) ·
+Hardware: AMD PRO A4-4350B (2 cores), 3.5 GB RAM, no GPU, Windows 10, Python 3.12, ONNX Runtime CPU.</p>
+<h2 id="0-read-this-first-what-could-and-could-not-be-measured">0. Read this first: what could and could not be measured<a class="headerlink" href="#0-read-this-first-what-could-and-could-not-be-measured" title="Permanent link">&para;</a></h2>
+<p><strong>No real gate footage, and no photo of an Indian or Tamil Nadu plate, exists on this PC or in the
+repository.</strong> The only vehicle image is <code>assets/test_image.png</code> (a non-Indian car). Therefore:</p>
+<ul>
+<li><strong>Real-world plate accuracy, vehicle-class accuracy, direction accuracy and duplicate/missed rates at the
+  gate are NOT measured.</strong> No number in this report is a field accuracy.</li>
+<li>What <em>was</em> measured, with the real models and the real pipeline code:</li>
+<li><strong>Synthetic plate tests:</strong> Tamil Nadu plates rendered with a generic font (OpenCV Hershey, not the HSRP
+    font) onto the sample car, under controlled distance, blur, angle, light and compression. These show
+    relative strengths and weaknesses and expose bugs. Absolute values will differ on real plates.</li>
+<li><strong>Scripted scenes:</strong> the sample car with rendered plates, driven through 17 tracking and direction
+    scenarios.</li>
+<li><strong>Live pipeline performance:</strong> the real <code>Engine</code> and camera worker on a looping 1280×720 video camera.</li>
+<li><strong>Camera disconnect and reconnect</strong> against a fake Android IP Webcam stream.</li>
+<li><strong>Hard-kill crash recovery</strong> during active logging.</li>
+<li>Section 7 gives the procedure for collecting the real dataset. Real numbers need roughly a week of
+  recorded and labelled gate footage (also in the repo: <code>docs/vision-ai-dataset.md</code>).</li>
+</ul>
+<p>The scripts that produced these numbers are in <code>tools/validation/</code> (see its README).</p>
+<p><strong>Update (same day): fixes #1, #2, #3 and #6 have been applied.</strong> Results after the fixes are in
+section 11. Sections 1–10 describe the state <em>before</em> the fixes.</p>
+<hr />
+<h2 id="1-validation-report-summary">1. Validation report (summary)<a class="headerlink" href="#1-validation-report-summary" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Result</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Admin login</td>
+<td><strong>Bug found and fixed.</strong> <code>user add</code> crashed on passwords under 10 characters and created no account; hidden-password input hung when not run in a real console; the first account defaulted to <code>security</code>. The real <code>data/vision_ai.db</code> had <strong>0 accounts</strong>, so sign-in could never succeed.</td>
+<td>Reproduced, fixed, regression test added</td>
+</tr>
+<tr>
+<td>Implementation vs Phase 1 report</td>
+<td>Features exist as described. Three behaviours fail in realistic conditions (long waits, two-row plates, default OCR model); see section 5.</td>
+<td>Code audit + tests below</td>
+</tr>
+<tr>
+<td>Plate recognition (synthetic TN)</td>
+<td>Default OCR model <code>cct-xs</code> is weak on single-row TN plates (13–43 % exact on clean plates); <code>cct-s</code> reaches 97–100 %. Both fail on blur, plates under 45 px wide, and <strong>all two-row plates</strong>.</td>
+<td>17 conditions × 30 plates</td>
+</tr>
+<tr>
+<td>Vehicle detection and tracking</td>
+<td>15 of 17 scenarios correct (IN, OUT, stop, reverse, side by side, close following, opposite directions, repeated frames, dropouts, fast vehicle). Failures: vehicle waiting longer than the maximum track age is <strong>never logged</strong>; two-row plate gives a partial plate (left <em>pending</em>, so safe).</td>
+<td>Real models, scripted scenes</td>
+</tr>
+<tr>
+<td>Direction (scripted)</td>
+<td>16 of 16 logged passages had the correct direction (including UNKNOWN for a reversal).</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>Duplicates (scripted + live)</td>
+<td>0 duplicate events in 17 scenarios and 16 live passages; repeated frames ×3 produced 1 event.</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>Camera reconnect</td>
+<td>Offline detected in 1.5–6.4 s; frames resume 2.8–9.8 s after the camera returns.</td>
+<td>Fake MJPEG camera</td>
+</tr>
+<tr>
+<td>Crash recovery</td>
+<td>Hard kill during logging: integrity <code>ok</code>, 3/3 events intact with all 3 images and OCR candidates, 0 orphan or missing files, clean restart. The vehicle in view at the moment of the kill is lost.</td>
+<td>Measured</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>One camera works, but the CPU is saturated (about 92 % total); about 1.5–2 processed frames/s while a vehicle is in view; event appears about 1.8 s after the vehicle leaves.</td>
+<td>Live engine, 2 × 120 s</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-test-case-matrix">2. Test case matrix<a class="headerlink" href="#2-test-case-matrix" title="Permanent link">&para;</a></h2>
+<p>Status: <strong>M</strong> = measured here · <strong>M-syn</strong> = measured on synthetic data with real models · <strong>U</strong> = covered by
+automated unit or integration tests (fake models) · <strong>NM</strong> = not measured (needs real footage or hardware).</p>
+<h3 id="a-number-plates">A. Number plates<a class="headerlink" href="#a-number-plates" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Status</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tamil Nadu single-row plates, cars</td>
+<td>M-syn</td>
+<td>§3.1</td>
+</tr>
+<tr>
+<td>Motorcycles (two-row plates)</td>
+<td>M-syn</td>
+<td>0 % exact (bug, §5 #2)</td>
+</tr>
+<tr>
+<td>Blurry plates</td>
+<td>M-syn</td>
+<td>0 % exact at σ = 1.5 and 9 px motion blur</td>
+</tr>
+<tr>
+<td>Angled plates (25°, 45° yaw)</td>
+<td>M-syn</td>
+<td>cct-s: 100 % at 25°, 63 % at 45°</td>
+</tr>
+<tr>
+<td>Low light</td>
+<td>M-syn</td>
+<td>cct-s: 93 % at 35 % brightness, 17 % at 15 % + noise</td>
+</tr>
+<tr>
+<td>Distance (plate 120 / 88 / 60 / 45 / 35 px wide)</td>
+<td>M-syn</td>
+<td>cct-s: 100 / 97 / 100 / 10 / 0 %</td>
+</tr>
+<tr>
+<td>Glare / over-exposure</td>
+<td>M-syn</td>
+<td>cct-s 100 %, cct-xs 80 %</td>
+</tr>
+<tr>
+<td>Strong JPEG compression (q30)</td>
+<td>M-syn</td>
+<td>cct-s 77 %, cct-xs 7 %</td>
+</tr>
+<tr>
+<td>Real TN plates, real fonts, dirt, non-standard plates</td>
+<td><strong>NM</strong></td>
+<td>needs footage</td>
+</tr>
+<tr>
+<td>Indian look-alike repair</td>
+<td>U</td>
+<td><code>tests/test_plates.py</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="b-vehicle-detection">B. Vehicle detection<a class="headerlink" href="#b-vehicle-detection" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>In the model (COCO)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Car</td>
+<td>yes</td>
+<td>NM on real vehicles. Observation: the sample hatchback is labelled <strong>truck</strong> (0.89) on the still image.</td>
+</tr>
+<tr>
+<td>Motorcycle</td>
+<td>yes</td>
+<td>NM</td>
+</tr>
+<tr>
+<td>Scooter</td>
+<td><strong>no</strong>: appears as motorcycle</td>
+<td>manual only (reviewer)</td>
+</tr>
+<tr>
+<td>Bus</td>
+<td>yes</td>
+<td>NM</td>
+</tr>
+<tr>
+<td>Van</td>
+<td><strong>no</strong>: appears as car or truck</td>
+<td>manual only</td>
+</tr>
+<tr>
+<td>Truck</td>
+<td>yes</td>
+<td>NM</td>
+</tr>
+<tr>
+<td>Auto-rickshaw</td>
+<td><strong>no</strong>: appears as whatever it resembles</td>
+<td>manual only</td>
+</tr>
+<tr>
+<td>Bicycle</td>
+<td>yes (optional)</td>
+<td>NM</td>
+</tr>
+</tbody>
+</table>
+<h3 id="c-tracking-and-direction-real-models-scripted-scenes-line-mode">C. Tracking and direction (real models, scripted scenes, line mode)<a class="headerlink" href="#c-tracking-and-direction-real-models-scripted-scenes-line-mode" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Expected</th>
+<th>Got</th>
+<th>Pass</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IN passage</td>
+<td>1 IN</td>
+<td>1 IN, accepted, plate exact</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>OUT passage</td>
+<td>1 OUT</td>
+<td>1 OUT, accepted, exact</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Stop 5 s before line, then cross</td>
+<td>1 IN</td>
+<td>1 IN, exact</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Stop 5 s on the line</td>
+<td>1 IN</td>
+<td>1 IN, exact</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Cross, then reverse back out</td>
+<td>1 UNKNOWN</td>
+<td>1 UNKNOWN ("crossed 2 times and returned")</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Approach, reverse without crossing</td>
+<td>0</td>
+<td>0</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Two vehicles side by side</td>
+<td>2 IN</td>
+<td>2 IN, both exact</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Close following (1.5 s gap)</td>
+<td>2 IN</td>
+<td>2 IN, both exact</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Opposite directions at once</td>
+<td>IN + OUT</td>
+<td>IN + OUT, both exact</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Repeated camera frames (each ×3)</td>
+<td>1 IN</td>
+<td>1 IN</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Camera dropout 1 s mid-crossing</td>
+<td>1 IN</td>
+<td>1 IN</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Dropout 3 s mid-crossing</td>
+<td>1 IN</td>
+<td>1 IN</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Dropout 2 s with large movement</td>
+<td>1 IN</td>
+<td>1 IN</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Fast vehicle (1.6 s in view)</td>
+<td>1 IN</td>
+<td>1 IN, exact</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Two-row plate</td>
+<td>1 IN + plate</td>
+<td>1 IN, plate "TN37" (partial), pending</td>
+<td>✘ plate</td>
+</tr>
+<tr>
+<td>Wait longer than max track age (20 s for the test; default 120 s)</td>
+<td>1 IN</td>
+<td><strong>0 events</strong></td>
+<td>✘ (§5 #1)</td>
+</tr>
+<tr>
+<td>Dropout covering the whole crossing (vehicle never seen past the line)</td>
+<td>ideally 1 UNKNOWN</td>
+<td>0 events</td>
+<td>✘ by design (§5 #5)</td>
+</tr>
+<tr>
+<td>Camera app closed (socket closed)</td>
+<td>reconnect</td>
+<td>offline after 1.5 s, frames again after 6.8 s</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Phone off Wi-Fi (stalled stream)</td>
+<td>reconnect</td>
+<td>offline after 6.4 s, frames again after 2.8 s</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Camera away for 60 s</td>
+<td>reconnect</td>
+<td>offline after 2.9 s, frames again after 9.8 s</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>Real gate traffic, real direction accuracy</td>
+<td>—</td>
+<td><strong>NM</strong></td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Scripted totals: 17 expected passages; 16 logged with the correct direction (94 %); 0 duplicates; 1 missed (the
+long-wait bug), plus 1 "unobservable" miss.</p>
+<h3 id="d-performance">D. Performance<a class="headerlink" href="#d-performance" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Status</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Real camera FPS</td>
+<td>NM (no camera here)</td>
+<td>file camera: 8.4–9.8 fps delivered from a 15 fps source, because the CPU is saturated</td>
+</tr>
+<tr>
+<td>AI processing FPS, detection and OCR latency, CPU, RAM, event latency</td>
+<td>M</td>
+<td>§4</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td>NM</td>
+<td>none present</td>
+</tr>
+</tbody>
+</table>
+<h3 id="e-data-quality">E. Data quality<a class="headerlink" href="#e-data-quality" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Status</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Full-frame, vehicle and plate evidence</td>
+<td>M</td>
+<td>all 3 saved per event, from the same frame; correct crops</td>
+</tr>
+<tr>
+<td>OCR candidate history</td>
+<td>M</td>
+<td>stored per event (e.g. <code>TN09BK4321</code> 5 reads 0.90 weight; <code>INO9BK4321</code> 1 read)</td>
+</tr>
+<tr>
+<td>Human corrections keep the raw OCR and history</td>
+<td>U</td>
+<td><code>tests/test_api.py</code></td>
+</tr>
+<tr>
+<td>SQLite integrity after hard kill</td>
+<td>M</td>
+<td><code>ok</code>, no lost committed events</td>
+</tr>
+<tr>
+<td>Evidence consistency after hard kill</td>
+<td>M</td>
+<td>0 orphan, 0 missing</td>
+</tr>
+<tr>
+<td>Retention by age and storage cap</td>
+<td>U</td>
+<td><code>tests/test_db.py</code> (not run over days)</td>
+</tr>
+<tr>
+<td>Offline operation</td>
+<td>M</td>
+<td>models load from disk; no network calls</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-measured-accuracy-results-synthetic-not-field-accuracy">3. Measured accuracy results (synthetic; not field accuracy)<a class="headerlink" href="#3-measured-accuracy-results-synthetic-not-field-accuracy" title="Permanent link">&para;</a></h2>
+<h3 id="31-plate-recognition-one-reading-per-image-30-random-tn-plates-per-condition">3.1 Plate recognition: one reading per image, 30 random TN plates per condition<a class="headerlink" href="#31-plate-recognition-one-reading-per-image-30-random-tn-plates-per-condition" title="Permanent link">&para;</a></h3>
+<p>Plate detection found the plate in 100 % of images in every condition. "Hi-conf wrong" counts wrong readings
+that had a valid Indian format <strong>and</strong> confidence ≥ 0.8: the dangerous ones.</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>cct-xs exact</th>
+<th>cct-xs CER</th>
+<th>cct-s exact</th>
+<th>cct-s CER</th>
+<th>Hi-conf wrong (xs / s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clean, plate 120 px wide</td>
+<td>13 %</td>
+<td>0.09</td>
+<td><strong>100 %</strong></td>
+<td>0.00</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>Clean, 88 px</td>
+<td>43 %</td>
+<td>0.10</td>
+<td><strong>97 %</strong></td>
+<td>0.00</td>
+<td>1 / 0</td>
+</tr>
+<tr>
+<td>60 px</td>
+<td>3 %</td>
+<td>0.11</td>
+<td><strong>100 %</strong></td>
+<td>0.00</td>
+<td>1 / 0</td>
+</tr>
+<tr>
+<td>45 px</td>
+<td>10 %</td>
+<td>0.31</td>
+<td>10 %</td>
+<td>0.39</td>
+<td><strong>10 / 4</strong></td>
+</tr>
+<tr>
+<td>35 px</td>
+<td>0 %</td>
+<td>0.68</td>
+<td>0 %</td>
+<td>0.69</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>Gaussian blur σ 1.5</td>
+<td>0 %</td>
+<td>1.31</td>
+<td>0 %</td>
+<td>0.80</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>Gaussian blur σ 3</td>
+<td>0 %</td>
+<td>1.66</td>
+<td>0 %</td>
+<td>2.25</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>Motion blur 9 px</td>
+<td>0 %</td>
+<td>1.46</td>
+<td>0 %</td>
+<td>1.26</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>Yaw 25°</td>
+<td>23 %</td>
+<td>0.09</td>
+<td><strong>100 %</strong></td>
+<td>0.00</td>
+<td>3 / 0</td>
+</tr>
+<tr>
+<td>Yaw 45°</td>
+<td>0 %</td>
+<td>0.20</td>
+<td>63 %</td>
+<td>0.05</td>
+<td>3 / 3</td>
+</tr>
+<tr>
+<td>Low light (35 %)</td>
+<td>17 %</td>
+<td>0.16</td>
+<td><strong>93 %</strong></td>
+<td>0.01</td>
+<td>4 / 1</td>
+</tr>
+<tr>
+<td>Night (15 % + noise)</td>
+<td>20 %</td>
+<td>0.15</td>
+<td>17 %</td>
+<td>0.26</td>
+<td>7 / 3</td>
+</tr>
+<tr>
+<td>Glare (+80)</td>
+<td>80 %</td>
+<td>0.02</td>
+<td><strong>100 %</strong></td>
+<td>0.00</td>
+<td>1 / 0</td>
+</tr>
+<tr>
+<td>JPEG quality 30</td>
+<td>7 %</td>
+<td>0.11</td>
+<td>77 %</td>
+<td>0.07</td>
+<td>0 / 1</td>
+</tr>
+<tr>
+<td>Two-row, clean</td>
+<td>0 %</td>
+<td>1.66</td>
+<td>0 %</td>
+<td>2.23</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>Two-row, low light</td>
+<td>0 %</td>
+<td>1.60</td>
+<td>0 %</td>
+<td>1.00</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>Two-row, 45 px</td>
+<td>0 %</td>
+<td>0.76</td>
+<td>0 %</td>
+<td>0.73</td>
+<td>2 / 2</td>
+</tr>
+</tbody>
+</table>
+<p>(CER can exceed 1 when the reading is longer than the truth or nearly empty.)</p>
+<p>Main error patterns:
+- <strong>cct-xs</strong> drops or replaces the leading <strong>T</strong> ("ZN65L8386", "N65L8386", "SN77H9119"). The Indian repair
+  cannot fix that, because "Z/S/N" in that position is not a look-alike substitution it is allowed to make.
+- <strong>Two-row:</strong> the plate detector draws its box around the <strong>top row only</strong>, so the OCR never sees the
+  number line (§5 #2).</p>
+<p><strong>In motion it is better than single images suggest:</strong> in the scripted and live scenes, voting over 5–12
+readings per vehicle gave the correct plate for all single-row vehicles, even with cct-xs. That only holds
+while the plate is large and sharp in several frames.</p>
+<h3 id="32-vehicle-classification">3.2 Vehicle classification<a class="headerlink" href="#32-vehicle-classification" title="Permanent link">&para;</a></h3>
+<p>Not measurable without real data. The one available still image shows a hatchback classified as <em>truck</em>
+(0.89). Treat vehicle type as a hint until it's measured.</p>
+<hr />
+<h2 id="4-performance-benchmark-this-pc">4. Performance benchmark (this PC)<a class="headerlink" href="#4-performance-benchmark-this-pc" title="Permanent link">&para;</a></h2>
+<p>Live engine, one camera, 1280×720 at 15 fps (video file), 4 vehicles in a loop, motion gate on, max 8 fps,
+yolox-nano, 120 s per run:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>OCR cct-xs (current default)</th>
+<th>OCR cct-s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model load</td>
+<td>2.7 s</td>
+<td>4.6 s</td>
+</tr>
+<tr>
+<td>Camera frames delivered</td>
+<td>8.4 fps (source 15 fps)</td>
+<td>9.8 fps</td>
+</tr>
+<tr>
+<td>Processed frames/s (average, includes cheap "nothing moved" frames)</td>
+<td>2.83</td>
+<td>5.38</td>
+</tr>
+<tr>
+<td>Frame total p50 / p95</td>
+<td>120 / 445 ms</td>
+<td>119 / 680 ms</td>
+</tr>
+<tr>
+<td>Vehicle detection p50 / p95</td>
+<td>124 / 270 ms</td>
+<td>122 / 256 ms</td>
+</tr>
+<tr>
+<td>Plate detection p50 / p95</td>
+<td>241 / 446 ms</td>
+<td>237 / 387 ms</td>
+</tr>
+<tr>
+<td>OCR per read p50 / p95</td>
+<td>39 / 94 ms</td>
+<td>221 / 288 ms</td>
+</tr>
+<tr>
+<td>Tracking p50</td>
+<td>0.1 ms</td>
+<td>0.1 ms</td>
+</tr>
+<tr>
+<td>Capture → result p50 / p95</td>
+<td>159 / 527 ms</td>
+<td>156 / 722 ms</td>
+</tr>
+<tr>
+<td>Vehicle leaves → event stored p50 / p95</td>
+<td>1748 / 1966 ms</td>
+<td>1803 / 1960 ms</td>
+</tr>
+<tr>
+<td>CPU (whole PC, 2 cores)</td>
+<td>92 %</td>
+<td>92 %</td>
+</tr>
+<tr>
+<td>Process memory</td>
+<td>177 MB avg, 182 max</td>
+<td>183 MB avg, 189 max</td>
+</tr>
+<tr>
+<td>System RAM in use</td>
+<td>83 % of 3.5 GB</td>
+<td>80 %</td>
+</tr>
+<tr>
+<td>Passages correct / duplicates</td>
+<td>8 / 0</td>
+<td>8 / 0</td>
+</tr>
+</tbody>
+</table>
+<p>Earlier offline benchmark (synthetic 518×900 clip, every frame processed): 2.21 frames/s; vehicle detection
+p50 174 ms, plate detection p50 221 ms, OCR p50 21 ms.</p>
+<p><strong>Is this PC suitable?</strong>
+- <strong>One camera, slow gate traffic:</strong> works. While a vehicle is in view, a frame takes about 0.35–0.7 s, so a
+  vehicle visible for 2 s is seen in about 3–5 frames. The scripted 1.6 s vehicle was still read correctly.
+- <strong>Limits:</strong> the CPU is at 92 % with one camera, so there is no headroom. Camera decoding already drops
+  frames (8.4–9.8 of 15 fps). A second camera or yolox-tiny would overload it.
+- <strong>Note:</strong> the processing-rate figure is an average that includes frames skipped by the motion gate.</p>
+<hr />
+<h2 id="5-critical-bugs-and-defects-prioritised">5. Critical bugs and defects (prioritised)<a class="headerlink" href="#5-critical-bugs-and-defects-prioritised" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Defect</th>
+<th>Evidence</th>
+<th>Proposed fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Critical</strong></td>
+<td>In line mode, a vehicle in view longer than <code>max_track_age_s</code> (default 120 s, e.g. waiting at the barrier for a check) is closed as "did not cross", <strong>never logged</strong>, and its later crossing is ignored.</td>
+<td>Scenario "wait_30s_with_max_age_20s": 0 events.</td>
+<td>When the age limit is reached and the track has not crossed: do not finalize. Keep tracking (or restart the age timer), stop further OCR, and decide only when it crosses or leaves. Add a test.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>High</strong></td>
+<td>Two-row (motorcycle) plates: the detector boxes only the top row, so the two-row OCR path never receives a two-row crop; 0 % exact.</td>
+<td>§3.1; debug crop shows only "TN 65".</td>
+<td>Add an "expanded" variant: when the detected box is wide (w/h &gt; 2), also crop the box extended downward by about 1.1× its height and read it as two rows; keep whichever reading is valid and most confident. Add a test with a rendered two-row plate.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>High</strong></td>
+<td>Default OCR model <code>cct-xs</code> is much weaker on TN plates than <code>cct-s</code> (13–43 % vs 97–100 % on clean single readings), mostly by losing the leading "T".</td>
+<td>§3.1</td>
+<td>Make <code>cct-s</code> the default. Live cost measured as acceptable (OCR runs only a few times per vehicle). Confirm on real footage.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>High (fixed)</strong></td>
+<td>Admin login impossible: <code>user add</code> crashed on short passwords, hung without a console, and the default role was <code>security</code>.</td>
+<td>Real DB had 0 users; reproduced.</td>
+<td><strong>Done:</strong> re-prompts with a clear message, works with piped input, first account is admin, prints where it was created. Test added.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Medium</td>
+<td>A vehicle seen on only one side of the line (camera dropout covering the crossing, or the track ending near the line) is dropped silently.</td>
+<td>Scenario "dropout_2.5s_spanning_line": 0 events.</td>
+<td>Log such tracks as UNKNOWN, with the reason, when they ended close to the line or during a camera gap, so staff can see them in Review.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Medium</td>
+<td>Plates 40–45 px wide are read, and often wrong <strong>with high confidence</strong> (10 of 30 at 45 px).</td>
+<td>§3.1</td>
+<td>Raise <code>min_plate_width_px</code> from 40 to about 60. Keep <code>min_reads ≥ 2</code> and agreement checks; never lower them.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Medium</td>
+<td>Any blur destroys OCR (0 % at σ 1.5). The sharpness threshold only down-weights blurry readings.</td>
+<td>§3.1</td>
+<td>Mostly a camera problem (shutter, light, speed breaker). Also log the share of blurry reads in System health so it's visible.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Low</td>
+<td>Vehicle type unreliable (hatchback → truck).</td>
+<td>One image</td>
+<td>Show the type as "detected type" and let reviewers fix it. Measure on real data; custom model in Phase 2.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Low</td>
+<td>Evidence images come from the first good reading; OCR stops early, so the photo is often not the closest view.</td>
+<td>Live evidence</td>
+<td>Keep updating the evidence frame (without OCR) while the plate grows, up to a size limit.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Low</td>
+<td>Evidence files are written before the event row; a crash between the two leaves orphan JPEGs that retention never removes.</td>
+<td>Code audit (0 seen in the crash test)</td>
+<td>Insert the row first, then the files, or sweep files with no row during retention.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Low</td>
+<td>Storage-cap retention handles at most 500 events per hourly run.</td>
+<td>Code audit</td>
+<td>Loop until under the limit.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Low</td>
+<td><code>load_models()</code> fails if given a string instead of a <code>Path</code>.</td>
+<td>Found while testing</td>
+<td>Accept both.</td>
+</tr>
+</tbody>
+</table>
+<p>Nothing in sections 3–4 shows a duplicate-event problem or data corruption.</p>
+<hr />
+<h2 id="6-recommended-camera-placement-from-the-measurements">6. Recommended camera placement (from the measurements)<a class="headerlink" href="#6-recommended-camera-placement-from-the-measurements" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Plate size:</strong> at least <strong>60 px</strong>, ideally 80–120 px wide in the frame at the point where vehicles are
+   read. Below 45 px, readings are wrong, often with high confidence. With 1280×720 and a 52 cm plate, that
+   means the camera's field of view across the plate's distance should be about 5–8 m wide.</li>
+<li><strong>Angle:</strong> keep the horizontal angle to the plate <strong>≤ 25°</strong> (100 % at 25°, 63 % at 45° in the synthetic
+   test). Mount along the lane, not at its side.</li>
+<li><strong>Blur is the biggest enemy:</strong> fixed focus on the reading zone, fast shutter (phone: disable auto
+   low-light slow shutter if possible), a speed breaker just before the line, and white light at night
+   (night at 15 % brightness dropped cct-s to 17 %).</li>
+<li><strong>Height:</strong> 1.5–3 m, slightly looking down; avoid facing headlights or the low sun.</li>
+<li><strong>Line:</strong> place it where every vehicle is fully visible on both sides, at least one vehicle length from
+   the frame edges. A vehicle must be seen on both sides to get a direction.</li>
+<li><strong>Two-wheelers:</strong> they need a camera position where their rear two-row plate is large (two-row plates
+   are physically smaller); after fix #2, re-test.</li>
+<li><strong>Stream:</strong> 1280×720 at 10–15 fps; avoid heavy compression (JPEG q30 cost cct-s 23 points).</li>
+</ol>
+<h2 id="7-real-gate-dataset-procedure">7. Real gate dataset procedure<a class="headerlink" href="#7-real-gate-dataset-procedure" title="Permanent link">&para;</a></h2>
+<p>Full procedure: <code>docs/vision-ai-dataset.md</code> (new file in the repository). In short:
+- Record at least 20 sessions of 30–60 min over at least 7 days with the final camera: morning rush,
+  midday, evening rush, dusk, night, rain.
+- Label each passage (<code>ts, plate, direction, vehicle_type, plate_visible</code>), with a second person checking 10 %.
+- Split by <strong>day</strong>, never by frame: about 60 % train, 20 % validation, 20 % test. Freeze the test set and
+  never train or tune on it.
+- Train only on human-confirmed or corrected labels (<code>export-verified</code>; auto-accepted readings are excluded).
+- Score with <code>replay</code> + <code>evaluate events</code>, per condition, and keep each report with the commit and model versions.</p>
+<h2 id="8-model-improvement-recommendations">8. Model improvement recommendations<a class="headerlink" href="#8-model-improvement-recommendations" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Switch the default OCR to <code>cct-s-v2-global</code> now (fix #3), then measure on real footage.</li>
+<li>Fix the two-row crop (fix #2) before evaluating motorcycles at all.</li>
+<li>After real data exists: fine-tune the OCR on verified <strong>training-split</strong> TN crops with <code>fast-plate-ocr</code>.
+   Report before/after on the frozen <strong>test</strong> split only.</li>
+<li>Vehicle classes: collect labelled crops (scooter, van, auto-rickshaw) from the training split; fine-tune a
+   licence-compatible detector (YOLOX, Apache-2.0) in Phase 2.</li>
+<li>Consider plate rectification (perspective correction) only if real data shows many plates beyond 25°.</li>
+</ol>
+<h2 id="9-hardware-recommendations-only-where-the-measurements-support-them">9. Hardware recommendations (only where the measurements support them)<a class="headerlink" href="#9-hardware-recommendations-only-where-the-measurements-support-them" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Supported by measurement:</strong> with one camera this PC runs at about 92 % CPU, drops camera frames (8.4–9.8 of
+  15 fps) and has 80–83 % of its 3.5 GB RAM in use. It has <strong>no headroom</strong> for a second camera, the larger
+  vehicle model, or other software on the same PC. For the pilot with one camera and slow traffic it's usable.</li>
+<li>If a second camera (separate IN and OUT lanes) or yolox-tiny is wanted, a CPU with <strong>4 or more cores and
+  8 GB RAM</strong> is the minimum implied by these numbers. Model time scales with cores, and capture currently
+  competes with inference.</li>
+<li><strong>A GPU is not justified yet:</strong> detection is 120–240 ms on this CPU, and a 4-core CPU should be measured
+  first with <code>python -m vision_ai benchmark</code>.</li>
+</ul>
+<h2 id="10-prioritised-fix-list">10. Prioritised fix list<a class="headerlink" href="#10-prioritised-fix-list" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>#1</strong> Long-wait vehicles never logged (critical).</li>
+<li><strong>#2</strong> Two-row plate crop (high).</li>
+<li><strong>#3</strong> Default OCR model → <code>cct-s</code> (high; one-line settings default plus a docs change).</li>
+<li><strong>#6</strong> Raise the minimum plate width to 60 px (medium; settings default).</li>
+<li><strong>#5</strong> Log one-sided tracks as UNKNOWN for review (medium).</li>
+<li>Record the real dataset (section 7) and run the first real evaluation. Nothing about field accuracy can
+   be claimed before this.</li>
+<li><strong>#9, #10, #11, #12</strong> (low).</li>
+<li><strong>#7, #8</strong> visibility improvements (low).</li>
+</ol>
+<p>Already done in this pass: <strong>#4</strong> (admin account creation), the dataset procedure document, and a
+regression test (141 tests pass; ruff, mypy, pylint clean).</p>
+<hr />
+<h2 id="11-fixes-applied-and-re-measured">11. Fixes applied and re-measured<a class="headerlink" href="#11-fixes-applied-and-re-measured" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Fix</th>
+<th>Change</th>
+<th>Regression tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Long waits</td>
+<td>Line mode: a vehicle older than <em>max track age</em> keeps being tracked until it crosses. After crossing it is decided when it leaves, or 5 s later if it stays in view (<code>POST_CROSSING_GRACE_S</code>), so the plate can still be read as it comes closer.</td>
+<td><code>test_vehicle_waiting_longer_than_max_age_is_logged_when_it_crosses</code>, <code>test_waiting_vehicle_plate_is_read_after_it_crosses</code>, <code>test_vehicle_standing_after_crossing_is_decided_at_max_age</code> (the first two fail on the old code)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Two-row plates</td>
+<td>When no valid number is read, the reader also reads the plate box extended 1.4× its height downwards (30 % side padding) as two rows (<code>two_row_ext</code>; setting <em>Look below the plate for a second row</em>). Two-row-shaped boxes (width/height ≤ 2.8) may be 0.6× the minimum width (same character size). Readings shorter than 6 characters (e.g. only the top row) no longer outvote full readings.</td>
+<td><code>test_two_row_plate_is_read_from_extended_crop_when_box_holds_only_top_row</code>, <code>test_extended_crop_is_not_read_when_the_plate_is_already_valid</code>, <code>test_partial_top_row_reads_do_not_outvote_the_full_plate</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Default OCR</td>
+<td><code>cct-s-v2-global</code> is now the default.</td>
+<td><code>test_ocr_defaults_follow_validation</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Small plates</td>
+<td><code>min_plate_width_px</code> default 40 → 60.</td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
+<p>Existing installations keep any settings they already saved; only unsaved settings take the new defaults.
+Full suite: 149 tests pass; ruff, mypy and pylint clean.</p>
+<p><strong>Re-measured (synthetic, same method as sections 2–3):</strong></p>
+<ul>
+<li>Scripted scenes: <strong>15 of 15 pass</strong>, all with the exact plate and correct direction. The two-row scene is
+  now <em>accepted</em> as TN37LR9978 (was pending "TN37"). The 30 s wait with max age 20 s is now logged IN and
+  accepted (was missed).</li>
+<li>Plate level, default reader (cct-s), 30 plates each:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Exact before (cct-s)</th>
+<th>Exact after</th>
+<th>CER after</th>
+<th>Hi-conf wrong after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two-row, clean</td>
+<td>0 %</td>
+<td><strong>100 %</strong></td>
+<td>0.00</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Two-row, low light</td>
+<td>0 %</td>
+<td><strong>93 %</strong></td>
+<td>0.01</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Two-row, 45 px</td>
+<td>0 %</td>
+<td>63 %</td>
+<td>0.06</td>
+<td>9</td>
+</tr>
+<tr>
+<td>Single-row clean 88 px</td>
+<td>97 %</td>
+<td>100 %</td>
+<td>0.00</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Single-row 60 px</td>
+<td>100 %</td>
+<td>100 %</td>
+<td>0.00</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Angle 25°</td>
+<td>100 %</td>
+<td>100 %</td>
+<td>0.00</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>The "after" runs crop the plate the way the engine does (slightly padded), so part of the single-row
+change may come from that, not from the fixes. Single-row results did not get worse (the extended read
+only runs when no valid number was found). Small two-row plates (45 px) still produce confident wrong
+readings: keep <code>min_reads ≥ 2</code> and the agreement checks, and place the camera so two-wheeler plates are
+large (section 6).</p>
+<p>Caveats: the 1.4× / 30 % / 0.6× proportions were tuned on rendered plates and must be checked on real
+footage; with the 0.6× rule a strongly angled single-row plate (box width/height ≤ 2.8) is also read from
+36 px wide.</p>
+<p><strong>Still open</strong> (from section 10): #5 one-sided tracks logged as UNKNOWN, #7–#12, and recording the real
+dataset. Live performance was not re-measured after the fixes; the section 4 cct-s run (92 % CPU, about
+1.8 s event latency) is the reference.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "content.code.select", "content.footnote.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.instant", "navigation.instant.progress", "navigation.path", "navigation.sections", "search.highlight", "search.suggest", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

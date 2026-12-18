@@ -1,0 +1,1006 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="VISION AI - Fast ALPR for SRM TRP.">
+      
+      
+        <meta name="author" content="ankandrew">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>VISION AI 0.11: headlight glare, night and weather measured, campus cloud connected - VISION AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#vision-ai-011-headlight-glare-night-and-weather-measured-campus-cloud-connected" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="VISION AI" class="md-header__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            VISION AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              VISION AI 0.11: headlight glare, night and weather measured, campus cloud connected
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="VISION AI" class="md-nav__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    VISION AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quick_start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="Page contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Page contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-the-problem-that-was-reported" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. The problem that was reported
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-open-repositories-searched-and-tried" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Open repositories searched and tried
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-test-sets-synthetic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Test sets (synthetic)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-filters-measured-on-every-crop-synthetic-conditions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Filters measured on every crop (synthetic conditions)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-crop-gains-did-not-survive-the-video-check-until-limited-to-glare" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Crop gains did not survive the video check, until limited to glare
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-a-reader-trained-on-night-glare-and-weather-measured-not-shipped" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. A reader trained on night, glare and weather: measured, not shipped
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-what-helps-most-at-night-the-camera-itself" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. What helps most at night: the camera itself
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-campus-cloud-supabase-sign-in-and-cloudflare-r2-photos-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Campus cloud: Supabase sign-in and Cloudflare R2 photos (optional)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="vision-ai-011-headlight-glare-night-and-weather-measured-campus-cloud-connected">VISION AI 0.11: headlight glare, night and weather measured, campus cloud connected<a class="headerlink" href="#vision-ai-011-headlight-glare-night-and-weather-measured-campus-cloud-connected" title="Permanent link">&para;</a></h1>
+<p>What changed in 0.11, why, and what was measured. Every figure below was measured on the development
+container (4 CPU cores, no GPU). Nothing is estimated.</p>
+<p>The night, glare and weather test material is <strong>synthetic</strong>: real labelled plate crops and a real
+video, changed by a program to look like night infrared, headlight glare, rain and so on. It is
+marked as such everywhere. <strong>No real night footage from a Tamil Nadu gate has been measured yet.</strong></p>
+<h2 id="1-the-problem-that-was-reported">1. The problem that was reported<a class="headerlink" href="#1-the-problem-that-was-reported" title="Permanent link">&para;</a></h2>
+<p>At night the gate CCTV cameras switch to infrared and send a grey picture. Headlights shine
+straight into the camera and wash out the plate. Rain, mist, low sun and glare make it worse, and
+plates use many different fonts. This affects bikes, cars, autos, lorries, ambulances and every
+other vehicle.</p>
+<h2 id="2-open-repositories-searched-and-tried">2. Open repositories searched and tried<a class="headerlink" href="#2-open-repositories-searched-and-tried" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>What it does</th>
+<th>Licence</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Thehunk1206/Zero-DCE">Zero-DCE (TensorFlow port)</a></td>
+<td>learned low-light brightening</td>
+<td>MIT</td>
+<td>tried: <strong>fewer</strong> plates read (table below)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Li-Chongyi/Zero-DCE_extension">Zero-DCE++</a></td>
+<td>same, faster</td>
+<td>CC BY-NC (no commercial use)</td>
+<td>not usable</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vis-opt-group/SCI">SCI</a></td>
+<td>self-calibrated low-light brightening</td>
+<td>none stated</td>
+<td>not usable without a licence</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Girish-Krishnan/robust-lpr-restoration">robust-lpr-restoration</a></td>
+<td>plate restoration before reading</td>
+<td>none stated</td>
+<td>not usable without a licence; its idea (restore, then read) was tried with the filters below</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Auggen21/Low-Light-Image-Enhancement-and-Detection">Low-Light-Image-Enhancement-and-Detection</a></td>
+<td>classic low-light filters (CLAHE, gamma, retinex)</td>
+<td>none stated</td>
+<td>the same classic filters were written here from the published methods and measured</td>
+</tr>
+<tr>
+<td><a href="https://github.com/albumentations-team/albumentations">albumentations</a> (<a href="https://albumentations.ai/docs/examples/example_weather_transforms">weather examples</a>)</td>
+<td>rain, fog, sun glare, shadow and motion-blur effects</td>
+<td>MIT</td>
+<td>used <strong>for testing and training only</strong>, never on the gate PC</td>
+</tr>
+</tbody>
+</table>
+<p>A recent paper on the same problem (low light together with headlight glare) is
+<a href="https://arxiv.org/pdf/2412.16478">arXiv 2412.16478</a>. Its finding matches ours: glare has to be
+handled locally, because whole-image brightening makes the blown-out part worse.</p>
+<h2 id="3-test-sets-synthetic">3. Test sets (synthetic)<a class="headerlink" href="#3-test-sets-synthetic" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Crops:</strong> the 464 plate crops of the labelled test half (25 vehicles, never used for training).</li>
+<li><strong>Conditions:</strong> each crop in 9 versions, made by <code>tools/training/conditions.py</code>: clean, night
+  infrared (grey, noisy, dark), headlight (a bright blob over part of the plate), infrared bloom,
+  fog, rain, sun glare, shadow and motion blur.</li>
+<li><strong>Video:</strong> the labelled test half of the 0.8 video. The night version was turned into grey,
+  dark, noisy "infrared" frames with a vignette (synthetic).</li>
+</ul>
+<h2 id="4-filters-measured-on-every-crop-synthetic-conditions">4. Filters measured on every crop (synthetic conditions)<a class="headerlink" href="#4-filters-measured-on-every-crop-synthetic-conditions" title="Permanent link">&para;</a></h2>
+<p>Each cell gives <strong>exact reads / wrong but valid-looking reads</strong>, out of 464 crops per condition.
+Higher exact is better. Lower wrong is better, because a valid-looking wrong reading is the one
+that could be auto-accepted.</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>No filter</th>
+<th>CLAHE</th>
+<th>Gamma</th>
+<th>Retinex</th>
+<th>Dehaze</th>
+<th>Zero-DCE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>All 9 together</strong></td>
+<td>1,451 / 2,132</td>
+<td><strong>1,481 / 1,947</strong></td>
+<td>1,478 / 2,046</td>
+<td>1,132 / 2,359</td>
+<td>1,330 / 2,019</td>
+<td>939 / 2,523</td>
+</tr>
+</tbody>
+</table>
+<p>CLAHE (contrast-limited adaptive histogram equalisation on the luminance, worked at twice the
+size) did best on crops. Zero-DCE and retinex lost many plates.</p>
+<h2 id="5-crop-gains-did-not-survive-the-video-check-until-limited-to-glare">5. Crop gains did not survive the video check, until limited to glare<a class="headerlink" href="#5-crop-gains-did-not-survive-the-video-check-until-limited-to-glare" title="Permanent link">&para;</a></h2>
+<p>On the videos, CLAHE on <strong>every</strong> plate caused wrong auto-accepts, which are never acceptable:</p>
+<table>
+<thead>
+<tr>
+<th>Test half (22 labelled plates)</th>
+<th>Accepted</th>
+<th>Correct</th>
+<th><strong>Wrong accepted</strong></th>
+<th>Read exactly</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Day, no boost</td>
+<td>12</td>
+<td>12</td>
+<td>0</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Day, CLAHE on every plate</td>
+<td>14</td>
+<td>13</td>
+<td><strong>1</strong> (UP14ED7864, a Q read as D)</td>
+<td>17</td>
+</tr>
+<tr>
+<td><em>Synthetic night</em>, no boost</td>
+<td>7</td>
+<td>7</td>
+<td>0</td>
+<td>16</td>
+</tr>
+<tr>
+<td><em>Synthetic night</em>, CLAHE on every plate</td>
+<td>5</td>
+<td>4</td>
+<td><strong>1</strong></td>
+<td>14</td>
+</tr>
+<tr>
+<td>Day, <strong>CLAHE only on glare</strong> (shipped)</td>
+<td>12</td>
+<td>12</td>
+<td>0</td>
+<td>15</td>
+</tr>
+<tr>
+<td><em>Synthetic night</em>, <strong>CLAHE only on glare</strong> (shipped)</td>
+<td>7</td>
+<td>7</td>
+<td>0</td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p>Where it helped most on crops was headlight glare. So 0.11 boosts a plate crop <strong>only when more
+than 10 % of it is blown out</strong> (<code>has_glare</code>, pixel level 245 or above). On the crops this rule
+touched 224 of 464 headlight crops, 7–8 sun-glare and clean ones, and no night or rain crops:</p>
+<table>
+<thead>
+<tr>
+<th>Condition (synthetic)</th>
+<th>No filter</th>
+<th>CLAHE on glare only (shipped)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Headlight</td>
+<td>134 / 260</td>
+<td><strong>147 / 234</strong></td>
+</tr>
+<tr>
+<td>Infrared bloom</td>
+<td>182 / 222</td>
+<td>181 / 200</td>
+</tr>
+<tr>
+<td>Clean</td>
+<td>232 / 191</td>
+<td>232 / 190</td>
+</tr>
+<tr>
+<td>Night infrared</td>
+<td>215 / 213</td>
+<td>215 / 213 (untouched)</td>
+</tr>
+<tr>
+<td><strong>All 9 together</strong></td>
+<td>1,451 / 2,132</td>
+<td><strong>1,463 / 2,078</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Thresholds of 5 % and 20 % were also measured (1,462 / 2,081 and 1,458 / 2,097); 10 % was best. The
+setting is <em>Settings → Recognition → Boost plate contrast (headlight and sun glare)</em>, on by
+default. Plates that are merely dark keep the existing <em>Enhance dark plates</em> step.</p>
+<h2 id="6-a-reader-trained-on-night-glare-and-weather-measured-not-shipped">6. A reader trained on night, glare and weather: measured, not shipped<a class="headerlink" href="#6-a-reader-trained-on-night-glare-and-weather-measured-not-shipped" title="Permanent link">&para;</a></h2>
+<p>The shipped Indian-plate reader was fine-tuned further with the training crops (never the test
+half). Half of them were given one of the synthetic conditions at random
+(<code>VAI_CONDITION_AUG=0.5 python tools/training/train_ocr.py ...</code>).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Shipped reader</th>
+<th>Weather-trained reader</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Validation accuracy (held-out training split)</td>
+<td>0.465</td>
+<td>0.458 (best epoch)</td>
+</tr>
+<tr>
+<td>Synthetic condition crops, all 9: exact / wrong-valid</td>
+<td>1,451 / 2,132</td>
+<td>1,604 / 2,226</td>
+</tr>
+<tr>
+<td>Clean crops: exact / wrong-valid</td>
+<td>232 / 191</td>
+<td>233 / 204</td>
+</tr>
+<tr>
+<td>Day video: accepted / correct / <strong>wrong</strong></td>
+<td>12 / 12 / <strong>0</strong></td>
+<td>17 / 12 / <strong>5</strong></td>
+</tr>
+<tr>
+<td><em>Synthetic night video</em>: accepted / correct / wrong</td>
+<td>7 / 7 / 0</td>
+<td>7 / 7 / 0</td>
+</tr>
+</tbody>
+</table>
+<p>It reads more synthetic-weather crops exactly, but those crops are made by the same program it was
+trained with. It is also more confident when it is wrong, and on the real day video it
+<strong>auto-accepted 5 wrong plates</strong>. It is <strong>not shipped</strong>. The training option stays in
+<code>tools/training/train_ocr.py</code>, because the right next step needs it: train on <strong>real</strong> night
+crops from the gate cameras, confirmed by a person, and accept the model only with zero wrong
+auto-accepts on held-out real footage.</p>
+<h2 id="7-what-helps-most-at-night-the-camera-itself">7. What helps most at night: the camera itself<a class="headerlink" href="#7-what-helps-most-at-night-the-camera-itself" title="Permanent link">&para;</a></h2>
+<p>These are standard settings on ANPR and CCTV cameras. They were <strong>not</strong> measured here, but they
+attack the cause instead of the symptom:</p>
+<table>
+<thead>
+<tr>
+<th>Camera setting</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>HLC</strong> (headlight compensation) or <strong>BLC</strong> (back-light compensation) on</td>
+<td>Masks the headlight blob before it floods the picture.</td>
+</tr>
+<tr>
+<td><strong>WDR</strong> (wide dynamic range) on</td>
+<td>Keeps the plate readable next to bright headlights.</td>
+</tr>
+<tr>
+<td>Shutter <strong>1/500 s or faster</strong> at night (often "LPR mode" or "traffic mode")</td>
+<td>Removes motion blur, the worst synthetic condition (97 exact of 464).</td>
+</tr>
+<tr>
+<td>Camera angle <strong>within about 30°</strong> of straight on, and zoom so plates are well above 60 px wide</td>
+<td>Plates narrower than <em>Minimum plate width</em> (60 px by default) are skipped; the Cameras page shows how many.</td>
+</tr>
+<tr>
+<td>IR illuminator aimed at the plate height, not at windscreens</td>
+<td>Retro-reflective plates then stand out clearly in the grey infrared picture.</td>
+</tr>
+</tbody>
+</table>
+<p>The Cameras page advice from 0.10 (resolution, blur, plate size) still applies.</p>
+<h2 id="8-campus-cloud-supabase-sign-in-and-cloudflare-r2-photos-optional">8. Campus cloud: Supabase sign-in and Cloudflare R2 photos (optional)<a class="headerlink" href="#8-campus-cloud-supabase-sign-in-and-cloudflare-r2-photos-optional" title="Permanent link">&para;</a></h2>
+<p>The cloud services built on <code>feature/cloud-connected-version</code> are now part of the main line and
+connected to the gate application. Both parts are <strong>off by default</strong>.</p>
+<ul>
+<li><strong>Campus e-mail sign-in.</strong></li>
+<li>A username with "@" is checked against Supabase Auth.</li>
+<li>The account's <code>app_metadata</code> must carry <code>campus_id: srm-trp</code> and a role (<code>head_admin</code>/<code>admin</code>,
+    <code>operator</code> or <code>security</code>); everything else is refused.</li>
+<li>Local accounts keep working, including when the internet is down; then campus sign-in says so
+    (503).</li>
+<li><strong>Photo upload.</strong></li>
+<li>A background thread reports each finished event to the Worker (<code>POST /v1/events</code>, new) and
+    uploads its plate and vehicle crops to the private R2 bucket through 15-minute presigned
+    links.</li>
+<li>The Worker accepts a photo only after it has checked the stored file's size and SHA-256.</li>
+<li>The status of pending and rejected readings is kept as it is.</li>
+<li>Trial results and full scene frames stay on the PC unless switched on.</li>
+<li>Failed sends retry with growing pauses; the System health page shows what was sent, what is
+    waiting and any problem.</li>
+<li><strong>No secret in the repository or in settings.</strong></li>
+<li>The Supabase secret key and R2 keys are Worker secrets.</li>
+<li>The gate PC holds only its own device key, in an owner-only file.</li>
+<li><strong>Set-up with every key and command:</strong> <a href="../../CLOUD_SETUP/"><code>docs/CLOUD_SETUP.md</code></a>.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Tests</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Worker (Node, in-memory Supabase/R2 mock)</td>
+<td>49 (3 new: event registration, validation, one device cannot change another's event)</td>
+</tr>
+<tr>
+<td>Gate upload client against the real Worker code</td>
+<td>22 (21 + 1 Windows-only, skipped on Linux)</td>
+</tr>
+<tr>
+<td>App: sign-in role mapping, refused and offline sign-in, upload queue, retries, end-to-end against the real Worker code</td>
+<td>18 new in <code>tests/test_cloud.py</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Not tested here:</strong> the live Supabase project and a deployed Worker. This container's network
+does not reach them, and no keys were used in development. Follow <code>docs/CLOUD_SETUP.md</code> steps 1–5
+on the gate PC.</p>
+<h2 id="9-versions">9. Versions<a class="headerlink" href="#9-versions" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The README now has a <strong>Versions</strong> table, newest at the top, with the setup file and report of
+  each version.</li>
+<li><em>Settings → System health → VISION AI</em> shows the version the PC runs.</li>
+</ul>
+<h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>make check_format</code>, <code>make lint</code> (ruff, yamllint, pylint 10.00/10, mypy)</td>
+<td>pass</td>
+</tr>
+<tr>
+<td><code>pytest</code></td>
+<td>254 passed, 4 skipped</td>
+</tr>
+<tr>
+<td>Worker <code>node --test</code></td>
+<td>49 passed</td>
+</tr>
+<tr>
+<td><code>python cloud/gate_client/test_gate_uploader.py</code></td>
+<td>22 run, OK (1 Windows-only skip)</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "content.code.select", "content.footnote.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.instant", "navigation.instant.progress", "navigation.path", "navigation.sections", "search.highlight", "search.suggest", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

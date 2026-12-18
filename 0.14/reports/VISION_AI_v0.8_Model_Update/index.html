@@ -1,0 +1,935 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="VISION AI - Fast ALPR for SRM TRP.">
+      
+      
+        <meta name="author" content="ankandrew">
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.5">
+    
+    
+      
+        <title>VISION AI v0.8: live video, plate reader and vehicle type update - VISION AI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#vision-ai-v08-live-video-plate-reader-and-vehicle-type-update" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="VISION AI" class="md-header__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            VISION AI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              VISION AI v0.8: live video, plate reader and vehicle type update
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7M9 21v-1h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1m3-17a5 5 0 0 0-5 5c0 2.05 1.23 3.81 3 4.58V16h4v-2.42c1.77-.77 3-2.53 3-4.58a5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7M9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="VISION AI" class="md-nav__button md-logo" aria-label="VISION AI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    VISION AI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ankandrew/fast-alpr" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quick_start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="Page contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Page contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-what-was-asked" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. What was asked
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-data-and-what-could-not-be-obtained" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Data, and what could not be obtained
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Changes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-root-causes-found-on-the-video-old-code-v070" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Root causes found on the video (old code, v0.7.0)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-measurements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Measurements
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Measurements">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#plate-reader-per-crop-plates-60-px-wide-not-at-the-edge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plate reader, per crop (plates ≥ 60 px wide, not at the edge)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#whole-pipeline-per-vehicle-75-fps-from-the-real-camerapipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Whole pipeline, per vehicle (7.5 fps, from the real CameraPipeline)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vehicle-type-274-crops-4-fold-cross-validation-by-30-s-blocks-of-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vehicle type (274 crops, 4-fold cross-validation by 30 s blocks of time)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#live-video" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Live video
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-limits-and-next-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Limits and next steps
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="vision-ai-v08-live-video-plate-reader-and-vehicle-type-update">VISION AI v0.8: live video, plate reader and vehicle type update<a class="headerlink" href="#vision-ai-v08-live-video-plate-reader-and-vehicle-type-update" title="Permanent link">&para;</a></h1>
+<p>Date: December 2026. Development PC measurements; no gate footage was available.</p>
+<h2 id="1-what-was-asked">1. What was asked<a class="headerlink" href="#1-what-was-asked" title="Permanent link">&para;</a></h2>
+<p>After installing v0.7.0 on the gate PC the owner reported: boxes on the live video look bad; the live video
+should play smoothly at normal speed; recognition may run slower but must never lose a vehicle; plate
+reading and vehicle classification have errors. A public Indian traffic video (Delhi / Uttar Pradesh,
+1280×720, 30 fps, 2 min, downloaded from YouTube) was supplied for training and testing, and Tamil Nadu
+footage was requested if it could be found. The fix had to install as an update, not a reinstall.</p>
+<h2 id="2-data-and-what-could-not-be-obtained">2. Data, and what could not be obtained<a class="headerlink" href="#2-data-and-what-could-not-be-obtained" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Video used:</strong> the supplied clip only. Plates in it are Delhi, UP and Haryana; <strong>no Tamil Nadu plates</strong>.</li>
+<li><strong>Tamil Nadu footage:</strong> not obtained. From this development environment YouTube, Kaggle, Zenodo and
+  Hugging Face are blocked, and the Indian plate datasets found by search either need those sites or are
+  not public (for example Indian_LPR). Synthetic plates are therefore Tamil Nadu weighted (55 % <code>TN</code>) to
+  make up for it, but <strong>no accuracy on Tamil Nadu plates has been measured</strong>.</li>
+<li><strong>Labels:</strong> typed by a person looking at each crop (56 plate tracks, 277 vehicle crops). OCR output was
+  never used as a label. Unreadable tracks were left out.</li>
+<li><strong>Split:</strong> by time, fixed before training. Plate tracks first seen before 70 s are the training half,
+  from 70 s the test half (22 distinct plates). Six training-half tracks (<code>44, 46, 48, 52, 53, 54</code>) are
+  the validation set that chose the checkpoint. The test half was not used for training.</li>
+<li>The video, crops and labels are not committed (third-party video; real people's plates).</li>
+</ul>
+<h2 id="3-changes">3. Changes<a class="headerlink" href="#3-changes" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live video</td>
+<td><code>/video/{id}</code> sends every camera frame (up to 25 fps, 960 px default, 1280 px on the dashboard) with <strong>no boxes</strong>. Boxes only with <code>overlay=1</code>, which an admin turns on per browser tab in <em>System health → Detection check</em>. Video files play at their real speed.</td>
+</tr>
+<tr>
+<td>Processing rate</td>
+<td>Recognition runs at <em>max fps</em> while vehicles, plates or tracks are present and at <em>idle fps</em> (new, default 3) when the picture is empty, so a new vehicle is seen within about 0.33 s and then followed at full rate.</td>
+</tr>
+<tr>
+<td>Plates at the picture edge</td>
+<td>A plate cut off by the picture edge is not read (misreads such as a missing last character came from these) and is not kept as the evidence photo.</td>
+</tr>
+<tr>
+<td>Plate to vehicle</td>
+<td>A plate is given to the vehicle whose lower part it sits in (an auto in front of a car no longer gets the car's plate).</td>
+</tr>
+<tr>
+<td>Tracking</td>
+<td>A third, near-match pass keeps a fast, close vehicle as one track (fewer duplicate events).</td>
+</tr>
+<tr>
+<td>Plate reader</td>
+<td>New default <code>cct-xs-in</code>, fine-tuned from <code>cct-xs-v2-global</code> on synthetic Indian plates plus the training-half crops. Ships inside the program.</td>
+</tr>
+<tr>
+<td>Acceptance</td>
+<td><code>min_agreement</code> 0.60 → <strong>0.70</strong> (see 5). Existing installations on the old default move with migration 4; changed values are kept.</td>
+</tr>
+<tr>
+<td>Vehicle type</td>
+<td>New bundled <code>vehicle-type-in</code> model (MobileNetV3-Small) marks auto-rickshaws and drops "vehicles" that are not vehicles (no plate). Car / motorcycle / bus / truck stay with YOLOX.</td>
+</tr>
+<tr>
+<td>Dashboard check</td>
+<td>A new test parses the dashboard's script with Node.js: a syntax error found during this work would have left the page blank.</td>
+</tr>
+<tr>
+<td>Update</td>
+<td><code>installer/build_update.sh</code> builds <code>VISION-AI-Update-0.8.0.exe</code>, which replaces only the program files of the existing installation. Data and settings stay.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-root-causes-found-on-the-video-old-code-v070">4. Root causes found on the video (old code, v0.7.0)<a class="headerlink" href="#4-root-causes-found-on-the-video-old-code-v070" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Plates cut off at the bottom of the picture were read (wrong or short) and kept as evidence.</li>
+<li>A vehicle that moves fast close to the camera split into several tracks: duplicate events.</li>
+<li><code>cct-s-v2-global</code> (the v0.7 default) drops the last character of many 10-character Indian plates.</li>
+<li>Overlapping vehicles: plate given to the wrong vehicle.</li>
+<li>Auto-rickshaws were never classified as such (COCO has no class); a roadside planter was a "truck".</li>
+</ol>
+<h2 id="5-measurements">5. Measurements<a class="headerlink" href="#5-measurements" title="Permanent link">&para;</a></h2>
+<h3 id="plate-reader-per-crop-plates-60-px-wide-not-at-the-edge">Plate reader, per crop (plates ≥ 60 px wide, not at the edge)<a class="headerlink" href="#plate-reader-per-crop-plates-60-px-wide-not-at-the-edge" title="Permanent link">&para;</a></h3>
+<p>Validation tracks (training half, not trained on, 112 crops):</p>
+<table>
+<thead>
+<tr>
+<th>Reader</th>
+<th>60–89 px</th>
+<th>90–129 px</th>
+<th>≥ 130 px</th>
+<th>All</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cct-xs-v2-global</code> (stock)</td>
+<td>6.8 %</td>
+<td>61.1 %</td>
+<td>82.4 %</td>
+<td>35.7 %</td>
+</tr>
+<tr>
+<td><code>cct-xs-in</code> (fine-tuned)</td>
+<td>39.0 %</td>
+<td>75.0 %</td>
+<td>100 %</td>
+<td><strong>59.8 %</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Test half (439 crops):</p>
+<table>
+<thead>
+<tr>
+<th>Reader</th>
+<th>60–89 px</th>
+<th>90–129 px</th>
+<th>≥ 130 px</th>
+<th>All</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cct-s-v2-global</code> (v0.7 default)</td>
+<td>4 %</td>
+<td>50 %</td>
+<td>76 %</td>
+<td>26.4 %</td>
+</tr>
+<tr>
+<td><code>cct-xs-v2-global</code> (stock)</td>
+<td>12 %</td>
+<td>82 %</td>
+<td>90.5 %</td>
+<td>43.7 %</td>
+</tr>
+<tr>
+<td><code>cct-xs-in</code> (fine-tuned)</td>
+<td>35.8 %</td>
+<td>71.5 %</td>
+<td>69.0 %</td>
+<td><strong>51.3 %</strong></td>
+</tr>
+</tbody>
+</table>
+<p>On the test half the fine-tuned reader is much better on small (distant) plates and worse on large ones;
+the large-plate errors are mostly letter confusions (M→H, Q→O/D, V→Y, K→X) on a few tracks, so this
+bucket (42 crops) is noisy. A second training run with narrow fonts and extra M/H/Q/D/V/Y/K/X/W did not
+improve the validation score and was not used.</p>
+<h3 id="whole-pipeline-per-vehicle-75-fps-from-the-real-camerapipeline">Whole pipeline, per vehicle (7.5 fps, from the real <code>CameraPipeline</code>)<a class="headerlink" href="#whole-pipeline-per-vehicle-75-fps-from-the-real-camerapipeline" title="Permanent link">&para;</a></h3>
+<p>Test half (70 s to the end, 22 labelled plates):</p>
+<table>
+<thead>
+<tr>
+<th>Setup</th>
+<th>Events</th>
+<th>Read exactly</th>
+<th>Within 1 character</th>
+<th>Auto-accepted</th>
+<th>of which wrong</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v0.7 code + <code>cct-s-v2-global</code>, agreement 0.60</td>
+<td>73</td>
+<td>11</td>
+<td>15</td>
+<td>4</td>
+<td>0</td>
+</tr>
+<tr>
+<td>v0.8 code + <code>cct-xs-v2-global</code>, agreement 0.60</td>
+<td>67</td>
+<td>17</td>
+<td>17</td>
+<td>10</td>
+<td>0</td>
+</tr>
+<tr>
+<td>v0.8 code + <code>cct-xs-in</code>, agreement 0.60</td>
+<td>68</td>
+<td>15</td>
+<td>21</td>
+<td>14</td>
+<td><strong>2</strong></td>
+</tr>
+<tr>
+<td>v0.8 code + <code>cct-xs-v2-global</code>, agreement 0.70</td>
+<td>67</td>
+<td>17</td>
+<td>17</td>
+<td>7</td>
+<td>0</td>
+</tr>
+<tr>
+<td><strong>v0.8 code + <code>cct-xs-in</code>, agreement 0.70 (shipped)</strong></td>
+<td>68</td>
+<td>15</td>
+<td>21</td>
+<td><strong>12</strong></td>
+<td><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Training half (0–70 s, 30 labelled plates), agreement 0.70:</p>
+<table>
+<thead>
+<tr>
+<th>Reader</th>
+<th>Read exactly</th>
+<th>Auto-accepted</th>
+<th>of which wrong</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cct-xs-v2-global</code> (stock)</td>
+<td>18</td>
+<td>9</td>
+<td><strong>2</strong> (<code>DL2CB8479</code>, <code>DL7CM6292</code>)</td>
+</tr>
+<tr>
+<td><code>cct-xs-in</code></td>
+<td>29</td>
+<td>20</td>
+<td>0 (but it was trained on these plates, so this flatters it)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Honest caveat on the 0.70 threshold.</strong> The two wrong auto-accepts of the fine-tuned reader
+(<code>UP14HT1042</code> for UP14MT1042, and <code>UP32DD2742</code>) had agreement 0.66 and 0.65; every correct accept on the
+test half had 0.72 or more. The threshold was raised <strong>after</strong> seeing this, so the "0 wrong" on the test
+half is optimistic. On the training half the stock reader made wrong accepts at 0.75 and 0.80, so
+agreement alone does not separate right from wrong. Uncertain readings are not lost: they go to <strong>Review</strong>
+with the best guess shown dashed.</p>
+<h3 id="vehicle-type-274-crops-4-fold-cross-validation-by-30-s-blocks-of-time">Vehicle type (274 crops, 4-fold cross-validation by 30 s blocks of time)<a class="headerlink" href="#vehicle-type-274-crops-4-fold-cross-validation-by-30-s-blocks-of-time" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>COCO label only (v0.7)</th>
+<th>COCO + <code>vehicle-type-in</code> (v0.8)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overall correct</td>
+<td>89.4 %</td>
+<td>96.0 %</td>
+</tr>
+<tr>
+<td>Auto-rickshaws</td>
+<td>0 / 17</td>
+<td>15 / 17</td>
+</tr>
+<tr>
+<td>Not a vehicle</td>
+<td>0 / 5</td>
+<td>5 / 5</td>
+</tr>
+<tr>
+<td>False "auto"</td>
+<td>0</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<p>Buses 7/8 and trucks 7/9 are unchanged (COCO label). Only 8 buses, 9 trucks and 5 non-vehicles were in the
+video: treat these as indications, not field accuracy.</p>
+<h3 id="live-video">Live video<a class="headerlink" href="#live-video" title="Permanent link">&para;</a></h3>
+<p>Demo server on the development PC with the video as a camera: <code>/video/delhi</code> delivered 23.2 frames/s
+without boxes and 23.0 with boxes (v0.7: about 10), while the camera ran at 29.9 fps (real time).</p>
+<h2 id="6-limits-and-next-steps">6. Limits and next steps<a class="headerlink" href="#6-limits-and-next-steps" title="Permanent link">&para;</a></h2>
+<ul>
+<li>No Tamil Nadu and no gate footage was measured. TN plates differ in fonts, IND strips and two-row
+  layouts on two-wheelers. <strong>Record gate footage</strong> (see <code>docs/vision-ai-dataset.md</code>), label it, and
+  retrain with <code>tools/training/</code> using verified crops (<code>export-verified</code>).</li>
+<li>One video, 22 test plates: the numbers above have wide error bars.</li>
+<li>The fine-tuned reader still confuses some letters (M/H, Q/O/D). Keep an eye on the Review queue during
+  the first weeks; a corrected plate is a training label.</li>
+<li>The synthetic plates are 55 % <code>TN</code>, and on an unreadable auto-rickshaw plate the reader guessed
+  <code>TN11D4223</code>; it was rejected (low confidence), but watch for "TN" guesses on unreadable plates.</li>
+<li>To go back to the stock reader: in <strong>Settings</strong>, set <em>OCR model</em> to <code>cct-xs-v2-global</code> and save.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.copy", "content.code.select", "content.footnote.tooltips", "header.autohide", "navigation.expand", "navigation.footer", "navigation.instant", "navigation.instant.progress", "navigation.path", "navigation.sections", "search.highlight", "search.suggest", "toc.follow"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>
