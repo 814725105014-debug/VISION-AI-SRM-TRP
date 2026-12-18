@@ -968,6 +968,7 @@ function hud(cam){
   const ms = (k) => st[k]?.p50 != null ? `${Math.round(st[k].p50)} ms` : "—";
   const items = [["Source", cam.address], ["Resolution", cam.width ? `${cam.width}×${cam.height}` : "—"],
     ["Camera", cam.connected ? `${cam.camera_fps} fps` : "offline"], ["AI", `${cam.processing_fps} fps`],
+    ["Frames dropped", cam.frames_read ? `${cam.frames_dropped} (${cam.drop_pct}%)` : "—"],
     ["Vehicle det.", ms("vehicle_detection")], ["Plate det.", ms("plate_detection")], ["OCR", ms("ocr")],
     ["Frame total", ms("frame_total")], ["Tracks", p.active_tracks ?? 0], ["Reconnects", cam.reconnects]];
   $("#hud").replaceChildren(...items.map(([k, v]) => h("span", {}, `${k} `, h("b", {text: v}))),
@@ -1508,7 +1509,10 @@ const LABELS = {
   match_iou: "Track: match IoU", min_hits: "Track: frames to confirm", max_lost_s: "Track: end after lost (s)", max_track_age_s: "Track: max age (s)",
   min_hits_first: "Track: frames to confirm the first vehicle", entry_relax_hits: "Track: generous matching while entering",
   min_track_s: "Track: minimum duration (s)", dedup_window_s: "Merge duplicates within (s)", record_uncrossed: "Line mode: also log vehicles that did not cross",
-  max_fps: "Recognition rate with vehicles in view (frames/s)", idle_fps: "Recognition rate while the gate is empty (frames/s)",
+  max_fps: "Detection rate with vehicles in view (frames/s)", idle_fps: "Detection rate while the gate is empty (frames/s)",
+  max_backlog: "Frames the AI may catch up per pass (older ones are dropped)", drop_log_s: "Log dropped frames every (s)",
+  vehicle_roi: "Gate zone: x1, y1, x2, y2 as fractions of the picture (empty = whole picture)",
+  tile_min_interval_s: "Zoomed second pass at most every (s)",
   vehicle_type_model: "Vehicle-type model (autos, not-a-vehicle)", retention_days_images: "Keep images (days)", retention_days_events: "Keep events (days)",
   max_storage_gb: "Max evidence storage (GB)", jpeg_quality: "JPEG quality", session_hours: "Sign-in lasts (hours)",
   allowed_camera_hosts: "Allowed camera hostnames (comma separated)",
@@ -1612,6 +1616,7 @@ async function setCameras(body){
   body.replaceChildren(h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Cameras"}), h("span", {class: "spacer"}),
     h("button", {class: "btn primary", type: "button", onclick: () => cameraForm(body, null)}, "Add camera")),
     h("p", {class: "hint", style: "padding:8px 16px 0", text: "Only private-network addresses (192.168.x, 10.x, 172.16–31.x), USB cameras 0–9, videos in data/videos, or hostnames an admin allowed can be used. Passwords are stored on this PC only and never shown again; you can write {env:NAME} to read one from an environment variable."}),
+    h("p", {class: "hint", style: "padding:4px 16px 0", text: "Fast vehicles: set the camera to 30 fps or more and a fast shutter (1/500 s or shorter, or brightness/exposure lowered), point it along the lane at plate height rather than down from a pole, keep the plate area lit, and keep a speed breaker or a 10–15 km/h limit at the barrier. A vehicle at 30 km/h is in view for under a second."}),
     h("div", {class: "tablewrap", style: "margin-top:12px"}, h("table", {}, h("thead", {}, h("tr", {}, ["Gate", "Camera", "Role", "Address", "ID", "Enabled"].map((x) => h("th", {text: x})))),
       h("tbody", {}, rows.length ? rows : [h("tr", {}, h("td", {colspan: 6, class: "empty", text: "No cameras yet."}))])))));
   if (pendingPreset){ const p = pendingPreset; pendingPreset = null; cameraForm(body, null, p); }
@@ -1775,6 +1780,9 @@ async function setSystem(body){
   };
   const cams = s.cameras.map((c) => { const st = c.pipeline?.stages_ms || {}; const f = (k) => st[k]?.p50 != null ? `${st[k].p50} / ${st[k].p95} ms` : "—";
     return card(`Camera ${c.name}`, [["Connected", c.connected ? "yes" : `no (${c.camera_error || ""})`], ["Camera FPS", c.camera_fps], ["AI FPS", c.processing_fps],
+      ["Frames read / processed", `${c.frames_read ?? 0} / ${c.frames_processed ?? 0}`],
+      ["Frames dropped", `${c.frames_dropped ?? 0}${c.drop_pct != null ? ` (${c.drop_pct}%)` : ""}`],
+      ["Capture backend", c.capture_backend || "—"],
       ["Reconnects", c.reconnects], ["Vehicle detection p50/p95", f("vehicle_detection")], ["Plate detection p50/p95", f("plate_detection")], ["OCR p50/p95", f("ocr")],
       ["Frame total p50/p95", f("frame_total")], ["Capture → result p50", c.capture_to_result_ms?.p50 != null ? `${c.capture_to_result_ms.p50} ms` : "—"],
       ["Vehicle gone → event p50", c.pipeline?.event_latency_ms?.p50 != null ? `${c.pipeline.event_latency_ms.p50} ms` : "—"],

@@ -110,8 +110,10 @@ class TrackState:
 
 @dataclass
 class PipelineStats:
-    frames: int = 0
-    skipped_still: int = 0
+    frames: int = 0  # frames handed to the pipeline (frame intake is not throttled since 0.14)
+    processed: int = 0  # frames that ran the detectors
+    skipped_still: int = 0  # nothing moved, no vehicle tracked: motion check only
+    skipped_rate: int = 0  # motion seen, but the detection-rate cap (max_fps) was already spent
     tracks_started: int = 0
     tracks_noise: int = 0
     tracks_no_crossing: int = 0
@@ -178,6 +180,7 @@ class CameraPipeline:
         # first vehicle are never filtered out before tracking.
         self.tracker.start_thresh = min(t.high_thresh, s.detection.min_vehicle_conf)
         self.motion.threshold = s.detection.motion_threshold
+        self.motion.roi = self._roi(s, frame.shape)  # None when the whole picture is the zone
         h, w = frame.shape[:2]
         if (w, h) != self._frame_size or self.judge is None or self.judge.line != self.camera.line:
             self._frame_size = (w, h)
@@ -192,29 +195,56 @@ class CameraPipeline:
         self.judge = None if camera.mode != "line" else self.judge
 
     # ---- main entry point ---------------------------------------------------------------------
-    def process_frame(self, frame: np.ndarray, ts: float) -> list[dict]:  # noqa: PLR0912
+    @staticmethod
+    def _roi(s: Settings, shape: tuple[int, ...]) -> tuple[int, int, int, int] | None:
+        """The gate zone as pixel (x1, y1, x2, y2), or None for the whole picture."""
+        roi = s.detection.vehicle_roi
+        if len(roi) != 4:
+            return None
+        h, w = shape[:2]
+        x1, y1 = max(0, round(roi[0] * w)), max(0, round(roi[1] * h))
+        x2, y2 = min(w, round(roi[2] * w)), min(h, round(roi[3] * h))
+        if x2 - x1 < 32 or y2 - y1 < 32:  # nonsense or a sliver: use the whole picture
+            return None
+        return x1, y1, x2, y2
+
+    def process_frame(  # noqa: PLR0912, PLR0915 - the stage order reads as one list
+        self, frame: np.ndarray, ts: float
+    ) -> list[dict]:
         s = self.get_settings()
         self._configure(s, frame)
         self.stats.frames += 1
         with self.timer.stage("frame_total"):
             events: list[dict] = []
             moved = self.motion.moved(frame) if s.detection.motion_gate else True
+            tracks = bool(self.tracker.tracks)
             # A slow vehicle far from the camera changes too few pixels for the motion gate. An
             # idle probe detects anyway (once per `idle_probe_s`), so the first vehicle of a
             # quiet period is never invisible to the gate.
             probe = 0 < s.detection.idle_probe_s <= ts - self._last_detection_ts
-            if not moved and not probe and not self.tracker.tracks:
+            if not moved and not probe and not tracks:
                 self.busy = False
                 self.stats.skipped_still += 1
                 with self._overlay_lock:
                     self._overlay = []
                 return events
+            # Detection-rate cap. Frame *intake* is never throttled: a camera thread hands over
+            # every frame and the motion check above runs on all of them, so a fast vehicle is
+            # noticed within one frame. This cap only bounds how often the (expensive) detectors
+            # run. Replays process every frame they are given: their caller sets the stride.
+            if self.live:
+                rate = s.processing.max_fps if (tracks or moved) else s.processing.idle_fps
+                due = ts - self._last_detection_ts >= 1.0 / max(rate, 0.1)
+                if not due and not probe:
+                    self.stats.skipped_rate += 1
+                    return events
             if probe and not moved:
                 self.stats.idle_probes += 1
 
             with self.timer.stage("vehicle_detection"):
-                vehicles = self.bundle.vehicle.predict(frame)
+                vehicles = self._detect_vehicles(frame, s)
             self._last_detection_ts = ts
+            self.stats.processed += 1
 
             need_plates = bool(vehicles) or s.detection.plate_only_tracks
             active_unsettled = any(not st.settled for st in self.states.values())
@@ -229,7 +259,7 @@ class CameraPipeline:
             plates: list[Detection] = []
             if need_plates:
                 with self.timer.stage("plate_detection"):
-                    plates = self.bundle.plate.predict(frame)
+                    plates = self._detect_plates(frame, s)
 
             inputs = [TrackInput(v.box, v.confidence, v.label, "vehicle") for v in vehicles]
             if s.detection.plate_only_tracks:
@@ -271,6 +301,24 @@ class CameraPipeline:
             self._set_overlay(active, plates)
             self.busy = bool(vehicles or plates or self.tracker.tracks)
         return events
+
+    def _detect_vehicles(self, frame: np.ndarray, s: Settings) -> list[Detection]:
+        """Vehicle detection, optionally inside the gate zone (`detection.vehicle_roi`)."""
+        roi = self._roi(s, frame.shape)
+        if roi is None:
+            return self.bundle.vehicle.predict(frame)
+        x1, y1, x2, y2 = roi
+        sub = frame[y1:y2, x1:x2]
+        return _shift(self.bundle.vehicle.predict(sub), x1, y1)
+
+    def _detect_plates(self, frame: np.ndarray, s: Settings) -> list[Detection]:
+        """Plate detection, in the same zone as the vehicles (a plate is on a vehicle)."""
+        roi = self._roi(s, frame.shape)
+        if roi is None:
+            return self.bundle.plate.predict(frame)
+        x1, y1, x2, y2 = roi
+        sub = frame[y1:y2, x1:x2]
+        return _shift(self.bundle.plate.predict(sub), x1, y1)
 
     def _finalize_old_tracks(self, active: list[Track], ts: float, s: Settings) -> list[dict]:
         """Decide vehicles that have been in view longer than the maximum track age."""
@@ -571,7 +619,9 @@ class CameraPipeline:
         self, t: Track, st: TrackState, s: Settings, *, forced: bool = False
     ) -> dict | None:
         duration = t.last_seen - t.first_seen
-        if not t.confirmed or duration < s.tracking.min_track_s:
+        # The epsilon keeps a track that is exactly `min_track_s` long (a vehicle seen in exactly
+        # 3 frames at 10 fps) from being dropped by floating-point rounding.
+        if not t.confirmed or duration + 1e-6 < s.tracking.min_track_s:
             self.stats.tracks_noise += 1
             if self.judge:
                 self.judge.forget(t.track_id)
@@ -766,6 +816,18 @@ def public_event(e: dict) -> dict:
     return out
 
 
+def _shift(dets: list[Detection], dx: int, dy: int) -> list[Detection]:
+    """Move detections from a cropped zone back into full-frame coordinates."""
+    if not dx and not dy:
+        return dets
+    return [
+        Detection(
+            (d.box[0] + dx, d.box[1] + dy, d.box[2] + dx, d.box[3] + dy), d.confidence, d.label
+        )
+        for d in dets
+    ]
+
+
 def _assign_plates(tracks: list[Track], plates: list[Detection]) -> dict[int, Detection]:
     """Give each plate (most confident first) to one vehicle whose box contains its centre.
     Plates sit low on a vehicle: when boxes overlap (an auto beside a car), the vehicle with the
@@ -805,7 +867,14 @@ def _vehicle_box_from_plate(p: Box, shape: tuple[int, ...]) -> Box:
 
 
 class CameraWorker:
-    """One camera: reads frames on a CameraSource thread, runs the pipeline on its own thread."""
+    """One camera: reads frames on a CameraSource thread, runs the pipeline on its own thread.
+
+    Since 0.14 the loop consumes frames *in order* from the camera's short buffer instead of
+    always taking the newest one, and it never sleeps to hold a frame rate: the pipeline's motion
+    check runs on every frame the camera delivers, and `processing.max_fps` caps only the
+    detectors. Frames that are not processed (because the PC cannot keep up) are counted and
+    logged, so a slow gate PC is visible in the log instead of silently losing vehicles.
+    """
 
     def __init__(self, camera: CameraConfig, engine: Engine) -> None:
         self.camera = camera
@@ -814,9 +883,14 @@ class CameraWorker:
         self.pipeline: CameraPipeline | None = None
         self.capture_latency = RollingStat()
         self.processing_fps = 0.0
+        self.frames_processed = 0
+        self.frames_dropped = 0
         self.error = ""
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._last_log = 0.0
+        self._log_frames = 0
+        self._processed_since_log = 0
 
     def start(self) -> None:
         try:
@@ -864,28 +938,65 @@ class CameraWorker:
                 )
                 if old_pipeline:
                     old_pipeline.flush()
-            frame, frame_id, frame_ts = self.source.latest_with_meta()
-            if frame is None or frame_id == last_id:
-                self._stop.wait(0.02)
-                continue
-            last_id = frame_id
-            started = time.time()
-            try:
-                self.pipeline.process_frame(frame, started)
-                self.error = ""
-            # One bad frame must never stop the gate.
-            except Exception as exc:  # pylint: disable=broad-exception-caught
-                self.error = f"frame processing failed: {exc}"
-                self.pipeline.stats.last_error = self.error
-                log.exception("frame processing failed on %s", self.camera.id)
-            done = time.time()
-            self.capture_latency.add((done - frame_ts) * 1000)
-            stamps = [t for t in stamps if done - t < 5.0] + [done]
-            if len(stamps) > 1:
-                self.processing_fps = (len(stamps) - 1) / max(stamps[-1] - stamps[0], 1e-6)
             proc = self.engine.get_settings().processing
-            rate = proc.max_fps if self.pipeline.busy else min(proc.idle_fps, proc.max_fps)
-            self._stop.wait(max(0.0, 1.0 / rate - (done - started)))
+            # Consume the frames that arrived since the last pass, oldest first, and skip the
+            # ones that are already too old (a stale frame is worse than none for a moving
+            # vehicle). `max_backlog` bounds how far behind the pipeline may fall.
+            frames = self.source.new_frames(last_id, limit=max(1, proc.max_backlog))
+            if not frames:
+                self._stop.wait(0.004)
+                continue
+            for frame, frame_id, frame_ts in frames:
+                gap = frame_id - last_id - 1
+                if gap > 0:
+                    self.frames_dropped += gap
+                last_id = frame_id
+                try:
+                    # The capture time, not "now": the tracker, the line and the evidence
+                    # timestamps must describe when the vehicle was there, not when a busy PC
+                    # got round to it.
+                    self.pipeline.process_frame(frame, frame_ts)
+                    self.error = ""
+                # One bad frame must never stop the gate.
+                except Exception as exc:  # pylint: disable=broad-exception-caught
+                    self.error = f"frame processing failed: {exc}"
+                    self.pipeline.stats.last_error = self.error
+                    log.exception("frame processing failed on %s", self.camera.id)
+                done = time.time()
+                self.frames_processed += 1
+                self.capture_latency.add((done - frame_ts) * 1000)
+                stamps = [t for t in stamps if done - t < 5.0] + [done]
+                if len(stamps) > 1:
+                    self.processing_fps = (len(stamps) - 1) / max(stamps[-1] - stamps[0], 1e-6)
+            self._log_drops(proc.drop_log_s)
+
+    def _log_drops(self, every_s: float) -> None:
+        """Log frames in / processed / dropped, so a gate PC that cannot keep up is visible."""
+        if every_s <= 0:
+            return
+        now = time.time()
+        if now - self._last_log < every_s:
+            return
+        src = self.source.status() if self.source else None
+        frames_in = src.frames if src else 0
+        new_in = frames_in - self._log_frames
+        new_done = self.frames_processed - self._processed_since_log
+        # Frames the buffer evicted plus frames the worker skipped: everything read but not
+        # processed in this interval.
+        dropped = max(0, new_in - new_done)
+        if self._last_log and new_in > 0 and dropped:
+            log.warning(
+                "camera %s: %.1f fps in, %.1f fps processed, %d of %d frames dropped (%.0f%%)",
+                self.camera.id,
+                (src.fps if src else 0.0) or 0.0,
+                self.processing_fps,
+                dropped,
+                new_in,
+                100.0 * dropped / max(new_in, 1),
+            )
+        self._log_frames = frames_in
+        self._processed_since_log = self.frames_processed
+        self._last_log = now
 
     def frame_with_overlay(self) -> np.ndarray | None:
         if not self.source:
@@ -915,6 +1026,16 @@ class CameraWorker:
             "camera_error": (src.error if src else None) or None,
             "processing_fps": round(self.processing_fps, 2),
             "capture_to_result_ms": self.capture_latency.summary(),
+            "frames_read": src.frames if src else 0,
+            "frames_processed": self.frames_processed,
+            "frames_dropped": max(0, (src.frames if src else 0) - self.frames_processed),
+            "drop_pct": round(
+                100.0
+                * max(0, (src.frames if src else 0) - self.frames_processed)
+                / max(src.frames if src else 0, 1),
+                1,
+            ),
+            "capture_backend": src.backend if src else "unknown",
             "pipeline": self.pipeline.diagnostics() if self.pipeline else None,
             "error": self.error or None,
         }

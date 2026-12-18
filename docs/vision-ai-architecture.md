@@ -231,7 +231,7 @@ vehicle **tracks** instead of single reads.
 Camera (USB / phone / RTSP / file)            one CameraWorker per enabled camera
    |  CameraSource thread: newest frame only, open/read timeouts, reconnect with back-off
    v
-CameraPipeline.process_frame  (<= max_fps)
+CameraPipeline.process_frame  (motion check on every frame, detectors <= max_fps)
    motion gate -> vehicle detector (YOLOX) -> plate detector (YOLO-v9)
    -> Tracker (ByteTrack-style, plate-only tracks too)
    -> per track: plate assignment, size/sharpness checks, OCR (single / enhanced / two-row variants)
@@ -285,6 +285,7 @@ RetentionWorker (hourly): image/event retention and storage cap
 | Duplicate passages | Merge same plate/camera/direction within a window | A vehicle that stops at the barrier can be lost and re-acquired by the tracker. |
 | Long waits (line mode) | A vehicle in view longer than *Track: max age* keeps being tracked until it crosses; it is decided when it leaves, or 5 s after crossing if it stays in view | A vehicle held at the barrier for a check must still be logged when it finally drives through. |
 | Two-row plates | When no valid number is read, also read the plate box extended downwards as two rows; two-row-shaped boxes may be 0.6× the minimum plate width | The plate detector often boxes only the top row of a motorcycle plate. |
+| Fast vehicles | Camera thread buffers every frame; the pipeline takes them in capture order (never only the newest), the motion gate runs on all of them, and only the detectors are rate-capped | A bike at 30 km/h is in view under a second; taking only the newest frame at 3-8 fps lost it. |
 | Small vehicles (two/three-wheelers) | Per-class vehicle confidence (motorcycle 0.22), a 2x2 zoomed second detector pass when the full pass finds nothing, and a zoomed/turned plate search inside the vehicle crop | A bike at 20 m is ~15x25 px in the detector's 416 px input; autos have no COCO class at all. |
 | Wrong-plate safety | Auto-accept needs a valid Indian format, ≤1 look-alike repair, no close-call character, and at least one read of the plain plate crop | 0/O and 1/I mistakes live exactly in readings that only become valid after repair. |
 | Auth | Local accounts, server-side sessions, CSRF header | No external identity service (Phase 1 is offline); easy to audit. |

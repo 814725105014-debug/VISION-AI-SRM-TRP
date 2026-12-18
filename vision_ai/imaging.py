@@ -196,9 +196,15 @@ class MotionGate:
     def __init__(self, threshold: float = 0.004, size: int = 160) -> None:
         self.threshold = threshold
         self.size = size
+        # Gate zone in pixels (x1, y1, x2, y2); None checks the whole picture. Motion outside the
+        # zone (a tree, a flag, people on the pavement) then never wakes the detectors.
+        self.roi: tuple[int, int, int, int] | None = None
         self._prev: np.ndarray | None = None
 
     def moved(self, frame: np.ndarray) -> bool:
+        if self.roi is not None:
+            x1, y1, x2, y2 = self.roi
+            frame = frame[y1:y2, x1:x2]
         h, w = frame.shape[:2]
         small = cv2.resize(
             frame, (self.size, max(1, int(h * self.size / w))), interpolation=cv2.INTER_AREA

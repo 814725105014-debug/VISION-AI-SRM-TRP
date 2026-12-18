@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -151,6 +152,7 @@ class YoloxVehicleDetector:
         tile_grid: int = 2,
         tile_overlap: float = 0.12,
         tile_min_frame_width: int = 960,
+        tile_min_interval_s: float = 0.0,
         providers: list[str] | None = None,
     ) -> None:
         import onnxruntime as ort  # noqa: PLC0415
@@ -170,6 +172,11 @@ class YoloxVehicleDetector:
         self.tile_grid = tile_grid
         self.tile_overlap = tile_overlap
         self.tile_min_frame_width = tile_min_frame_width
+        # The tiled pass costs tile_grid^2 extra inferences. A fast vehicle entering an empty
+        # gate looks "empty" to the full pass on every frame, so without this cap the slowest
+        # frames would land exactly when the vehicle crosses.
+        self.tile_min_interval_s = tile_min_interval_s
+        self._last_tile = 0.0
         self.session = ort.InferenceSession(
             str(model_path),
             sess_options=session_options(),
@@ -292,6 +299,7 @@ class YoloxVehicleDetector:
         dets = self._predict_one(frame)
         if not self._tiling_due(frame, dets):
             return dets
+        self._last_tile = time.monotonic()
         extra: list[Detection] = []
         for tile, offset, size in self._tiles(frame):
             extra += self._predict_one(tile, offset, tile=size, frame_size=(w, h))
@@ -322,6 +330,11 @@ class YoloxVehicleDetector:
         if self.tiling == "off" or self.tile_grid <= 1:
             return False
         if self.tile_min_frame_width and frame.shape[1] < self.tile_min_frame_width:
+            return False
+        if (
+            self.tile_min_interval_s
+            and time.monotonic() - self._last_tile < self.tile_min_interval_s
+        ):
             return False
         if self.tiling == "always":
             return True
@@ -621,6 +634,7 @@ def load_models(
         tile_grid=getattr(settings_detection, "tile_grid", 2),
         tile_overlap=getattr(settings_detection, "tile_overlap", 0.12),
         tile_min_frame_width=getattr(settings_detection, "tile_min_frame_width", 960),
+        tile_min_interval_s=getattr(settings_detection, "tile_min_interval_s", 0.25),
         providers=providers,
     )
     plate = PlateDetector(p_paths["onnx"], conf=settings_detection.plate_conf, providers=providers)

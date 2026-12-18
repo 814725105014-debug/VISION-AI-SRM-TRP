@@ -7,6 +7,7 @@ import os
 import re
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,8 +17,17 @@ import numpy as np
 log = logging.getLogger("vision_ai.source")
 
 DEMO = "demo"
-# Make FFmpeg-backed capture fail fast instead of hanging for a minute on a dead camera.
-os.environ.setdefault("OPENCV_FFMPEG_CAPTURE_OPTIONS", "rtsp_transport;tcp|timeout;5000000")
+# Make FFmpeg-backed capture fail fast instead of hanging for a minute on a dead camera, and keep
+# the demuxer's own queue short (max_delay, microseconds) so RTSP frames are not delivered late.
+# Extra OpenCV/FFmpeg options can be appended with VISION_AI_CAPTURE_OPTIONS, e.g.
+# "rtsp_transport;udp" when a camera's TCP stream adds latency.
+_DEFAULT_CAPTURE_OPTIONS = "rtsp_transport;tcp|timeout;5000000|max_delay;500000"
+os.environ.setdefault(
+    "OPENCV_FFMPEG_CAPTURE_OPTIONS",
+    os.environ.get("VISION_AI_CAPTURE_OPTIONS", _DEFAULT_CAPTURE_OPTIONS),
+)
+# Frames kept for the pipeline to consume in order (see CameraSource.new_frames).
+BUFFER_FRAMES = 4
 
 _HOST_PORT = re.compile(r"^(\d{1,3}(?:\.\d{1,3}){3})(?::(\d{2,5}))?$")
 
@@ -82,7 +92,25 @@ def _open_capture(source: str | int) -> cv2.VideoCapture:
                 NETWORK_TIMEOUT_MS,
             ],
         )
+    if isinstance(source, int):
+        # A USB camera: prefer the platform backend that can hand over frames with the least
+        # copying (and, where the camera and driver support it, hardware decode / MJPG). The
+        # first backend that opens wins; V4L2/MSMF simply fail to open on the wrong platform.
+        for api in (cv2.CAP_MSMF, cv2.CAP_V4L2, cv2.CAP_DSHOW, cv2.CAP_ANY):
+            cap = cv2.VideoCapture(source, api)
+            if cap.isOpened():
+                return cap
+            cap.release()
+        return cv2.VideoCapture(source)
     return cv2.VideoCapture(source)
+
+
+def _backend_name(cap: cv2.VideoCapture) -> str:
+    """The VideoCapture backend actually used, for the status page/log (e.g. FFMPEG, V4L2)."""
+    try:
+        return str(cap.getBackendName())
+    except Exception:  # pylint: disable=broad-exception-caught  # older OpenCV builds
+        return "unknown"
 
 
 @dataclass
@@ -96,21 +124,36 @@ class SourceStatus:
     frames: int
     reconnects: int = 0
     last_frame_ts: float = 0.0
+    dropped: int = 0  # frames read but overwritten in the buffer before the pipeline took them
+    buffered: int = 0  # frames waiting for the pipeline right now
+    backend: str = "unknown"  # VideoCapture backend (FFMPEG, V4L2, MSMF, ...)
 
 
 class CameraSource:
-    """Reads a camera on a background thread and always keeps the newest frame.
+    """Reads a camera on a background thread and hands frames over in order.
 
-    Dropping stale frames is deliberate: ALPR is slower than the camera, and an old frame is
-    worth less than the current one. Reconnects with backoff when the stream drops.
+    The camera thread never blocks the pipeline and the pipeline never waits for the camera:
+
+    - every frame read is appended to a short ring buffer (`buffer_frames`), so the pipeline can
+      process the frames it missed instead of only the newest one (0.14: taking only the newest
+      frame is what let a fast vehicle cross the gate unprocessed);
+    - `new_frames(after_id)` returns the next frames in capture order; a frame that is evicted
+      before the pipeline asks for it is counted in `dropped`, which the worker logs;
+    - `latest()` still returns the newest frame, for the live video in the dashboard;
+    - reconnects with backoff when the stream drops.
     """
 
-    def __init__(self, source: str | int, label: str | None = None) -> None:
+    def __init__(
+        self, source: str | int, label: str | None = None, *, buffer_frames: int = BUFFER_FRAMES
+    ) -> None:
         self.raw = source
         self.source = normalize_source(source)
         self.label = label or describe_source(self.source)
         self._frame: np.ndarray | None = None
         self._frame_ts = 0.0
+        self._buffer: deque[tuple[np.ndarray, int, float]] = deque(maxlen=max(1, buffer_frames))
+        self._dropped = 0
+        self._backend = "unknown"
         self._reconnects = 0
         self._opened_once = False
         self._lock = threading.Lock()
@@ -145,6 +188,22 @@ class CameraSource:
             frame = None if self._frame is None else self._frame.copy()
             return frame, self._frames, self._frame_ts
 
+    def new_frames(self, after_id: int, limit: int = 1) -> list[tuple[np.ndarray, int, float]]:
+        """The next frames after `after_id`, oldest first, at most `limit` of them.
+
+        Frames are returned by reference (the pipeline never modifies a frame in place), with
+        their sequence number and capture time. Frames still buffered after `limit` are handed
+        out by the next call; frames evicted from the buffer are counted in `status().dropped`.
+        """
+        with self._lock:
+            pending = [item for item in self._buffer if item[1] > after_id]
+        return pending[: max(1, limit)]
+
+    @property
+    def dropped(self) -> int:
+        with self._lock:
+            return self._dropped
+
     def status(self) -> SourceStatus:
         with self._lock:
             return SourceStatus(
@@ -157,6 +216,9 @@ class CameraSource:
                 frames=self._frames,
                 reconnects=self._reconnects,
                 last_frame_ts=self._frame_ts,
+                dropped=self._dropped,
+                buffered=len(self._buffer),
+                backend=self._backend,
             )
 
     # ---- internals -------------------------------------------------------------------------
@@ -167,6 +229,9 @@ class CameraSource:
                 self._frame_ts = time.time()
                 self._frames += 1
                 self._size = (frame.shape[1], frame.shape[0])
+                if len(self._buffer) == self._buffer.maxlen:
+                    self._dropped += 1  # the oldest frame is evicted below, unprocessed
+                self._buffer.append((frame, self._frames, self._frame_ts))
             self._connected = connected
             self._error = error
 
@@ -195,6 +260,9 @@ class CameraSource:
         self._set(None, connected=False)
 
     def _read_loop(self, cap: cv2.VideoCapture) -> None:
+        with self._lock:
+            self._backend = _backend_name(cap)
+        log.info("Camera %s opened via %s", self.label, self._backend)
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         is_file = isinstance(self.source, str) and Path(self.source).is_file()
         file_fps = cap.get(cv2.CAP_PROP_FPS) or 25.0

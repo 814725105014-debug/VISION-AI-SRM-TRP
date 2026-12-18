@@ -61,6 +61,17 @@ class DetectionSettings(_Section):
     # Tiling only pays off on a picture with pixels to spare (it does nothing on a 640 px test
     # frame). 0 disables the check.
     tile_min_frame_width: int = Field(960, ge=0, le=8000)
+    # The tiled pass costs `tile_grid^2` extra inferences. A fast vehicle entering an empty gate
+    # makes every frame "empty" for the full pass, so without a cap the slowest frames would come
+    # exactly when the vehicle is crossing. Run the tiled pass at most this often (0 = every
+    # frame that qualifies).
+    tile_min_interval_s: float = Field(0.25, ge=0.0, le=10.0)
+    # Region of interest for the gate, as fractions of the picture: [x1, y1, x2, y2].
+    # Empty = the whole picture (the default for a camera that only sees the lane). When set, the
+    # motion gate looks only inside it (a swaying tree outside the zone no longer wakes the
+    # detectors) and the vehicle detector runs on the crop, which puts more pixels on the
+    # vehicles that matter. Plates are detected in the same region.
+    vehicle_roi: list[float] = Field(default_factory=list)
     # When no plate is found in the whole frame, look again inside a zoomed crop of the vehicle,
     # where its plate is several times bigger for the plate detector. Applied to two-wheelers and
     # autos, and to any vehicle that is small on screen (a distant car), never to a close-up car.
@@ -68,6 +79,21 @@ class DetectionSettings(_Section):
     # Run every model once on a blank picture after loading, so the first real vehicle does not
     # wait for the one-off graph set-up inside onnxruntime.
     warm_up: bool = True
+
+    @field_validator("vehicle_roi")
+    @classmethod
+    def _check_roi(cls, value: list[float]) -> list[float]:
+        """Accept [] (whole picture) or four fractions [x1, y1, x2, y2] inside the picture."""
+        if not value:
+            return []
+        if len(value) != 4:
+            raise ValueError("vehicle_roi needs 4 values: x1, y1, x2, y2")
+        x1, y1, x2, y2 = (float(v) for v in value)
+        if not all(0.0 <= v <= 1.0 for v in (x1, y1, x2, y2)):
+            raise ValueError("vehicle_roi values are fractions of the picture (0-1)")
+        if x2 <= x1 or y2 <= y1:
+            raise ValueError("vehicle_roi needs x2 > x1 and y2 > y1")
+        return [x1, y1, x2, y2]
 
     @property
     def min_vehicle_conf(self) -> float:
@@ -99,7 +125,10 @@ class OcrSettings(_Section):
     # (Two-row-shaped plate boxes use 0.6x this width: same character size.) Since 0.13 a crop
     # this small is first enlarged (see upscale_small_plates), which is why 50 px is enough.
     min_plate_width_px: int = Field(50, ge=8, le=1000)
-    min_sharpness: float = Field(10.0, ge=0.0, le=5000.0)  # variance of Laplacian; 0 disables
+    # variance of Laplacian; 0 disables. 8 since 0.14: a vehicle crossing at speed adds motion
+    # blur, and 10 threw away the only sharp-enough frames of a fast bike. A read below this is
+    # skipped (never voted), and the passage then needs its reads from the remaining frames.
+    min_sharpness: float = Field(8.0, ge=0.0, le=5000.0)
     low_light_enhance: bool = True
     # Gentle CLAHE on plate crops with headlight or sun glare, before reading.
     contrast_boost: bool = True
@@ -128,8 +157,8 @@ class OcrSettings(_Section):
     # plates, plate partly behind the rider), where the default off setting lost the most plates.
     tilt_search_two_wheelers: bool = True
     indian_repair: bool = True
-    max_reads_per_track: int = Field(12, ge=1, le=100)  # OCR budget per vehicle
-    settle_reads: int = Field(5, ge=1, le=50)  # stop reading once this many reads agree
+    max_reads_per_track: int = Field(16, ge=1, le=100)  # OCR budget per vehicle
+    settle_reads: int = Field(4, ge=1, le=50)  # stop reading once this many reads agree
 
     def read_options(self) -> dict:
         """The keyword arguments of PlateReader.read that come from these settings."""
@@ -179,18 +208,29 @@ class TrackingSettings(_Section):
     # was sometimes not detected at all.
     high_thresh: float = Field(0.20, ge=0.05, le=0.99)
     low_thresh: float = Field(0.10, ge=0.01, le=0.95)
-    match_iou: float = Field(0.20, ge=0.05, le=0.95)
-    min_hits: int = Field(3, ge=1, le=30)
+    # A vehicle crossing at speed moves most of its own width between processed frames, so its
+    # boxes can overlap by very little. 0.15 (was 0.20) keeps the track; the entry/near matches
+    # below make sure that never merges two different vehicles.
+    match_iou: float = Field(0.15, ge=0.05, le=0.95)
+    # Two frames are enough: a fast bike is visible for 3-5 processed frames in total and
+    # requiring 3 hits lost the ones the detector caught late. A false box that appears twice in
+    # a row is still filtered by min_track_s, the direction rule and the plate vote.
+    min_hits: int = Field(2, ge=1, le=30)
     # The first track of a camera start needs this many hits only. The first vehicle is often
     # seen for a moment before the gate starts processing at full rate; waiting for 3 hits made
     # it "noise".
     min_hits_first: int = Field(1, ge=1, le=30)
-    # Tracks younger than this are matched generously (an entering vehicle is half outside the
-    # picture, so its box changes shape fast and IoU alone loses it).
-    entry_relax_hits: int = Field(3, ge=1, le=30)
+    # Tracks younger than this many hits are matched generously (an entering, speeding vehicle is
+    # half outside the picture, so its box changes shape fast and IoU alone loses it).
+    entry_relax_hits: int = Field(4, ge=1, le=30)
+    # Keep a track alive this long without a detection (unchanged: 1.5 s is already ~15 frames at
+    # the detection rate, far more than the 2-5 frames a fast vehicle can be missed for; the
+    # "same vehicle twice" merge test relies on shorter gaps ending a track).
     max_lost_s: float = Field(1.5, ge=0.1, le=30.0)
     max_track_age_s: float = Field(120.0, ge=5.0, le=3600.0)
-    min_track_s: float = Field(0.4, ge=0.0, le=30.0)
+    # A passage must be in view at least this long (was 0.4 s). A bike crossing the gate in
+    # 0.4-0.5 s produced 3-5 processed frames = 0.3-0.5 s of track; the old value dropped those.
+    min_track_s: float = Field(0.2, ge=0.0, le=30.0)
 
 
 class EventSettings(_Section):
@@ -199,12 +239,27 @@ class EventSettings(_Section):
 
 
 class ProcessingSettings(_Section):
-    # Recognition rate while vehicles are in view. The live video is not affected: it always
-    # shows every camera frame.
-    max_fps: float = Field(8.0, ge=0.5, le=60.0)
-    # Rate while the gate is empty (no vehicle seen or tracked). A vehicle that appears is picked
-    # up within 1/idle_fps seconds and from then on processed at max_fps.
-    idle_fps: float = Field(3.0, ge=0.5, le=60.0)
+    """How hard the gate works.
+
+    Frame *intake* is no longer throttled (0.14): the camera thread hands over every frame it
+    reads, the cheap motion check runs on all of them, and these two values cap only how often
+    the *detectors* run. Throttling intake was what made a fast vehicle cross the gate between
+    two processed frames.
+    """
+
+    # Recognition rate while vehicles are in view. 10 (was 8): a bike at 30 km/h is over the
+    # line in ~0.5 s, so every extra detection is another chance to start and keep its track.
+    max_fps: float = Field(10.0, ge=0.5, le=60.0)
+    # Rate while the gate is empty. Only binds when idle_probe_s is 0 or very small; normally the
+    # idle probe (below) sets the pace. Kept so existing settings keep loading.
+    idle_fps: float = Field(5.0, ge=0.5, le=60.0)
+    # Frames the worker may take from the camera buffer in one pass. A frame older than this many
+    # frames is skipped (and counted as dropped) rather than processed late: a stale frame is
+    # worse than none for a moving vehicle, and the tracker's timestamps stay honest.
+    max_backlog: int = Field(2, ge=0, le=20)
+    # Log frames read / processed / dropped this often (0 = never), e.g.
+    # "camera gate: 24.9 fps in, 9.8 fps processed, 61 of 250 frames dropped (24%)".
+    drop_log_s: float = Field(30.0, ge=0.0, le=3600.0)
 
 
 class StorageSettings(_Section):
