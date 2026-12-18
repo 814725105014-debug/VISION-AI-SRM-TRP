@@ -78,8 +78,8 @@ python -m vision_ai scan path/to/image-folder --out data/scan --recursive
 ```
 
 `scan` handles still images (or folders of images), saves annotated copies and vehicle/plate crops,
-and writes `results.csv` plus `results.json` with raw, normalized and Indian-corrected OCR candidates,
-per-character confidence, and unreadable/not-detected status. A format-valid flag is only a syntax check,
+and writes `results.csv` plus `results.json` with raw, normalized and Indian-corrected OCR results,
+ranked alternatives from each preprocessing view, per-character confidence, unreadable/not-detected status, and a `manifest.json` recording model versions and scan settings. A format-valid flag is only a syntax check,
 not proof that a plate was read correctly or an event was accepted. A still image cannot establish IN/OUT
 direction; use `replay` for videos and camera-passage events.
 

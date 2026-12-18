@@ -369,9 +369,25 @@ class PlateReader:
             )
         if not candidates:
             return None
-        return max(
-            candidates, key=lambda r: (r.valid, r.confidence * (0.5 + 0.5 * r.min_char_conf))
-        )
+
+        def score(reading: PlateRead) -> tuple[bool, float]:
+            return reading.valid, reading.confidence * (0.5 + 0.5 * reading.min_char_conf)
+
+        ranked = sorted(candidates, key=score, reverse=True)
+        best = ranked[0]
+        best.extras["variant_candidates"] = [
+            {
+                "mode": candidate.mode,
+                "raw_text": candidate.raw,
+                "normalized_text": candidate.normalized,
+                "corrected_text": candidate.corrected,
+                "confidence": round(candidate.confidence, 4),
+                "min_character_confidence": round(candidate.min_char_conf, 4),
+                "valid_indian_format": candidate.valid,
+            }
+            for candidate in ranked
+        ]
+        return best
 
     def _candidates(
         self,

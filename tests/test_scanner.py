@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import csv
+import json
 from pathlib import Path
 from typing import cast
 
@@ -46,6 +47,20 @@ class ReaderStub:
             sharpness=50.0,
             mode="single",
             valid=True,
+            extras={
+                "variant_candidates": [
+                    {
+                        "mode": "single",
+                        "corrected_text": "TN45AB1234",
+                        "confidence": 0.9,
+                    },
+                    {
+                        "mode": "blur_restored",
+                        "corrected_text": "TN45AB123O",
+                        "confidence": 0.72,
+                    },
+                ]
+            },
         )
 
 
@@ -93,12 +108,22 @@ def test_scan_exports_candidate_text_boxes_crops_and_annotation(tmp_path: Path):
     assert row["valid_indian_format"] is True
     assert row["plate_status"] == "candidate"
     assert row["direction"] == "UNKNOWN"
+    assert [candidate["mode"] for candidate in json.loads(row["ocr_candidates"])] == [
+        "single",
+        "blur_restored",
+    ]
     assert Path(row["plate_crop"]).is_file()
     assert Path(row["vehicle_crop"]).is_file()
     assert (tmp_path / "result" / "annotated" / "00001_input_annotated.jpg").is_file()
     with (tmp_path / "result" / "results.csv").open(encoding="utf-8-sig", newline="") as stream:
-        assert next(csv.DictReader(stream))["corrected_text"] == "TN45AB1234"
+        csv_row = next(csv.DictReader(stream))
+        assert csv_row["corrected_text"] == "TN45AB1234"
+        assert json.loads(csv_row["ocr_candidates"])[1]["corrected_text"] == "TN45AB123O"
     assert (tmp_path / "result" / "results.json").is_file()
+    manifest = json.loads((tmp_path / "result" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["models"]["version"] == "test-models"
+    assert manifest["models"]["plate_tiled_search"] is True
+    assert manifest["status_counts"] == {"candidate": 1}
 
 
 def test_scan_keeps_vehicle_row_and_crop_when_no_plate_was_detected(tmp_path: Path):

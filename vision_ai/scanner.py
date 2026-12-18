@@ -6,6 +6,7 @@ import csv
 import json
 import logging
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +36,7 @@ CSV_FIELDS = (
     "ocr_confidence",
     "min_character_confidence",
     "character_confidences",
+    "ocr_candidates",
     "ocr_mode",
     "valid_indian_format",
     "vehicle_type_probabilities",
@@ -187,12 +189,50 @@ def _row_for_plate(
         "ocr_confidence": round(read.confidence, 4) if read else "",
         "min_character_confidence": round(read.min_char_conf, 4) if read else "",
         "character_confidences": json.dumps(read.char_confs) if read else "[]",
+        "ocr_candidates": json.dumps(read.extras.get("variant_candidates", [])) if read else "[]",
         "ocr_mode": read.mode if read else "",
         "valid_indian_format": read.valid if read else False,
         "vehicle_type_probabilities": json.dumps(type_probs, sort_keys=True),
         # A still image has no temporal direction evidence.
         "direction": "UNKNOWN",
     }
+
+
+def _write_manifest(
+    out: Path,
+    source: Path,
+    paths: list[Path],
+    rows: list[dict],
+    bundle: ModelBundle,
+    settings: Any,
+    *,
+    recursive: bool,
+    run_ocr: bool,
+) -> None:
+    status_counts: dict[str, int] = {}
+    for row in rows:
+        status = row.get("plate_status", "image_error")
+        status_counts[status] = status_counts.get(status, 0) + 1
+    manifest = {
+        "schema_version": 1,
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "source_name": source.name,
+        "recursive": recursive,
+        "ocr_enabled": run_ocr,
+        "images_found": len(paths),
+        "result_rows": len(rows),
+        "status_counts": status_counts,
+        "models": {
+            "version": getattr(bundle, "version", "unknown"),
+            "vehicle": settings.detection.vehicle_model,
+            "plate": settings.detection.plate_model,
+            "ocr": settings.ocr.ocr_model,
+            "plate_tiled_search": settings.detection.plate_tiled_search,
+        },
+    }
+    (out / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
 
 def scan_images(
@@ -268,6 +308,7 @@ def scan_images(
                         "ocr_confidence": "",
                         "min_character_confidence": "",
                         "character_confidences": "[]",
+                        "ocr_candidates": "[]",
                         "ocr_mode": "",
                         "valid_indian_format": False,
                         "vehicle_type_probabilities": json.dumps(probs, sort_keys=True),
@@ -308,6 +349,7 @@ def scan_images(
                     "ocr_confidence": "",
                     "min_character_confidence": "",
                     "character_confidences": "[]",
+                    "ocr_candidates": "[]",
                     "ocr_mode": "",
                     "valid_indian_format": False,
                     "vehicle_type_probabilities": "{}",
@@ -328,4 +370,15 @@ def scan_images(
         writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
+
+    _write_manifest(
+        out,
+        src,
+        paths,
+        rows,
+        bundle,
+        settings,
+        recursive=recursive,
+        run_ocr=run_ocr,
+    )
     return rows
