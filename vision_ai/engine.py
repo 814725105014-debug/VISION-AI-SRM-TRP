@@ -945,6 +945,34 @@ class Engine:
 # ============================================================================================
 
 
+def _validate_replay_limits(every_nth: int, max_frames: int | None) -> None:
+    """Reject replay limits that would produce a modulo error or an empty frame run."""
+    if every_nth < 1:
+        raise ValueError("every_nth must be at least 1")
+    if max_frames is not None and max_frames < 1:
+        raise ValueError("max_frames must be at least 1 when provided")
+
+
+def _replay_writer(
+    annotated_path: str | Path | None, cap: cv2.VideoCapture, fps: float, every_nth: int
+) -> cv2.VideoWriter | None:
+    """Prepare the optional annotated-video writer, releasing capture on setup failure."""
+    if annotated_path is None:
+        return None
+    path = Path(annotated_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    writer = cv2.VideoWriter(
+        str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps / every_nth, (width, height)
+    )
+    if not writer.isOpened():
+        writer.release()
+        cap.release()
+        raise ValueError(f"cannot create annotated video {path}")
+    return writer
+
+
 def replay_video(  # noqa: PLR0913
     path: str | Path,
     camera: CameraConfig,
@@ -957,15 +985,21 @@ def replay_video(  # noqa: PLR0913
     max_frames: int | None = None,
     start_ts: float = 0.0,
     progress: Callable[[int, int], None] | None = None,
+    annotated_path: str | Path | None = None,
 ) -> tuple[list[dict], CameraPipeline]:
     """Process a recorded clip frame by frame. Timestamps are `start_ts + frame_index / fps`, so
-    results do not depend on how fast this PC is. Returns (events, pipeline with timings)."""
+    results do not depend on how fast this PC is. Optionally write processed frames with the live
+    detection overlay for visual review. Returns (events, pipeline with timings)."""
+    _validate_replay_limits(every_nth, max_frames)
     cap = cv2.VideoCapture(str(path))
     if not cap.isOpened():
         raise ValueError(f"cannot open video {path}")
-    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    if not np.isfinite(fps) or fps <= 0:
+        fps = 25.0
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
     pipeline = CameraPipeline(camera, bundle, db, evidence, lambda: settings, live=False)
+    writer = _replay_writer(annotated_path, cap, fps, every_nth)
     events: list[dict] = []
     idx = 0
     try:
@@ -975,6 +1009,8 @@ def replay_video(  # noqa: PLR0913
                 break
             if idx % every_nth == 0:
                 events += pipeline.process_frame(frame, start_ts + idx / fps)
+                if writer:
+                    writer.write(pipeline.draw_overlay(frame.copy()))
                 if progress:
                     progress(idx, total)
             idx += 1
@@ -982,6 +1018,8 @@ def replay_video(  # noqa: PLR0913
                 break
     finally:
         cap.release()
+        if writer:
+            writer.release()
     events += pipeline.flush()
     return events, pipeline
 

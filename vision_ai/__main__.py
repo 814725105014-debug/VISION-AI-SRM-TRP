@@ -489,6 +489,7 @@ def cmd_replay(args) -> int:
         every_nth=args.every,
         max_frames=args.max_frames,
         progress=progress,
+        annotated_path=args.annotated,
     )
     for e in events:
         print(
@@ -497,6 +498,8 @@ def cmd_replay(args) -> int:
         )
     print(json.dumps(pipeline.diagnostics(), indent=2))
     print(f"\n{len(events)} events written to {Path(args.out) / 'replay.db'}")
+    if args.annotated:
+        print(f"Annotated video written to {args.annotated}")
     return 0
 
 
@@ -639,6 +642,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one flat parse
 
     r = sub.add_parser("replay", parents=[common], help="process a recorded video offline")
     replay_args(r)
+    r.add_argument("--annotated", help="write an annotated MP4 for visual verification")
     r.add_argument("--out", default="data/replay")
     r.add_argument("--every", type=int, default=1, help="process every Nth frame")
     r.add_argument("--no-motion-gate", action="store_true")
