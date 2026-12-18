@@ -2,7 +2,8 @@
 
 ## 1. Install (once)
 
-**Windows 10/11:** the latest published installer remains **VISION-AI-Setup-0.12.1.exe**. Version **0.12.2 is in development** with Firebase authentication and Supabase metadata sync; its installer is not released yet. Do not use the 0.12.1 installer to test the 0.12.2 integration. The 0.12.1 setup contains Python, libraries and AI models; no internet or administrator rights are needed to install.
+**Windows 10/11:** the latest published installer is **VISION-AI-Setup-0.12.1.exe**.
+**Version 0.14.0** (two/three-wheelers, first vehicle, wrong-plate safety, fast vehicles) is released as source + wheel and as a [GitHub release](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/tag/v0.14.0); its Windows setup is built by the *Windows installer* workflow and is attached to that release when the run finishes. The 0.12.1 setup contains Python, libraries and AI models; no internet or administrator rights are needed to install. To run 0.14.0 from source, see `docs/installation.md`.
 
 **Already installed?** Run the same setup file. It finds the installed copy and **updates it in
 place**: same folder, same shortcuts, and your database, photos, cameras, users and settings in

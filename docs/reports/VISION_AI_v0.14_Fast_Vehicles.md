@@ -1,8 +1,8 @@
 # VISION AI 0.14: fast vehicles at the gate
 
 Why bikes, autos and cars at speed were missed or registered late, what changed, and how to measure
-it on the gate PC. The package version metadata is still 0.12.2: this is unreleased work on top of
-0.13 (`docs/reports/VISION_AI_v0.13_Two_Wheelers_First_Vehicle_Plate_Safety.md`).
+it on the gate PC. Released as 0.14.0, on top of the two-wheeler and plate-safety work described in
+`docs/reports/VISION_AI_v0.13_Two_Wheelers_First_Vehicle_Plate_Safety.md`.
 
 Numbers in this report that describe *behaviour* come from the code and the test suite. Numbers that
 would describe *accuracy on a real clip* are not claimed here: the vehicle and plate ONNX files are

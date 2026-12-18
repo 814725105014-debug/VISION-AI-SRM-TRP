@@ -1,7 +1,7 @@
 # VISION AI 0.13: two/three-wheelers, the first vehicle, and wrong plates
 
-What was wrong, what was changed, and what was (and was not) measured. The package version metadata
-is still 0.12.2: this report describes unreleased work for the next version. Nothing here is estimated:
+What was wrong, what was changed, and what was (and was not) measured. Released in 0.14.0 (the
+0.12.2 work in progress plus these changes). Nothing here is estimated:
 the tests listed at the end were run; no field accuracy is claimed, because **no Tamil Nadu gate
 footage and no real bike/auto photos were available in this environment**.
 
