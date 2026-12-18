@@ -93,10 +93,15 @@ def test_firebase_login_rejects_unverified_email(monkeypatch):
 
 def test_supabase_payload_contains_only_reviewed_metadata():
     fields = {
-        "event_id": "event-123", "event_time": "2026-12-16T12:00:00.000Z",
-        "reviewed_at": "2026-12-16T12:00:00.000Z", "updated_at": "2026-12-16T12:00:00.000Z",
-        "camera_id": "north", "direction": "IN", "vehicle_type": "car",
-        "plate": "TN45AB1234", "status": "confirmed",
+        "event_id": "event-123",
+        "event_time": "2026-12-16T12:00:00.000Z",
+        "reviewed_at": "2026-12-16T12:00:00.000Z",
+        "updated_at": "2026-12-16T12:00:00.000Z",
+        "camera_id": "north",
+        "direction": "IN",
+        "vehicle_type": "car",
+        "plate": "TN45AB1234",
+        "status": "confirmed",
     }
     assert not {"frame_image", "plate_image", "vehicle_image", "video", "photo"} & fields.keys()
     cloud = fb.FirebaseCloud()
@@ -121,9 +126,14 @@ def test_supabase_probe_sends_firebase_token_and_public_key(monkeypatch):
     captured = {}
 
     class Response:
-        def __enter__(self): return self
-        def __exit__(self, *_args): return None
-        def read(self): return b'{"ok":true}'
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def read(self):
+            return b'{"ok":true}'
 
     def fake_urlopen(req, **kwargs):
         captured["timeout"] = kwargs["timeout"]
@@ -158,18 +168,20 @@ def test_sync_worker_pushes_reviewed_metadata_only(monkeypatch):
         def pending_cloud_events(self, limit):
             if self.done:
                 return []
-            return [{
-                "id": "event-id",
-                "ts": 1.0,
-                "camera_id": "main-gate",
-                "direction": "IN",
-                "vehicle_type": "car",
-                "plate": "TN45AB1234",
-                "status": "confirmed",
-                "reviewed_at": 2.0,
-                "updated_at": 3.0,
-                "action": "upsert",
-            }]
+            return [
+                {
+                    "id": "event-id",
+                    "ts": 1.0,
+                    "camera_id": "main-gate",
+                    "direction": "IN",
+                    "vehicle_type": "car",
+                    "plate": "TN45AB1234",
+                    "status": "confirmed",
+                    "reviewed_at": 2.0,
+                    "updated_at": 3.0,
+                    "action": "upsert",
+                }
+            ]
 
         def note_cloud_attempt(self, event_id):
             assert event_id == "event-id"

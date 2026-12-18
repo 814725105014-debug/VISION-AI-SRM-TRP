@@ -21,7 +21,10 @@ class FakeFirebase:
         self.sync_started = False
 
     def sign_in(self, email, password):
-        if email.lower() != "814725105014@trp.srmtrichy.edu.in" or password != "firebase-test-password":
+        if (
+            email.lower() != "814725105014@trp.srmtrichy.edu.in"
+            or password != "firebase-test-password"
+        ):
             raise FirebaseError("INVALID_LOGIN_CREDENTIALS")
         self.signed_in = True
         return {"uid": "1lmQetYFNbfIyXRSOOgYPYE9uTs2", "email": email.lower(), "role": "admin"}
@@ -60,7 +63,10 @@ def test_firebase_admin_login_creates_local_session_and_cloud_status(tmp_path, g
         assert health["firebase_configured"] is True
         response = c.post(
             "/api/login",
-            json={"username": "814725105014@trp.srmtrichy.edu.in", "password": "firebase-test-password"},
+            json={
+                "username": "814725105014@trp.srmtrichy.edu.in",
+                "password": "firebase-test-password",
+            },
             headers=H,
         )
         assert response.status_code == 200, response.text
@@ -88,9 +94,21 @@ def test_firebase_auth_is_required_in_production_mode(tmp_path, gate_scene):
     app = create_app(engine, data_dir=tmp_path, firebase_client=FakeFirebase())
     try:
         c = TestClient(app)
-        assert c.post("/api/setup", json={"username": "admin", "password": "password-long"}, headers=H).status_code == 410
+        assert (
+            c.post(
+                "/api/setup", json={"username": "admin", "password": "password-long"}, headers=H
+            ).status_code
+            == 410
+        )
         assert c.post("/api/cloud/smoke-test", headers=H).status_code == 401
-        assert c.post("/api/login", json={"username": "someone@example.test", "password": "wrong"}, headers=H).status_code == 401
+        assert (
+            c.post(
+                "/api/login",
+                json={"username": "someone@example.test", "password": "wrong"},
+                headers=H,
+            ).status_code
+            == 401
+        )
         assert db.count_users() == 0
     finally:
         engine.stop()

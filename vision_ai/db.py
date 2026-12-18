@@ -773,7 +773,8 @@ class Database:
             with self.tx() as db:
                 db.execute(
                     "UPDATE firebase_sync SET deleted = 1 WHERE remote_exists = 1 "
-                    f"AND event_id IN ({marks})", ids,
+                    f"AND event_id IN ({marks})",
+                    ids,
                 )
                 db.execute(f"DELETE FROM events WHERE id IN ({marks})", ids)
         return removed

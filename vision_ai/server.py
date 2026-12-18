@@ -306,8 +306,10 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         token, hashed = new_token()
         ttl = engine.settings.security.session_hours * 3600
         db.create_session(hashed, user["username"], ttl, client)
-        provider = "firebase" if firebase_cloud else (
-            "campus_cloud" if is_cloud_user(engine.settings.cloud, username) else "local"
+        provider = (
+            "firebase"
+            if firebase_cloud
+            else ("campus_cloud" if is_cloud_user(engine.settings.cloud, username) else "local")
         )
         db.audit(user["username"], "login", {"provider": provider}, client)
         response.set_cookie(
@@ -352,10 +354,18 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         out["testing"] = engine.settings.testing.active
         out["app_version"] = __version__
         out["cloud"] = cloud.status() if cloud else None
-        out["cloud_sync"] = firebase_cloud.status(db) if firebase_cloud is not None else {
-            "provider": "disabled", "signed_in": False, "connected": False,
-            "last_sync_at": None, "pending_events": 0, "last_error": "",
-        }
+        out["cloud_sync"] = (
+            firebase_cloud.status(db)
+            if firebase_cloud is not None
+            else {
+                "provider": "disabled",
+                "signed_in": False,
+                "connected": False,
+                "last_sync_at": None,
+                "pending_events": 0,
+                "last_error": "",
+            }
+        )
         return out
 
     @app.post("/api/cloud/smoke-test")
