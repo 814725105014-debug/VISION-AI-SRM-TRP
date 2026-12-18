@@ -262,6 +262,160 @@ def _guess(e: dict) -> str:
     return e.get("plate") or e.get("plate_candidate") or ""
 
 
+# ---- per vehicle class ---------------------------------------------------------------------
+# Truth labels a person writes in the CSV -> the class names the system reports. Keys are
+# normalised (letters and digits only, lower case) so "three-wheeler" and "three wheeler" match.
+_RAW_CLASS_ALIASES = {
+    "bike": "motorcycle",
+    "bikes": "motorcycle",
+    "two-wheeler": "motorcycle",
+    "two_wheeler": "motorcycle",
+    "twowheeler": "motorcycle",
+    "scooter": "motorcycle",
+    "motorcycle": "motorcycle",
+    "auto": "auto_rickshaw",
+    "autos": "auto_rickshaw",
+    "auto-rickshaw": "auto_rickshaw",
+    "auto_rickshaw": "auto_rickshaw",
+    "autorickshaw": "auto_rickshaw",
+    "three-wheeler": "auto_rickshaw",
+    "three_wheeler": "auto_rickshaw",
+    "car": "car",
+    "jeep": "car",
+    "van": "car",
+    "bus": "bus",
+    "lorry": "truck",
+    "truck": "truck",
+    "unknown": "unknown",
+}
+CLASS_ALIASES = {normalize(key).lower(): value for key, value in _RAW_CLASS_ALIASES.items()}
+REPORT_CLASSES = ("motorcycle", "auto_rickshaw", "car", "bus", "truck")
+
+
+def normalise_class(text: str) -> str:
+    key = normalize(text).lower()
+    return CLASS_ALIASES.get(key, key or "unknown")
+
+
+def evaluate_by_class(truth: list[dict], events: list[dict], *, tolerance: float = 5.0) -> dict:
+    """Per-class detection rate and plate accuracy (bike / auto / car / ...).
+
+    `truth` rows are {ts, vehicle_class, plate, direction}: one row per passage a person watched
+    (plate may be empty if even a person could not read it). `events` are the recorded events.
+
+    For every class it reports:
+      detection_rate      : how often a real vehicle of that class produced *any* event;
+      exact_plate_accuracy: of those events, how often the plate was read exactly right;
+      wrong_auto_accepted : events whose plate is wrong *and* was auto-accepted (never acceptable).
+    Matching is by time (within `tolerance` seconds), preferring the event whose plate is closest.
+    """
+    events = sorted(events, key=lambda e: e["ts"])
+    truth = sorted(truth, key=lambda t: t["ts"])
+    used: set[int] = set()
+    matched: list[tuple[dict, dict]] = []
+    missed: list[dict] = []
+    for t in truth:
+        cands = [
+            (
+                0 if t.get("plate") and similar(t["plate"], _guess(e), 2) else 1,
+                abs(e["ts"] - t["ts"]),
+                i,
+            )
+            for i, e in enumerate(events)
+            if i not in used and abs(e["ts"] - t["ts"]) <= tolerance
+        ]
+        if not cands:
+            missed.append(t)
+            continue
+        i = min(cands)[2]
+        used.add(i)
+        matched.append((t, events[i]))
+
+    classes = list(REPORT_CLASSES)
+    for t in truth:
+        cls = normalise_class(t.get("vehicle_class", ""))
+        if cls not in classes:
+            classes.append(cls)
+    by_class: dict[str, dict[str, int | float | None]] = {}
+    for cls in classes:
+        rows = [(t, e) for t, e in matched if normalise_class(t.get("vehicle_class", "")) == cls]
+        n_truth = sum(1 for t in truth if normalise_class(t.get("vehicle_class", "")) == cls)
+        scored = exact = wrong = wrong_accepted = 0
+        for t, e in rows:
+            if not t.get("plate"):
+                continue
+            scored += 1
+            ok = normalize(_guess(e)) == normalize(t["plate"])
+            exact += ok
+            wrong += not ok
+            if not ok and e.get("status") in TRUSTED:
+                wrong_accepted += 1
+        by_class[cls] = {
+            "truth": n_truth,
+            "detected": len(rows),
+            "detection_rate": _ratio(len(rows), n_truth),
+            "plates_scored": scored,
+            "exact_plate_matches": exact,
+            "exact_plate_accuracy": _ratio(exact, scored),
+            "wrong_plate": wrong,
+            "wrong_auto_accepted": wrong_accepted,
+        }
+
+    def total(key: str) -> int:
+        return sum(v for c in by_class.values() if isinstance(v := c[key], int))
+
+    all_scored = total("plates_scored")
+    all_exact = total("exact_plate_matches")
+    return {
+        "passages": len(truth),
+        "events": len(events),
+        "matched": len(matched),
+        "by_class": by_class,
+        "all": {
+            "truth": total("truth"),
+            "detected": total("detected"),
+            "detection_rate": _ratio(total("detected"), total("truth")),
+            "plates_scored": all_scored,
+            "exact_plate_matches": all_exact,
+            "exact_plate_accuracy": _ratio(all_exact, all_scored),
+            "wrong_auto_accepted": total("wrong_auto_accepted"),
+        },
+        "missed": [
+            {
+                "ts": t["ts"],
+                "vehicle_class": normalise_class(t.get("vehicle_class", "")),
+                "plate": t.get("plate", ""),
+            }
+            for t in missed
+        ][:200],
+        "tolerance_s": tolerance,
+    }
+
+
+def evaluate_classes_cli(args) -> dict:
+    from vision_ai.db import Database, EventQuery  # noqa: PLC0415
+
+    if not args.truth:
+        raise SystemExit("evaluate classes needs --truth")
+    db = Database(args.db or str(Path(args.data_dir) / "vision_ai.db"))
+    rows = _read_csv(args.truth)
+    truth = [
+        {
+            "ts": float(r["ts"]),
+            "vehicle_class": r.get("vehicle_class") or r.get("class") or r.get("type") or "",
+            "plate": correct_indian(normalize(r.get("plate", ""))),
+            "direction": r.get("direction", "").upper(),
+        }
+        for r in rows
+    ]
+    if not truth:
+        raise SystemExit("truth file is empty")
+    lo = min(t["ts"] for t in truth) - args.tolerance * 3
+    hi = max(t["ts"] for t in truth) + args.tolerance * 3
+    events = list(db.iter_events(EventQuery(start=lo, end=hi, camera_id=args.camera)))
+    return evaluate_by_class(truth, events, tolerance=args.tolerance)
+
+
 def evaluate_events_cli(args) -> dict:
     from vision_ai.db import Database, EventQuery  # noqa: PLC0415
 

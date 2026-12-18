@@ -4,7 +4,8 @@
 
 ## ⬇️ Download for Windows
 
-**Latest published installer: [VISION-AI-Setup-0.12.1.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe)** (97 MB, Windows 10/11, 64-bit). Version 0.12.2 is in development; no 0.12.2 installer has been released.
+**Latest published installer: [VISION-AI-Setup-0.12.1.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe)** (97 MB, Windows 10/11, 64-bit).
+**Version 0.14.0 is released** as source, wheel and [GitHub release](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/tag/v0.14.0); it adds two/three-wheeler detection, the first-vehicle fix, wrong-plate safety and full-rate frame intake for fast vehicles. Its Windows setup (`VISION-AI-Setup-0.14.0.exe`) is built by the *Windows installer* workflow and appears on the release page once that run finishes; until then install 0.12.1 or run from source.
 
 Double-click it. On a PC without VISION AI it **installs** it; on a PC that already has it, it
 **updates** that copy in place and keeps every recorded vehicle, photo, camera, user and setting.
@@ -22,7 +23,8 @@ The newest version is at the top. To see which version a PC runs: **Settings →
 
 | Version | Date | What changed | Setup file | Details |
 |---|---|---|---|---|
-| **0.12.2** (in development) | — | Firebase Authentication for the fixed verified admin UID; reviewed-event metadata sync to Supabase with offline queue, without media uploads. Installer and real sign-in test not yet complete | — | [report](docs/reports/VISION_AI_v0.12.2_Update.md) |
+| **0.14.0** | 2026-12-18 | Fast vehicles: every captured frame is used (the gate no longer samples 3-8 fps or keeps only the newest frame), gate zone, looser/faster tracking, frame-drop counter and log. Two/three-wheelers detected and read, the first vehicle after start-up no longer lost, and a wrong plate is never auto-registered (Indian format, repair and close-call rules, plain-crop support) | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/tag/v0.14.0) | [0.14](docs/reports/VISION_AI_v0.14_Fast_Vehicles.md) · [0.13](docs/reports/VISION_AI_v0.13_Two_Wheelers_First_Vehicle_Plate_Safety.md) · [release notes](docs/reports/VISION_AI_v0.14_Release_Notes.md) |
+| 0.12.2 | 2026-12-18 | Firebase Authentication for the fixed verified admin UID; reviewed-event metadata sync to Supabase with offline queue, without media uploads | included in 0.14.0 | [report](docs/reports/VISION_AI_v0.12.2_Update.md) |
 | 0.12.1 (latest published) | 2026-12-17 | Opening VISION AI twice while it loads brings the first window forward instead of an error; the log names the version | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |
 | 0.12.0 | 2026-12-17 | VISION AI in its own program window (not a browser); closing it keeps recording; sign-in with Firebase e-mail accounts, approved and given roles by the administrator | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.0.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |
 | 0.11.0 | 2026-12-17 | Headlight and sun glare: plate contrast boost (night, rain and fog measured); optional campus e-mail sign-in (Supabase) and photo upload (Cloudflare R2) | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.11.0.exe) | [report](docs/reports/VISION_AI_v0.11_Update.md) |

@@ -4,6 +4,19 @@ Every OCR reading of one vehicle is a vote. Readings that differ by at most `max
 are treated as the same plate (OCR noise), so `TN45AB1234` and `TN45A81234` support each other
 instead of producing two vehicles. Within the winning group, each character position is decided by
 a confidence-weighted vote.
+
+What a vote reports besides the text (`VoteResult`), because `recognition.decide` needs it:
+
+- `confidence` / `min_char_conf`: weighted mean OCR confidence and the weakest character;
+- `agreement`: the winning group's share of all the weight;
+- `support`: how many readings voted for the winner;
+- `plain_support`: how many of those came from the plain plate crop (not from an enlarged or
+  straightened variant, which may only support a number, never auto-accept one);
+- `repairs`: how many characters the Indian look-alike repair had to change to make the plate
+  valid (0-1 is normal; 2+ means the reading itself was doubtful);
+- `weak_positions`: positions where the weighted vote was too close to call;
+- `fallback_used`: the per-position vote produced something invalid and the best *observed* valid
+  reading was used instead. That reading never auto-accepts: a person checks it.
 """
 
 from __future__ import annotations
@@ -11,8 +24,8 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from vision_ai.detectors import PlateRead
-from vision_ai.plates import correct_indian, is_valid_indian
+from vision_ai.detectors import PlateRead, is_plain_read
+from vision_ai.plates import correct_indian, is_valid_indian, repair_count
 
 
 def levenshtein(a: str, b: str) -> int:
@@ -57,11 +70,20 @@ class VoteResult:
     total: int = 0  # all readings
     agreement: float = 0.0  # winning group's share of the total weight
     valid: bool = False
+    plain_support: int = 0  # winning readings that came from the plain crop
+    weak_positions: int = 0  # positions whose weighted vote was too close to call
+    repairs: int = 0  # characters the Indian repair had to change
+    fallback_used: bool = False  # consensus was invalid; best observed valid reading used
     best: PlateRead | None = None  # highest-weight reading in the winning group
     candidates: list[dict] = field(default_factory=list)  # top groups, for review
 
 
-def vote(reads: list[PlateRead], max_edit: int = 1, indian_repair: bool = True) -> VoteResult:
+def vote(  # noqa: PLR0912, PLR0915 - the voting rules read as one list of steps
+    reads: list[PlateRead],
+    max_edit: int = 1,
+    indian_repair: bool = True,
+    min_char_agreement: float = 0.60,
+) -> VoteResult:
     reads = [r for r in reads if r.corrected]
     full = [r for r in reads if len(r.corrected) >= MIN_FULL_READ_LEN]
     if full:  # partial reads (e.g. only the top row of a two-row plate) never outvote full ones
@@ -88,7 +110,7 @@ def vote(reads: list[PlateRead], max_edit: int = 1, indian_repair: bool = True) 
         lengths[len(r.corrected)] += read_weight(r)
     length = max(lengths, key=lengths.__getitem__)
     same_len = [r for r in win if len(r.corrected) == length]
-    chars, confs = [], []
+    chars, confs, weak = [], [], 0
     for pos in range(length):
         tally: dict[str, float] = defaultdict(float)
         conf_sum: dict[str, float] = defaultdict(float)
@@ -104,19 +126,29 @@ def vote(reads: list[PlateRead], max_edit: int = 1, indian_repair: bool = True) 
         # Confidence of a position = mean confidence of the winning character, scaled by how much
         # of the vote it got (a 50/50 split is not a confident character).
         share = tally[ch] / sum(tally.values())
+        if share < min_char_agreement:
+            weak += 1
         confs.append(round(conf_sum[ch] / count[ch] * share, 4))
-    plate = "".join(chars)
-    if indian_repair:
-        plate = correct_indian(plate)
+    raw_plate = "".join(chars)
+    plate = correct_indian(raw_plate) if indian_repair else raw_plate
     valid = is_valid_indian(plate)
+    fallback_read: PlateRead | None = None
     if not valid:
-        # Prefer an actually observed reading that is valid over a synthesised invalid one.
+        # Prefer an actually observed reading that is valid over a synthesised invalid one. The
+        # strongest such reading supplies its own confidence, never the group's (the group voted
+        # for a different text), and decide() treats this as a review case.
         valid_reads = [r for r in win if r.valid]
         if valid_reads:
-            best_valid = max(valid_reads, key=read_weight)
-            plate, valid = best_valid.corrected, True
-            confs = list(best_valid.char_confs)
+            fallback_read = max(valid_reads, key=read_weight)
+            plate, valid = fallback_read.corrected, True
+            confs = list(fallback_read.char_confs)
     best = max(win, key=read_weight)
+    supporters = [r for r in win if similar(r.corrected, plate, max_edit)]
+    plain_support = sum(1 for r in supporters if is_plain_read(r.mode))
+    # How much repairing the readings themselves needed: a plate that only looks Indian after 2+
+    # changed characters is exactly the 0/O, 1/I, 8/B, 5/S, 2/Z risk and goes to a person.
+    repairs = max([repair_count(r.normalized, r.corrected) for r in supporters] or [0])
+    repairs = max(repairs, repair_count(raw_plate, plate))
     candidates = [
         {
             "plate": g[0].corrected,
@@ -126,15 +158,27 @@ def vote(reads: list[PlateRead], max_edit: int = 1, indian_repair: bool = True) 
         }
         for g in scored[:5]
     ]
+    if fallback_read is not None:
+        confidence = fallback_read.confidence
+        min_char = (
+            min(fallback_read.char_confs) if fallback_read.char_confs else fallback_read.confidence
+        )
+    else:
+        confidence = sum(r.confidence * read_weight(r) for r in win) / win_w
+        min_char = min(confs) if confs else 0.0
     return VoteResult(
         plate=plate,
-        confidence=sum(r.confidence * read_weight(r) for r in win) / win_w,
-        min_char_conf=min(confs) if confs else 0.0,
+        confidence=confidence,
+        min_char_conf=min_char,
         char_confs=confs,
-        support=len(win),
+        support=len(supporters),
         total=len(reads),
         agreement=win_w / total_w,
         valid=valid,
+        plain_support=plain_support,
+        weak_positions=weak,
+        repairs=repairs,
+        fallback_used=fallback_read is not None,
         best=best,
         candidates=candidates,
     )

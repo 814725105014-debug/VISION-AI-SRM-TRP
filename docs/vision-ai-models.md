@@ -41,6 +41,12 @@ compared after a model change.
 - **Two-row plates** (common on two-wheelers) are tried both as one image and split into two rows; the
   better-scoring reading is used. **Dark plates** are also tried with contrast enhancement. Neither path has
   been verified on real gate footage yet.
+- **Two-wheelers and autos** (since 0.13): motorcycles/scooters/bicycles have their own lower detection
+  thresholds (0.22 / 0.25 vs 0.35 for cars). When the full-size pass finds nothing on a picture at least
+  960 px wide, a second pass runs over 2x2 zoomed tiles. When a two-wheeler/auto still has no plate, the
+  plate detector is run again on a crop of the vehicle (up to 3 times) and on the picture turned by
+  +-15/+-30 degrees. Small plate crops are enlarged to 64 px high and visibly tilted crops are
+  straightened before reading; such a variant may support a number but never auto-accept it alone.
 - No perspective correction is applied; steep camera angles reduce accuracy.
 
 ## Improving accuracy later (without training on unverified data)

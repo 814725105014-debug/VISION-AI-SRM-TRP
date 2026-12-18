@@ -379,8 +379,12 @@ def test_extended_plate_crop_covers_the_area_below_the_box():
 
 def test_ocr_defaults_follow_validation():
     o = Settings().ocr
-    # pylint: disable-next=no-member  # pydantic field defaults confuse pylint's inference
-    assert (o.ocr_model, o.min_plate_width_px, o.two_row_extend) == ("cct-xs-in", 60, True)
+    # 50 px since 0.13 (was 60): smaller crops are enlarged before reading, and two-wheeler
+    # plates rarely reach 60 px. See docs/reports/VISION_AI_v0.13_Two_Wheelers_First_Vehicle.md.
+    # pylint: disable=no-member  # `Settings().ocr` is inferred as FieldInfo by pylint 4
+    assert (o.ocr_model, o.min_plate_width_px, o.two_row_extend) == ("cct-xs-in", 50, True)
+    assert o.upscale_small_plates and o.deskew_plates
+    # pylint: enable=no-member
 
 
 def test_partial_top_row_reads_do_not_outvote_the_full_plate():

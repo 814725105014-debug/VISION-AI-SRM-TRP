@@ -136,7 +136,7 @@ def test_photo_test_reads_a_tilted_plate_instead_of_the_wrong_patch() -> None:
     assert "tilted" in found[0].notes[0] and not found[0].reasons
 
 
-def run_live(tmp_path, tilt_live: bool) -> tuple[list[dict], object]:
+def run_live(tmp_path, tilt_live: bool, two_wheelers: bool = False) -> tuple[list[dict], object]:
     frame, _ = tilted_frame(30.0)
     det = MissesTiltedPlates()
     bundle = ModelBundle(
@@ -149,6 +149,7 @@ def run_live(tmp_path, tilt_live: bool) -> tuple[list[dict], object]:
     s.detection.motion_gate = False
     s.testing.active = False
     s.ocr.tilt_search_live = tilt_live
+    s.ocr.tilt_search_two_wheelers = two_wheelers  # the two-wheeler second look (0.13)
     cam = CameraConfig(id="lane", name="Lane", source="rtsp://192.168.1.20/stream1", mode="in")
     pipe = CameraPipeline(
         cam, bundle, Database(), EvidenceStore(tmp_path / "ev"), lambda: s, live=False
@@ -161,10 +162,18 @@ def run_live(tmp_path, tilt_live: bool) -> tuple[list[dict], object]:
 
 
 def test_live_cameras_look_for_tilted_plates_only_when_switched_on(tmp_path) -> None:
-    events, pipe = run_live(tmp_path / "off", False)
+    events, pipe = run_live(tmp_path / "off", False, two_wheelers=False)
     assert [e["plate_candidate"] for e in events] == [""]
     assert pipe.stats.tilt_reads == 0  # type: ignore[attr-defined]
 
     events, pipe = run_live(tmp_path / "on", True)
     assert [e["plate_candidate"] for e in events] == [PLATE]
     assert 1 <= pipe.stats.tilt_reads <= 3  # type: ignore[attr-defined]  # a few tries per vehicle
+
+
+def test_two_wheelers_get_a_second_look_even_when_the_live_tilt_search_is_off(tmp_path) -> None:
+    # 0.13: a motorcycle's plate is small and tilted; the zoomed/turned second look now runs for
+    # two-wheelers by default, without the "about twice the CPU for every vehicle" live setting.
+    events, pipe = run_live(tmp_path / "bike", False, two_wheelers=True)
+    assert [e["plate_candidate"] for e in events] == [PLATE]
+    assert pipe.stats.zoom_reads + pipe.stats.tilt_reads >= 1  # type: ignore[attr-defined]

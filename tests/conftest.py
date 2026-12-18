@@ -82,6 +82,11 @@ class FakeVehicle:
     label: str = "car"
     conf: float = 0.9
     ocr_conf: float = 0.95
+    # Optional per-character confidences (one per alphanumeric character of the read) and the
+    # reading mode, so tests can model a weak character or a read that only came from an enlarged
+    # / straightened crop ("upscaled", "deskewed").
+    char_confs: list[float] | None = None
+    mode: str = "single"
     show_plate: bool = True
     vehicle_visible: bool = True
     read_count: int = field(default=0, repr=False)
@@ -177,16 +182,24 @@ class FakeReader:
             return None
         norm = normalize(text)
         corrected = correct_indian(norm) if indian_repair else norm
-        confs = [v.ocr_conf] * len(text)
+        if v.char_confs:
+            confs = list(v.char_confs)
+            if len(confs) != len(norm):
+                raise AssertionError(
+                    f"char_confs has {len(confs)} values for a {len(norm)}-character plate"
+                )
+        else:
+            confs = [v.ocr_conf] * len(norm)
         return PlateRead(
             raw=text,
             normalized=norm,
             corrected=corrected,
             char_confs=confs,
-            confidence=v.ocr_conf,
-            min_char_conf=v.ocr_conf,
+            confidence=sum(confs) / len(confs),
+            min_char_conf=min(confs),
             det_conf=det_conf,
             sharpness=500.0,
+            mode=v.mode,
             valid=is_valid_indian(corrected),
         )
 

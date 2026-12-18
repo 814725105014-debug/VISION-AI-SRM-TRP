@@ -82,10 +82,37 @@ to flip it. Tips:
 ## Placing the camera
 
 - Height about 1.5–3 m, looking along the lane, angle to the plate under about 30°.
-- Plates should be at least 80–100 px wide in the image (the minimum the system reads is 60 px; narrower plates were mostly misread in validation).
+- Plates should be at least 80–100 px wide in the image (the minimum the system reads is 50 px, and
+  smaller crops are enlarged first; narrower plates were mostly misread in validation).
 - Avoid pointing into headlights or the low sun; add a light for night use (IR cameras without visible
   light can make retro-reflective plates glare).
 - One vehicle at a time in view gives the best results; a speed breaker helps.
+
+### Fast vehicles (bikes, autos, cars at speed)
+
+A vehicle at 30 km/h crosses a 5 m gate view in about 0.6 s, and at 50 km/h in 0.35 s. No software can
+invent the frames that never existed, so the camera has to supply them:
+
+| What | Setting | Why |
+|---|---|---|
+| Frame rate | **30 fps or more** (25 fps minimum) | At 30 fps a 0.5 s passage is 15 frames; at 15 fps it is 7. The system now uses every frame it is given. |
+| Shutter / exposure | **1/500 s or faster**, or lower the exposure until the picture is a little dark | The usual cause of "the plate is never read" is motion blur, not resolution. On a phone app look for *exposure* / *shutter*; on a CCTV camera set *exposure time* to 1/500, *gain* up as needed. Slow shutter + 30 fps is not possible: the camera will drop to a slower rate. |
+| Resolution | 1280×720 at the plate area; 1080p if the PC allows | The plate needs ~80–100 px width. A 4K stream costs CPU without helping if the plate is still small. |
+| Angle | Along the lane, plate height, under 30° | A plate seen at 60° from the side is half as wide in pixels and much harder to read. |
+| Light | Even light on the plate, no headlight glare into the camera | Motion blur and glare together are what make night reads fail. |
+| Speed | **A speed breaker or a 10–15 km/h limit at the barrier** | This is the cheapest improvement available: halving the speed doubles the number of usable frames and removes most of the blur. |
+
+The dashboard shows what the gate PC is doing with those frames, per camera: *Camera FPS* (frames
+arriving), *AI FPS* (frames processed), and **Frames dropped** with a percentage. Frames are dropped
+only when the PC cannot keep up; the log repeats the same numbers every 30 s
+(`Frames dropped | Log dropped frames every (s)`). A high drop percentage means: lower the stream
+resolution, use one camera per PC, or turn off the zoomed second pass (`Small vehicles: zoomed second
+pass`) for that camera.
+
+If the camera sees a lot of road that is not the gate (a pavement, a swaying tree), set the **gate
+zone** in *Settings → Detection* (`vehicle_roi`, for example `0.15,0.35,0.85,0.95`). Motion outside it
+then no longer wakes the detectors, and the vehicle detector looks at the zone only, which puts more
+pixels on the vehicles that matter.
 
 ## Several cameras
 

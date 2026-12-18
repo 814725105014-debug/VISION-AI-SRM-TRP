@@ -38,6 +38,30 @@ def _box_area(b: Box | tuple[float, ...]) -> float:
     return max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
 
 
+def entry_score(a: Box | tuple[float, ...], b: Box | tuple[float, ...], min_iou: float) -> float:
+    """Score for matching a *young* track to a detection when the boxes barely overlap.
+
+    Used while a vehicle enters (or leaves) the picture: a vehicle half outside the frame, or a
+    bike crossing the processed frames at 3 frames/s, can move by most of its own width between
+    two frames, so IoU alone starts a new track every frame and the vehicle never reaches the
+    hits it needs. Sizes must be comparable and the centres close together (or one box must hold
+    the other's centre), so unrelated vehicles are never matched."""
+    area_a, area_b = _box_area(a), _box_area(b)
+    ratio = area_b / max(area_a, 1.0)
+    if not 0.25 <= ratio <= 4.0:
+        return 0.0
+    ax = (a[0] + a[2]) / 2, (a[1] + a[3]) / 2
+    bx = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    a_has_b = a[0] <= bx[0] <= a[2] and a[1] <= bx[1] <= a[3]
+    b_has_a = b[0] <= ax[0] <= b[2] and b[1] <= ax[1] <= b[3]
+    size = max(a[2] - a[0], a[3] - a[1], b[2] - b[0], b[3] - b[1], 1.0)
+    distance = ((ax[0] - bx[0]) ** 2 + (ax[1] - bx[1]) ** 2) ** 0.5
+    if not (a_has_b or b_has_a or distance <= 0.9 * size):
+        return 0.0
+    # Exactly the minimum: a real overlap always wins the assignment over an entry match.
+    return min_iou
+
+
 @dataclass
 class TrackInput:
     box: Box
@@ -54,6 +78,10 @@ class Track:
     last_seen: float
     hits: int = 1
     confirmed: bool = False
+    # Hits this track needs before it is confirmed. The first track of a camera start uses the
+    # lower `min_hits_first`: that vehicle is often seen for a moment only, before the gate starts
+    # processing at full rate, and waiting for the normal number of hits discarded it as noise.
+    needed_hits: int = 3
     velocity: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
     history: list[tuple[float, Box]] = field(default_factory=list)
     labels: defaultdict[str, float] = field(
@@ -94,6 +122,8 @@ class Tracker:
         low_thresh: float = 0.2,
         match_iou: float = 0.25,
         min_hits: int = 3,
+        min_hits_first: int = 3,
+        entry_relax_hits: int = 3,
         max_lost_s: float = 1.5,
         history_len: int = 300,
     ) -> None:
@@ -101,10 +131,18 @@ class Tracker:
         self.low_thresh = low_thresh
         self.match_iou = match_iou
         self.min_hits = min_hits
+        self.min_hits_first = min_hits_first
+        self.entry_relax_hits = entry_relax_hits
         self.max_lost_s = max_lost_s
         self.history_len = history_len
+        # Any detection the vehicle detector reports may start a track. Set by the pipeline from
+        # the detector's lowest enabled class threshold: `high_thresh` alone used to be 0.50 while
+        # the motorcycle threshold was 0.35, so a bike first seen at 0.4 could never start a
+        # track (it could only keep an existing one alive) and the vehicle was lost completely.
+        self.start_thresh: float | None = None
         self.tracks: dict[int, Track] = {}
         self._next_id = 1
+        self._created = 0
 
     def configure(self, **kwargs) -> None:
         for key, value in kwargs.items():
@@ -116,9 +154,17 @@ class Tracker:
     ) -> tuple[list[tuple[int, int]], list[int], list[int]]:
         pairs = []
         for ti in track_ids:
-            pred = self.tracks[ti].predicted(now)
+            track = self.tracks[ti]
+            pred = track.predicted(now)
+            young = track.hits < self.entry_relax_hits
             for di, det in enumerate(dets):
                 score = iou(pred, det.box)
+                if score < min_iou and young:
+                    # A vehicle entering the picture is half outside it, so between two processed
+                    # frames its box can move and grow faster than IoU allows (a bike at 3 fps).
+                    # While a track is young, accept a box that keeps its centre (with a
+                    # comparable size) instead of starting a new track every frame.
+                    score = entry_score(pred, det.box, min_iou)
                 if score >= min_iou:
                     pairs.append((score, ti, di))
         pairs.sort(reverse=True)
@@ -187,7 +233,7 @@ class Tracker:
         track.history.append((now, det.box))
         if len(track.history) > self.history_len:
             del track.history[: len(track.history) - self.history_len]
-        if track.hits >= self.min_hits:
+        if track.hits >= track.needed_hits:
             track.confirmed = True
 
     def update(self, detections: list[TrackInput], now: float) -> tuple[list[Track], list[Track]]:
@@ -204,6 +250,7 @@ class Tracker:
         matches2, _, _ = self._match(rest_confirmed, low, now, max(self.match_iou, 0.4))
         for ti, di in matches2:
             self._update_track(self.tracks[ti], low[di], now)
+        used_low = {di for _, di in matches2}
 
         # Third pass: a vehicle close to the camera moves and grows fast between processed
         # frames, so its predicted box can miss the detection. Before starting a new track (which
@@ -217,8 +264,19 @@ class Tracker:
             used = {k for _, k in near}
             unmatched_high = [d for k, d in enumerate(unmatched_high) if k not in used]
 
-        for di in unmatched_high:
-            det = high[di]
+        start_thresh = self.high_thresh if self.start_thresh is None else self.start_thresh
+        startable = [high[d] for d in unmatched_high if high[d].confidence >= start_thresh]
+        if start_thresh < self.high_thresh:
+            # A stored/dashboard `high_thresh` above the detector's lowest class threshold would
+            # otherwise put a bike's 0.3 detection in the "weak" band, where it can only keep an
+            # existing track alive. Such detections may start a track too.
+            startable += [
+                low[i]
+                for i in range(len(low))
+                if i not in used_low and low[i].confidence >= start_thresh
+            ]
+        for det in startable:
+            needed = self.min_hits_first if self._created == 0 else self.min_hits
             track = Track(
                 track_id=self._next_id,
                 box=tuple(float(v) for v in det.box),  # type: ignore[arg-type]
@@ -227,12 +285,14 @@ class Tracker:
                 best_conf=det.confidence,
                 source=det.source,
                 history=[(now, det.box)],
-                confirmed=self.min_hits <= 1,
+                confirmed=needed <= 1,
+                needed_hits=needed,
             )
             if det.source == "vehicle":
                 track.labels[det.label] += det.confidence
             self.tracks[self._next_id] = track
             self._next_id += 1
+            self._created += 1
 
         ended = [t for t in self.tracks.values() if now - t.last_seen > self.max_lost_s]
         for t in ended:
