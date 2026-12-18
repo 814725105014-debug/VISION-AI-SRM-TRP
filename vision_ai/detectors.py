@@ -23,12 +23,14 @@ from vision_ai.imaging import (
     boost_contrast,
     brightness,
     crop,
+    deskew,
     enhance_low_light,
     has_glare,
     sharpness,
     split_rows,
+    upscale_for_ocr,
 )
-from vision_ai.plates import correct_indian, is_valid_indian, normalize
+from vision_ai.plates import correct_indian, is_valid_indian
 
 log = logging.getLogger("vision_ai.detectors")
 
@@ -47,6 +49,19 @@ VEHICLE_TYPES = (
     "unknown",
 )
 COCO_VEHICLES = {1: "bicycle", 2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
+# Reading modes that may auto-accept a plate. They come either from the plain plate crop or from a
+# crop the plate *detector* found again (the turned second look "tilt+15" / the zoomed two-wheeler
+# look "tilt+0"): there the plate was detected, not manufactured by image processing. Only the
+# enlarged ("upscaled") and straightened ("deskewed") variants are excluded: they may support a
+# number but never auto-accept one on their own, because a processed wrong crop can easily turn
+# into a valid-looking number (docs/reports/VISION_AI_v0.10_Update.md, v0.11).
+PLAIN_READ_MODES = frozenset({"single", "enhanced", "two_row", "two_row_ext"})
+TWO_WHEELER_LABELS = frozenset({"motorcycle", "scooter", "bicycle", "auto_rickshaw"})
+
+
+def is_plain_read(mode: str) -> bool:
+    """True for a reading that may auto-accept (see PLAIN_READ_MODES)."""
+    return mode in PLAIN_READ_MODES or mode.startswith(("tilt", "zoom"))
 
 
 @dataclass
@@ -123,7 +138,7 @@ class YoloxVehicleDetector:
     """YOLOX (Apache-2.0) exported to ONNX, COCO classes. Pre/post-processing follows the
     official YOLOX ONNX demo: top-left letterbox padded with 114, raw grid decoding, NMS."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - one keyword option per detection setting
         self,
         model_path: str | Path,
         *,
@@ -131,6 +146,11 @@ class YoloxVehicleDetector:
         conf: float = 0.35,
         iou: float = 0.45,
         classes: list[str] | None = None,
+        class_conf: dict[str, float] | None = None,
+        tiling: str = "off",
+        tile_grid: int = 2,
+        tile_overlap: float = 0.12,
+        tile_min_frame_width: int = 960,
         providers: list[str] | None = None,
     ) -> None:
         import onnxruntime as ort  # noqa: PLC0415
@@ -139,6 +159,17 @@ class YoloxVehicleDetector:
         self.conf = conf
         self.iou = iou
         self.classes = set(classes or ["car", "motorcycle", "bus", "truck"])
+        # One threshold per class id. Motorcycles score far lower than cars at the same
+        # distance, so a single 0.35 threshold lost them; the per-class values are settings.
+        self.thresholds = {cid: conf for cid in COCO_VEHICLES}
+        for label, value in (class_conf or {}).items():
+            for cid, lname in COCO_VEHICLES.items():
+                if lname == label:
+                    self.thresholds[cid] = float(value)
+        self.tiling = tiling
+        self.tile_grid = tile_grid
+        self.tile_overlap = tile_overlap
+        self.tile_min_frame_width = tile_min_frame_width
         self.session = ort.InferenceSession(
             str(model_path),
             sess_options=session_options(),
@@ -160,7 +191,15 @@ class YoloxVehicleDetector:
             strides.append(np.full((grid.shape[0], 1), stride))
         return np.concatenate(grids).astype(np.float32), np.concatenate(strides).astype(np.float32)
 
-    def predict(self, frame: np.ndarray) -> list[Detection]:
+    def _predict_one(
+        self,
+        frame: np.ndarray,
+        offset: tuple[int, int] = (0, 0),
+        tile: tuple[int, int] | None = None,
+        frame_size: tuple[int, int] | None = None,
+    ) -> list[Detection]:
+        """Detections in one image (the frame, or one tile of it), mapped back into frame
+        coordinates. `tile` is the tile's (width, height) when this is a tile pass."""
         h, w = frame.shape[:2]
         ih, iw = self.size
         ratio = min(ih / h, iw / w)
@@ -178,20 +217,115 @@ class YoloxVehicleDetector:
         cls_ids = scores_all.argmax(1)
         scores = scores_all[np.arange(len(cls_ids)), cls_ids]
         wanted_ids = [cid for cid, label in COCO_VEHICLES.items() if label in self.classes]
-        mask = (scores >= self.conf) & np.isin(cls_ids, wanted_ids)
+        class_thr = np.full(80, self.conf, dtype=np.float32)
+        for cid, value in self.thresholds.items():
+            class_thr[cid] = value
+        thresholds = class_thr[cls_ids]
+        mask = (scores >= thresholds) & np.isin(cls_ids, wanted_ids)
         if not mask.any():
             return []
         xy, wh, scores, cls_ids = xy[mask], wh[mask], scores[mask], cls_ids[mask]
         boxes = np.concatenate([xy - wh / 2, xy + wh / 2], axis=1) / ratio
         # Class-agnostic NMS: one vehicle should not be both a "car" and a "truck".
         keep = _nms(boxes, scores, self.iou)
+        ox, oy = offset
         dets = []
         for i in keep:
             x1, y1, x2, y2 = boxes[i]
-            box = (max(0, int(x1)), max(0, int(y1)), min(w, int(x2)), min(h, int(y2)))
+            if (
+                tile is not None
+                and frame_size is not None
+                and self._cut_by_tile((x1, y1, x2, y2), tile, offset, frame_size)
+            ):
+                continue  # it continues into a neighbouring tile: that tile or the frame has it
+            box = (
+                max(0, int(x1) + ox),
+                max(0, int(y1) + oy),
+                min(w + ox, int(x2) + ox),
+                min(h + oy, int(y2) + oy),
+            )
             if box[2] > box[0] and box[3] > box[1]:
                 dets.append(Detection(box, float(scores[i]), COCO_VEHICLES[int(cls_ids[i])]))
         return dets
+
+    @staticmethod
+    def _cut_by_tile(
+        box: tuple[float, float, float, float],
+        tile: tuple[int, int],
+        offset: tuple[int, int],
+        frame_size: tuple[int, int],
+    ) -> bool:
+        """True when a detection touches an *inner* tile border, i.e. the vehicle continues in
+        the next tile and would otherwise be detected twice or as half a vehicle. A border that
+        is also the border of the picture does not count: a vehicle half in view is still kept."""
+        tw, th = tile
+        fw, fh = frame_size
+        ox, oy = offset
+        edge = 2.0
+        cut_x = (box[0] <= edge and ox > 0) or (box[2] >= tw - edge and ox + tw < fw)
+        cut_y = (box[1] <= edge and oy > 0) or (box[3] >= th - edge and oy + th < fh)
+        return bool(cut_x or cut_y)
+
+    def _tiles(
+        self, frame: np.ndarray
+    ) -> list[tuple[np.ndarray, tuple[int, int], tuple[int, int]]]:
+        """(tile image, (x, y) offset, (width, height)) for a grid with overlap."""
+        h, w = frame.shape[:2]
+        n = max(1, self.tile_grid)
+        if n == 1:
+            return []
+        tw, th = w // n, h // n
+        pad_x, pad_y = int(tw * self.tile_overlap), int(th * self.tile_overlap)
+        out = []
+        for row in range(n):
+            for col in range(n):
+                x1, y1 = col * tw, row * th
+                x2, y2 = min(w, x1 + tw + pad_x), min(h, y1 + th + pad_y)
+                x1, y1 = max(0, x2 - tw - 2 * pad_x), max(0, y2 - th - 2 * pad_y)
+                tile = frame[y1:y2, x1:x2]
+                if tile.size:
+                    out.append((tile, (x1, y1), (x2 - x1, y2 - y1)))
+        return out
+
+    def predict(self, frame: np.ndarray) -> list[Detection]:
+        h, w = frame.shape[:2]
+        dets = self._predict_one(frame)
+        if not self._tiling_due(frame, dets):
+            return dets
+        extra: list[Detection] = []
+        for tile, offset, size in self._tiles(frame):
+            extra += self._predict_one(tile, offset, tile=size, frame_size=(w, h))
+        if not extra:
+            return dets
+        # Merge the passes. A duplicate (same vehicle found by both) overlaps heavily, so the
+        # merge IoU is higher than the in-pass NMS: two genuinely overlapping vehicles stay.
+        boxes = np.array([[*d.box] for d in dets + extra], dtype=np.float32)
+        scores = np.array([d.confidence for d in dets + extra], dtype=np.float32)
+        keep = _nms(boxes, scores, max(0.55, self.iou))
+        merged = [dets[i] if i < len(dets) else extra[i - len(dets)] for i in keep]
+        return [
+            Detection(
+                (
+                    max(0, d.box[0]),
+                    max(0, d.box[1]),
+                    min(w, d.box[2]),
+                    min(h, d.box[3]),
+                ),
+                d.confidence,
+                d.label,
+            )
+            for d in merged
+        ]
+
+    def _tiling_due(self, frame: np.ndarray, dets: list[Detection]) -> bool:
+        """Whether the second, zoomed pass should run for this frame."""
+        if self.tiling == "off" or self.tile_grid <= 1:
+            return False
+        if self.tile_min_frame_width and frame.shape[1] < self.tile_min_frame_width:
+            return False
+        if self.tiling == "always":
+            return True
+        return not dets  # "when_empty": nothing found at full size, so look closer
 
 
 class PlateDetector:
@@ -237,10 +371,17 @@ class PlateRead:
     min_char_conf: float
     det_conf: float = 0.0
     sharpness: float = 0.0
-    mode: str = "single"  # single | two_row | two_row_ext | enhanced
+    mode: str = (
+        "single"  # single | enhanced | two_row | two_row_ext | upscaled | deskewed | zoom | tilt..
+    )
     valid: bool = False
     ts: float = 0.0
     extras: dict = field(default_factory=dict)
+
+    @property
+    def plain(self) -> bool:
+        """True for a reading that may auto-accept (see `is_plain_read`)."""
+        return is_plain_read(self.mode)
 
 
 class PlateReader:
@@ -295,6 +436,10 @@ class PlateReader:
         low_light_brightness: float = 70.0,
         two_row_split: bool = True,
         two_row_max_aspect: float = 2.2,
+        upscale_small_plates: bool = False,
+        upscale_to_px: int = 64,
+        deskew_plates: bool = False,
+        deskew_max_deg: float = 18.0,
         extended_img: np.ndarray | None = None,
     ) -> PlateRead | None:
         """Read one plate crop. Tries the variants that make sense for this crop and returns the
@@ -302,7 +447,11 @@ class PlateReader:
 
         `extended_img` is the same plate with more room below it. The plate detector often boxes
         only the top row of a two-row (motorcycle) plate; when no variant gives a valid Indian
-        number, the extended crop is also read as two rows."""
+        number, the extended crop is also read as two rows.
+
+        Enlarged (`upscaled`) and straightened (`deskewed`) crops are variants: a valid plain
+        reading is always preferred, and those variants never auto-accept a plate on their own
+        (see `PLAIN_READ_MODES` and `RecognitionSettings.require_plain_read`)."""
         if plate_img is None or plate_img.size == 0 or min(plate_img.shape[:2]) < 4:
             return None
         sharp = sharpness(plate_img)
@@ -317,6 +466,16 @@ class PlateReader:
         if two_row_split and h > 0 and w / h <= two_row_max_aspect:
             top, bottom = split_rows(plate_img)
             variants.append(("two_row", [top, bottom]))
+        work = plate_img
+        if upscale_small_plates:
+            big = upscale_for_ocr(plate_img, upscale_to_px)
+            if big is not None:
+                work = big
+                variants.append(("upscaled", [big]))
+        if deskew_plates:
+            straight, angle = deskew(work, deskew_max_deg)
+            if angle:
+                variants.append(("deskewed", [straight]))
 
         candidates = self._candidates(variants, det_conf, sharp, indian_repair)
         if extended_img is not None and extended_img.size and not any(c.valid for c in candidates):
@@ -326,9 +485,9 @@ class PlateReader:
             )
         if not candidates:
             return None
-        return max(
-            candidates, key=lambda r: (r.valid, r.confidence * (0.5 + 0.5 * r.min_char_conf))
-        )
+        plain_valid = [c for c in candidates if c.valid and c.plain]
+        pool = plain_valid or [c for c in candidates if c.valid] or candidates
+        return max(pool, key=lambda r: (r.valid, r.confidence * (0.5 + 0.5 * r.min_char_conf)))
 
     def _candidates(
         self,
@@ -350,16 +509,24 @@ class PlateReader:
             confs = [c for _, cs in parts for c in cs]
             if not raw or not confs:
                 continue
-            norm = normalize(raw)
+            # Keep one confidence per alphanumeric character, so position i of `char_confs` is
+            # position i of `normalized`/`corrected`. (The reader's alphabet has padding and
+            # separator characters; carrying their confidences would shift every position and
+            # make the per-character check meaningless.)
+            pairs = [(ch, c) for ch, c in zip(raw, confs, strict=False) if ch.isalnum()]
+            norm = "".join(ch.upper() for ch, _ in pairs)
+            char_confs = [c for _, c in pairs]
+            if not norm or not char_confs:
+                continue
             corrected = correct_indian(norm) if indian_repair else norm
             candidates.append(
                 PlateRead(
                     raw=raw,
                     normalized=norm,
                     corrected=corrected,
-                    char_confs=[round(c, 4) for c in confs],
-                    confidence=float(np.mean(confs)),
-                    min_char_conf=float(min(confs)),
+                    char_confs=[round(c, 4) for c in char_confs],
+                    confidence=float(np.mean(char_confs)),
+                    min_char_conf=float(min(char_confs)),
                     det_conf=det_conf,
                     sharpness=sharp,
                     mode=mode,
@@ -449,6 +616,11 @@ def load_models(
         conf=settings_detection.vehicle_conf,
         iou=settings_detection.vehicle_iou,
         classes=settings_detection.vehicle_classes,
+        class_conf=settings_detection.class_conf(),
+        tiling=getattr(settings_detection, "vehicle_tiling", "off"),
+        tile_grid=getattr(settings_detection, "tile_grid", 2),
+        tile_overlap=getattr(settings_detection, "tile_overlap", 0.12),
+        tile_min_frame_width=getattr(settings_detection, "tile_min_frame_width", 960),
         providers=providers,
     )
     plate = PlateDetector(p_paths["onnx"], conf=settings_detection.plate_conf, providers=providers)
@@ -470,16 +642,40 @@ def load_models(
             log.warning("Vehicle-type model not loaded: %s", exc)
     version = ";".join(tags)
     log.info("Models loaded (%s) with providers %s", version, providers)
-    return ModelBundle(
+    bundle = ModelBundle(
         vehicle=vehicle,
         plate=plate,
         reader=reader,
-        version=f"{version};rules=in-v3",
+        version=f"{version};rules=in-v4",
         vehicle_type=vtype,
     )
+    if getattr(settings_detection, "warm_up", True):
+        warm_up(bundle)
+    return bundle
+
+
+def warm_up(bundle: ModelBundle) -> None:
+    """Run every model once on a blank picture.
+
+    onnxruntime sets a session up (memory planning, kernel selection) on the first run, which takes
+    several times longer than a normal frame. Without this the first vehicle after start-up was
+    processed at a fraction of the normal rate, which is exactly when it is hardest to track. A
+    failure here is never fatal: the gate works without it."""
+    blank = np.full((240, 320, 3), 90, dtype=np.uint8)
+    plate_crop = np.full((32, 96, 3), 90, dtype=np.uint8)
+    try:
+        bundle.vehicle.predict(blank)
+        bundle.plate.predict(blank)
+        bundle.reader.read(plate_crop)
+        if bundle.vehicle_type is not None:
+            bundle.vehicle_type.predict(blank)
+    except Exception as exc:  # pylint: disable=broad-exception-caught  # warm-up is optional
+        log.warning("Model warm-up skipped: %s", exc)
 
 
 __all__ = [
+    "PLAIN_READ_MODES",
+    "TWO_WHEELER_LABELS",
     "VEHICLE_TYPES",
     "Detection",
     "ModelBundle",
@@ -490,7 +686,9 @@ __all__ = [
     "VehicleTypeClassifier",
     "YoloxVehicleDetector",
     "crop",
+    "is_plain_read",
     "load_models",
     "onnx_providers",
     "refine_vehicle_type",
+    "warm_up",
 ]

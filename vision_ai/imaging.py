@@ -99,6 +99,74 @@ def boost_contrast(img: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
 
+def upscale_for_ocr(
+    img: np.ndarray, min_height: int = 64, max_scale: float = 4.0
+) -> np.ndarray | None:
+    """Enlarge a small plate crop, then sharpen it slightly.
+
+    A two-wheeler's plate reaches the reader 15-25 px high. Enlarging it with a cubic filter and
+    a mild unsharp mask (before the reader's own resize) keeps more character edges than the
+    reader's plain interpolation. Returns None when the crop is already tall enough.
+    """
+    if img is None or img.size == 0 or min_height <= 0:
+        return None
+    h = img.shape[0]
+    scale = min(max_scale, min_height / max(1, h))
+    if scale <= 1.05:
+        return None
+    big = cv2.resize(
+        img,
+        (max(1, round(img.shape[1] * scale)), max(1, round(h * scale))),
+        interpolation=cv2.INTER_CUBIC,
+    )
+    blur = cv2.GaussianBlur(big, (0, 0), 1.2)
+    return cv2.addWeighted(big, 1.55, blur, -0.55, 0)
+
+
+def plate_tilt_deg(img: np.ndarray, max_deg: float = 25.0) -> float:
+    """Tilt of the plate text in a crop, in degrees, or 0.0 when it cannot be measured.
+
+    The plate's characters are merged into one blob (a horizontal close) and the angle of the
+    blob's minimum-area rectangle is used. Only a clearly tilted, plate-shaped blob between 2 and
+    `max_deg` degrees is reported; everything else gives 0.0, so a level plate is never turned.
+    """
+    if img is None or img.size == 0 or min(img.shape[:2]) < 12:
+        return 0.0
+    gray = img if img.ndim == 2 else cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    gray = cv2.resize(gray, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+    gray = cv2.GaussianBlur(gray, (3, 3), 0)
+    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    # Characters are the minority colour on a plate; take whichever class is the text.
+    if binary.mean() > 127:
+        binary = cv2.bitwise_not(binary)
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (max(3, gray.shape[1] // 6), 3))
+    merged = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kernel, iterations=2)
+    contours, _ = cv2.findContours(merged, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return 0.0
+    blob = max(contours, key=cv2.contourArea)
+    (_, _), (w, h), angle = cv2.minAreaRect(blob)
+    if w <= 0 or h <= 0 or max(w, h) / max(1.0, min(w, h)) < 1.8:
+        return 0.0  # not plate shaped
+    if w < h:  # make the angle describe the long axis (OpenCV's convention)
+        angle += 90.0
+    angle = (angle + 45.0) % 90.0 - 45.0
+    return angle if 2.0 <= abs(angle) <= max_deg else 0.0
+
+
+def deskew(img: np.ndarray, max_deg: float = 18.0) -> tuple[np.ndarray, float]:
+    """Straighten a visibly tilted plate crop. Returns (image, angle applied)."""
+    angle = plate_tilt_deg(img, max_deg)
+    if angle == 0.0:
+        return img, 0.0
+    h, w = img.shape[:2]
+    m = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1.0)
+    return (
+        cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE),
+        angle,
+    )
+
+
 def split_rows(img: np.ndarray, overlap: float = 0.08) -> tuple[np.ndarray, np.ndarray]:
     """Top and bottom halves of a two-row plate, with a little overlap so characters on the
     boundary are not cut in half."""

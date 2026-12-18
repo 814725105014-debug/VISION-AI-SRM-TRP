@@ -285,6 +285,8 @@ RetentionWorker (hourly): image/event retention and storage cap
 | Duplicate passages | Merge same plate/camera/direction within a window | A vehicle that stops at the barrier can be lost and re-acquired by the tracker. |
 | Long waits (line mode) | A vehicle in view longer than *Track: max age* keeps being tracked until it crosses; it is decided when it leaves, or 5 s after crossing if it stays in view | A vehicle held at the barrier for a check must still be logged when it finally drives through. |
 | Two-row plates | When no valid number is read, also read the plate box extended downwards as two rows; two-row-shaped boxes may be 0.6× the minimum plate width | The plate detector often boxes only the top row of a motorcycle plate. |
+| Small vehicles (two/three-wheelers) | Per-class vehicle confidence (motorcycle 0.22), a 2x2 zoomed second detector pass when the full pass finds nothing, and a zoomed/turned plate search inside the vehicle crop | A bike at 20 m is ~15x25 px in the detector's 416 px input; autos have no COCO class at all. |
+| Wrong-plate safety | Auto-accept needs a valid Indian format, ≤1 look-alike repair, no close-call character, and at least one read of the plain plate crop | 0/O and 1/I mistakes live exactly in readings that only become valid after repair. |
 | Auth | Local accounts, server-side sessions, CSRF header | No external identity service (Phase 1 is offline); easy to audit. |
 | Storage | SQLite WAL + files on disk | Zero setup, crash-safe, easy to back up and inspect. |
 
@@ -293,7 +295,8 @@ RetentionWorker (hourly): image/event retention and storage cap
 - Each extra camera adds a full pipeline; on a 2-core PC more than one camera will be slow.
 - Accuracy on Indian plates depends on an OCR model not trained on them; the evaluation tools exist so
   this can be measured on gate footage before relying on auto-accepted results.
-- COCO vehicle classes cannot tell scooter, van or auto-rickshaw; reviewers can set those by hand.
+- COCO vehicle classes cannot tell scooter, van or auto-rickshaw; the vehicle-type model labels autos, and
+  reviewers can set scooter/van by hand. A fine-tuned detector is still the proper fix.
 - Phase 2 (not started): custom vehicle classes, OCR fine-tuning on verified gate data, optional sync to a
   central server.
 

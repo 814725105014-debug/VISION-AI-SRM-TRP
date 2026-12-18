@@ -1,6 +1,11 @@
 """Gate pipeline: camera -> vehicle detection -> tracking -> plate detection -> OCR voting ->
 direction -> one event per vehicle passage (with evidence) in SQLite.
 
+This module is the one place that wires the stages together, so it is long on purpose; each
+section (configuration, frames, plates, events, overlay, live worker, replay) is marked with a
+comment. The calculations live in their own modules (tracker.py, voting.py, recognition.py,
+tilt.py, imaging.py) so they can be tested on their own.
+
 `CameraPipeline.process_frame(frame, ts)` holds all the logic and is deterministic for a given
 sequence of frames and timestamps. The live system calls it from a camera thread
 (`CameraWorker`); `replay_video()` calls it frame by frame on a recorded clip, which is how the
@@ -22,12 +27,14 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+# pylint: disable=too-many-lines  # the stage wiring: configuration, frames, plates, events, overlay
 from vision_ai import dedup, tilt
 from vision_ai import models as model_registry
 from vision_ai.cameras import open_address, redact
 from vision_ai.config import CameraConfig, Settings
 from vision_ai.db import Database
 from vision_ai.detectors import (
+    TWO_WHEELER_LABELS,
     Detection,
     ModelBundle,
     PlateRead,
@@ -70,6 +77,14 @@ TWO_ROW_WIDTH_FACTOR = 0.6
 # Replace the evidence photo when the vehicle has grown by this factor since it was taken.
 CLOSER_EVIDENCE_GROWTH = 1.25
 TILT_MAX_TRIES = 3  # second looks for a tilted plate per vehicle
+# A two-wheeler narrower than this is too small for its plate to be found even in a zoomed crop.
+ZOOM_MIN_VEHICLE_WIDTH = 80
+# Zoomed second looks per vehicle, so a clear bike plate gets enough reads to be agreed on. Each
+# is one plate-detector call on the vehicle crop (no turning).
+ZOOM_MAX_TRIES = 3
+# A vehicle box narrower than this share of the picture is "small on screen": a zoomed plate
+# search is worth it there (this is how auto-rickshaws and distant cars benefit too).
+ZOOM_SMALL_ON_SCREEN = 0.35
 
 
 @dataclass
@@ -89,7 +104,8 @@ class TrackState:
     evidence_vehicle_w: int = 0  # vehicle width in the stored evidence photo
     plate_rel: tuple[float, float, float, float] | None = None  # plate box inside vehicle box
     tilt_tries: int = 0  # second looks for a tilted plate (vision_ai/tilt.py)
-    tilt_width: int = 0  # vehicle width at the last second look
+    tilt_width: int = 0  # vehicle width at the last turned second look
+    zoom_tries: int = 0  # zoomed second looks inside a two-wheeler/auto
 
 
 @dataclass
@@ -107,7 +123,9 @@ class PipelineStats:
     ocr_skipped_small: int = 0
     ocr_skipped_blur: int = 0
     tilt_reads: int = 0  # plates read only after turning the picture (vision_ai/tilt.py)
+    zoom_reads: int = 0  # plates read only after zooming into a two-wheeler/auto
     ocr_skipped_edge: int = 0  # plate cut off by the edge of the picture
+    idle_probes: int = 0  # frames detected while the gate looked empty (no motion)
     last_error: str = ""
 
 
@@ -140,6 +158,7 @@ class CameraPipeline:
         self._frame_size: tuple[int, int] = (0, 0)
         self._overlay: list[dict] = []
         self._overlay_lock = threading.Lock()
+        self._last_detection_ts = 0.0
         self.busy = False  # a vehicle or plate was seen, or a vehicle is being tracked
 
     # ---- configuration ----------------------------------------------------------------------
@@ -150,8 +169,14 @@ class CameraPipeline:
             low_thresh=t.low_thresh,
             match_iou=t.match_iou,
             min_hits=t.min_hits,
+            min_hits_first=t.min_hits_first,
+            entry_relax_hits=t.entry_relax_hits,
             max_lost_s=t.max_lost_s,
         )
+        # A track may start from any detection the vehicle detector reports; if a stored setting
+        # has high_thresh above the lowest class threshold, the lower one wins so bikes and the
+        # first vehicle are never filtered out before tracking.
+        self.tracker.start_thresh = min(t.high_thresh, s.detection.min_vehicle_conf)
         self.motion.threshold = s.detection.motion_threshold
         h, w = frame.shape[:2]
         if (w, h) != self._frame_size or self.judge is None or self.judge.line != self.camera.line:
@@ -174,15 +199,22 @@ class CameraPipeline:
         with self.timer.stage("frame_total"):
             events: list[dict] = []
             moved = self.motion.moved(frame) if s.detection.motion_gate else True
-            if not moved and not self.tracker.tracks:
+            # A slow vehicle far from the camera changes too few pixels for the motion gate. An
+            # idle probe detects anyway (once per `idle_probe_s`), so the first vehicle of a
+            # quiet period is never invisible to the gate.
+            probe = 0 < s.detection.idle_probe_s <= ts - self._last_detection_ts
+            if not moved and not probe and not self.tracker.tracks:
                 self.busy = False
                 self.stats.skipped_still += 1
                 with self._overlay_lock:
                     self._overlay = []
                 return events
+            if probe and not moved:
+                self.stats.idle_probes += 1
 
             with self.timer.stage("vehicle_detection"):
                 vehicles = self.bundle.vehicle.predict(frame)
+            self._last_detection_ts = ts
 
             need_plates = bool(vehicles) or s.detection.plate_only_tracks
             active_unsettled = any(not st.settled for st in self.states.values())
@@ -320,32 +352,85 @@ class CameraPipeline:
             if read is not None:
                 self._use_read(frame, t, st, ts, read, p.box, s)
 
+    @staticmethod
+    def _two_wheeler(t: Track) -> bool:
+        """Motorcycles, scooters, auto-rickshaws and tracks that only exist because a plate was
+        seen (the vehicle detector missed the bike): the vehicles whose small, tilted rear plate
+        the normal look loses most often."""
+        return t.label in TWO_WHEELER_LABELS or (t.source == "plate" and not t.labels)
+
+    @classmethod
+    def _zoom_candidate(cls, t: Track, frame: np.ndarray) -> bool:
+        """Whether a zoomed plate search inside the vehicle is worth a try: two-wheelers/autos,
+        and anything small on screen (an auto or a distant car is a small box). A close-up car
+        whose plate was not found gains nothing from a zoom."""
+        if cls._two_wheeler(t):
+            return True
+        return (t.int_box[2] - t.int_box[0]) < ZOOM_SMALL_ON_SCREEN * frame.shape[1]
+
+    def _second_look(
+        self,
+        frame: np.ndarray,
+        t: Track,
+        s: Settings,
+        *,
+        angles: tuple[float, ...] | None,
+        min_width: int,
+    ) -> tuple[tilt.TiltedPlate, PlateRead] | None:
+        """Search the vehicle's picture again (turned and/or zoomed) and read the best plate found
+        there that is valid and confident."""
+        with self.timer.stage("tilt_search"):
+            found = tilt.search(
+                frame, t.int_box, self.bundle.plate, angles=angles, min_width=min_width
+            )
+            r = s.recognition
+            return tilt.best_read(
+                self.bundle.reader, found, r.accept_conf, r.min_char_conf, **s.ocr.read_options()
+            )
+
     def _tilt_read(
         self, frame: np.ndarray, t: Track, st: TrackState, s: Settings
     ) -> tuple[Detection, PlateRead] | None:
-        """A second look for a tilted plate when no plate was found on this vehicle. Tried at
-        most TILT_MAX_TRIES times per vehicle, each time the vehicle looks 20% wider (closer).
-        (Also trying it after weak readings of a found plate cost twice the CPU and, on test
-        footage, fewer accepted plates: docs/reports/VISION_AI_v0.10_Update.md.)"""
+        """A second look for a plate the normal pass missed: first zoomed into the vehicle (two-
+        wheelers and autos), then turned by +-15/+-30 degrees.
+
+        The turned look is tried at most TILT_MAX_TRIES times per vehicle, each time the vehicle
+        looks 20% wider (closer). The zoomed look has its own small budget, so it never uses up
+        the turned tries: a bike whose plate is simply small is found zoomed, one whose plate is
+        tilted is found turned. (Also trying the turned look after weak readings of a found plate
+        cost twice the CPU and, on test footage, fewer accepted plates:
+        docs/reports/VISION_AI_v0.10_Update.md.)"""
         o = s.ocr
-        width = t.int_box[2] - t.int_box[0]
-        spent = st.tilt_tries >= TILT_MAX_TRIES or st.ocr_attempts >= o.max_reads_per_track
         if (
-            not o.tilt_search_live
-            or st.settled
-            or spent
-            or width < max(tilt.MIN_VEHICLE_WIDTH_PX, st.tilt_width * 1.2)
+            st.settled
+            or st.ocr_attempts >= o.max_reads_per_track
             or at_edge(t.int_box, frame.shape)
         ):
             return None
+        width = t.int_box[2] - t.int_box[0]
+        two_wheeler = self._two_wheeler(t)
+
+        if (
+            s.detection.plate_zoom
+            and self._zoom_candidate(t, frame)
+            and st.zoom_tries < ZOOM_MAX_TRIES
+            and width >= ZOOM_MIN_VEHICLE_WIDTH
+        ):
+            st.zoom_tries += 1
+            hit = self._second_look(frame, t, s, angles=(0.0,), min_width=ZOOM_MIN_VEHICLE_WIDTH)
+            if hit is not None:
+                self.stats.zoom_reads += 1
+                hit[1].mode = "zoom"
+                return hit[0].det, hit[1]
+            return None  # one second look per frame keeps the cost bounded
+
+        allowed = o.tilt_search_live or (o.tilt_search_two_wheelers and two_wheeler)
+        spent = st.tilt_tries >= TILT_MAX_TRIES
+        if not allowed or spent or width < max(tilt.MIN_VEHICLE_WIDTH_PX, st.tilt_width * 1.2):
+            return None
         st.tilt_tries += 1
         st.tilt_width = width
-        with self.timer.stage("tilt_search"):
-            found = tilt.search(frame, t.int_box, self.bundle.plate)
-            r = s.recognition
-            hit = tilt.best_read(
-                self.bundle.reader, found, r.accept_conf, r.min_char_conf, **o.read_options()
-            )
+        hit = self._second_look(frame, t, s, angles=None, min_width=tilt.MIN_VEHICLE_WIDTH_PX)
         if hit is None:
             return None
         self.stats.tilt_reads += 1
@@ -375,9 +460,21 @@ class CameraPipeline:
             st.best_score = score
             st.best_ts = ts
             self._take_evidence(frame, t, st, box, s)
-        v = vote(st.reads, s.recognition.max_edit_distance, o.indian_repair)
+        v = vote(
+            st.reads,
+            s.recognition.max_edit_distance,
+            o.indian_repair,
+            s.recognition.min_char_agreement,
+        )
         st.consensus = v.plate
-        if v.support >= o.settle_reads and v.agreement >= 0.8 and v.valid:
+        # Stop reading only when the plain crop itself supports the number: a plate read only
+        # through an enlarged/straightened variant keeps being read (and ends in review anyway).
+        if (
+            v.support >= o.settle_reads
+            and v.agreement >= 0.8
+            and v.valid
+            and v.plain_support >= min(2, v.support)
+        ):
             st.settled = True
 
     def _ocr(
@@ -494,7 +591,12 @@ class CameraPipeline:
             self.stats.tracks_no_crossing += 1
             return None
 
-        v = vote(st.reads, s.recognition.max_edit_distance, s.ocr.indian_repair)
+        v = vote(
+            st.reads,
+            s.recognition.max_edit_distance,
+            s.ocr.indian_repair,
+            s.recognition.min_char_agreement,
+        )
         verdict = decide(v, s.recognition)
         best = v.best
         vehicle_type, not_vehicle = refine_vehicle_type(
@@ -840,6 +942,7 @@ class Engine:
         self._subscribers: list[queue.Queue] = []
         self._sub_lock = threading.Lock()
         self._lock = threading.RLock()
+        self._running = False
         self.started = time.time()
 
     def get_settings(self) -> Settings:
@@ -855,9 +958,15 @@ class Engine:
             s.ocr.ocr_model,
             d.provider,
             d.vehicle_conf,
+            d.vehicle_conf_motorcycle,
+            d.vehicle_conf_bicycle,
             d.vehicle_iou,
             tuple(d.vehicle_classes),
             d.plate_conf,
+            d.vehicle_tiling,
+            d.tile_grid,
+            d.tile_overlap,
+            d.tile_min_frame_width,
         )
 
     def load_models(self) -> None:
@@ -879,11 +988,27 @@ class Engine:
 
     # ---- lifecycle ----------------------------------------------------------------------------
     def start(self) -> None:
+        """Load the models, then start the cameras.
+
+        Cameras used to start first and skip every frame until the models were ready: whatever
+        passed the gate in those first seconds (usually the vehicle of the day's first entry) was
+        never seen. The dashboard still opens at once; the cameras appear a moment later, when
+        the models are loaded and warmed up."""
+        self._running = True
         if self.bundle is None:
-            self._load_models_async()
-        self.reload_cameras()
+            threading.Thread(
+                target=self._load_models_then_cameras, name="model-loader", daemon=True
+            ).start()
+        else:
+            self.reload_cameras()
+
+    def _load_models_then_cameras(self) -> None:
+        self.load_models()
+        if self._running:
+            self.reload_cameras()
 
     def stop(self) -> None:
+        self._running = False
         with self._lock:
             for w in self.workers.values():
                 w.stop()

@@ -64,10 +64,17 @@ def search(
     vehicle_box: Box,
     detector: PlateDetector,
     angles: tuple[float, ...] | None = None,
+    min_width: int = MIN_VEHICLE_WIDTH_PX,
 ) -> list[TiltedPlate]:
-    """Plates found in the vehicle's picture turned by each of `angles` (default TILT_ANGLES)."""
+    """Plates found in the vehicle's picture turned by each of `angles` (default TILT_ANGLES).
+
+    `angles=(0.0,)` is the zoomed look: the vehicle's crop without turning. The plate detector
+    always resizes its input to 384 px, so a crop of a two-wheeler gives its plate several times
+    more pixels than the whole frame does.
+
+    `min_width` is the narrowest vehicle worth a second look (lower for the zoomed look)."""
     x1, y1, x2, y2 = (int(v) for v in vehicle_box)
-    if x2 - x1 < MIN_VEHICLE_WIDTH_PX:
+    if x2 - x1 < min_width:
         return []
     h, w = frame.shape[:2]
     pad_x, pad_y = int((x2 - x1) * 0.05), int((y2 - y1) * 0.05)

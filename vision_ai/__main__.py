@@ -535,6 +535,8 @@ def cmd_evaluate(args) -> int:
 
     if args.kind == "plates":
         report = evaluation.evaluate_plates_cli(args)
+    elif args.kind == "classes":
+        report = evaluation.evaluate_classes_cli(args)
     else:
         report = evaluation.evaluate_events_cli(args)
     text = json.dumps(report, indent=2)
@@ -650,13 +652,18 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - one flat parse
     b.add_argument("--out")
 
     e = sub.add_parser("evaluate", parents=[common], help="accuracy reports")
-    e.add_argument("kind", choices=["plates", "events"])
+    e.add_argument("kind", choices=["plates", "events", "classes"])
     e.add_argument("--labels", help="plates: CSV with filename,plate[,x1,y1,x2,y2]")
     e.add_argument("--images", help="plates: folder with the images")
-    e.add_argument("--truth", help="events: CSV with ts,plate,direction (seconds or epoch)")
+    e.add_argument(
+        "--truth",
+        help="events: CSV with ts,plate,direction; classes: CSV with ts,class,plate[,direction]",
+    )
     e.add_argument("--db", help="events: database to score (default: data/vision_ai.db)")
     e.add_argument("--camera")
-    e.add_argument("--tolerance", type=float, default=5.0, help="events: match window in seconds")
+    e.add_argument(
+        "--tolerance", type=float, default=5.0, help="events/classes: match window in seconds"
+    )
     e.add_argument("--report", help="also write the JSON report here")
 
     cl = sub.add_parser(

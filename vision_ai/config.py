@@ -22,7 +22,16 @@ class _Section(BaseModel):
 
 class DetectionSettings(_Section):
     vehicle_model: Literal["yolox-nano", "yolox-tiny"] = "yolox-nano"
+    # Threshold for car, bus and truck. Two-wheelers are small, thin and often half hidden by
+    # the rider, so they keep their own, lower thresholds (see below).
     vehicle_conf: float = Field(0.35, ge=0.05, le=0.95)
+    # Motorcycles/scooters and bicycles are detected at a lower score than cars at the same
+    # distance: a distant bike scores 0.2-0.35 where a car scores 0.6. 0.22 sits above YOLOX's
+    # usual noise floor (~0.15) and below the car threshold; every extra box it admits still has
+    # to pass the plate read and the vehicle-type model. Tune it with `evaluate classes` on real
+    # gate footage (docs/reports/VISION_AI_v0.13_Two_Wheelers_First_Vehicle_Plate_Safety.md).
+    vehicle_conf_motorcycle: float = Field(0.22, ge=0.05, le=0.95)
+    vehicle_conf_bicycle: float = Field(0.25, ge=0.05, le=0.95)
     vehicle_iou: float = Field(0.45, ge=0.1, le=0.9)
     # COCO labels the vehicle detector may report. "bicycle" is off by default (no plates).
     vehicle_classes: list[str] = Field(
@@ -36,8 +45,49 @@ class DetectionSettings(_Section):
     provider: Provider = "auto"
     motion_gate: bool = True  # skip inference when nothing moves and no vehicle is tracked
     motion_threshold: float = Field(0.004, ge=0.0, le=0.2)  # share of changed pixels
+    # A slow vehicle far from the camera changes too few pixels for the motion gate, so the gate
+    # used to stay closed until the vehicle was at the barrier (and was then missed). While the
+    # gate is empty, detect at least this often, moving or not (0 = never; motion gate only).
+    idle_probe_s: float = Field(1.0, ge=0.0, le=30.0)
     # Plates outside every vehicle box still start a track (the vehicle detector can miss bikes).
     plate_only_tracks: bool = True
+    # The vehicle detector sees 416x416 pixels: a bike 20 m away is about 15x25 pixels there. In
+    # "when_empty" mode a second pass runs over 2x2 zoomed tiles (about 4x the pixels per
+    # vehicle) only when the normal pass found nothing (a bike entering an empty gate); "always"
+    # runs it every frame (more CPU), "off" never.
+    vehicle_tiling: Literal["off", "when_empty", "always"] = "when_empty"
+    tile_grid: int = Field(2, ge=1, le=3)
+    tile_overlap: float = Field(0.12, ge=0.0, le=0.4)
+    # Tiling only pays off on a picture with pixels to spare (it does nothing on a 640 px test
+    # frame). 0 disables the check.
+    tile_min_frame_width: int = Field(960, ge=0, le=8000)
+    # When no plate is found in the whole frame, look again inside a zoomed crop of the vehicle,
+    # where its plate is several times bigger for the plate detector. Applied to two-wheelers and
+    # autos, and to any vehicle that is small on screen (a distant car), never to a close-up car.
+    plate_zoom: bool = True
+    # Run every model once on a blank picture after loading, so the first real vehicle does not
+    # wait for the one-off graph set-up inside onnxruntime.
+    warm_up: bool = True
+
+    @property
+    def min_vehicle_conf(self) -> float:
+        """The lowest score any enabled vehicle class may start a track at."""
+        values = [self.vehicle_conf]
+        if "motorcycle" in self.vehicle_classes:
+            values.append(self.vehicle_conf_motorcycle)
+        if "bicycle" in self.vehicle_classes:
+            values.append(self.vehicle_conf_bicycle)
+        return min(values)
+
+    def class_conf(self) -> dict[str, float]:
+        """Per-class score thresholds for the vehicle detector."""
+        return {
+            "bicycle": self.vehicle_conf_bicycle,
+            "motorcycle": self.vehicle_conf_motorcycle,
+            "car": self.vehicle_conf,
+            "bus": self.vehicle_conf,
+            "truck": self.vehicle_conf,
+        }
 
 
 class OcrSettings(_Section):
@@ -46,8 +96,9 @@ class OcrSettings(_Section):
     # global models; see docs/reports/VISION_AI_v0.8_Model_Update.md.
     ocr_model: Literal["cct-xs-in", "cct-xs-v2-global", "cct-s-v2-global"] = "cct-xs-in"
     # Plates narrower than this are mostly misread, often with high confidence: skip them.
-    # (Two-row-shaped plate boxes use 0.6x this width: same character size.)
-    min_plate_width_px: int = Field(60, ge=8, le=1000)
+    # (Two-row-shaped plate boxes use 0.6x this width: same character size.) Since 0.13 a crop
+    # this small is first enlarged (see upscale_small_plates), which is why 50 px is enough.
+    min_plate_width_px: int = Field(50, ge=8, le=1000)
     min_sharpness: float = Field(10.0, ge=0.0, le=5000.0)  # variance of Laplacian; 0 disables
     low_light_enhance: bool = True
     # Gentle CLAHE on plate crops with headlight or sun glare, before reading.
@@ -58,11 +109,24 @@ class OcrSettings(_Section):
     # When no valid number is read, also read the box extended downwards as two rows (the plate
     # detector often boxes only the top row of a motorcycle plate).
     two_row_extend: bool = True
+    # Enlarge plate crops shorter than `upscale_to_px` before reading (4x at most). Bike and auto
+    # plates reach the reader at 15-25 px high; enlarging with a cubic filter and a mild unsharp
+    # mask gave the reader more exact characters. These reads are marked as a variant, so they
+    # can support a number but never auto-accept one on their own.
+    upscale_small_plates: bool = True
+    upscale_to_px: int = Field(64, ge=16, le=400)
+    # Straighten a plate crop that is visibly tilted (3-18 degrees) before reading it. Like the
+    # upscale, a read from a straightened crop can never auto-accept on its own.
+    deskew_plates: bool = True
+    deskew_max_deg: float = Field(18.0, ge=2.0, le=45.0)
     # Live cameras: when no plate is found on a vehicle, also search its picture turned by
     # +-15 and +-30 degrees (tilted plates; vision_ai/tilt.py). Off by default: on test footage
     # it nearly doubled the recognition time and changed no result; turn it on for a camera that
     # sees tilted plates. The photo test always does this second look.
     tilt_search_live: bool = False
+    # The same second look, but only for two-wheelers and autos (tilted rear plates, fork-mounted
+    # plates, plate partly behind the rider), where the default off setting lost the most plates.
+    tilt_search_two_wheelers: bool = True
     indian_repair: bool = True
     max_reads_per_track: int = Field(12, ge=1, le=100)  # OCR budget per vehicle
     settle_reads: int = Field(5, ge=1, le=50)  # stop reading once this many reads agree
@@ -76,26 +140,54 @@ class OcrSettings(_Section):
             "low_light_brightness": self.low_light_brightness,
             "two_row_split": self.two_row_split,
             "two_row_max_aspect": self.two_row_max_aspect,
+            "upscale_small_plates": self.upscale_small_plates,
+            "upscale_to_px": self.upscale_to_px,
+            "deskew_plates": self.deskew_plates,
+            "deskew_max_deg": self.deskew_max_deg,
         }
 
 
 class RecognitionSettings(_Section):
-    accept_conf: float = Field(0.80, ge=0.0, le=1.0)
-    min_char_conf: float = Field(0.50, ge=0.0, le=1.0)
+    accept_conf: float = Field(0.85, ge=0.0, le=1.0)
+    min_char_conf: float = Field(0.60, ge=0.0, le=1.0)
     # Share of the reads that must agree. 0.70 since v0.8: on test footage the only wrong
     # auto-accepts had 0.65-0.66 agreement (docs/reports/VISION_AI_v0.8_Model_Update.md).
-    min_agreement: float = Field(0.70, ge=0.0, le=1.0)
+    # 0.75 since 0.13, together with the checks below.
+    min_agreement: float = Field(0.75, ge=0.0, le=1.0)
     min_reads: int = Field(2, ge=1, le=50)
     reject_conf: float = Field(0.35, ge=0.0, le=1.0)
     require_valid_format: bool = True  # auto-accept only plates matching an Indian layout
     max_edit_distance: int = Field(1, ge=0, le=3)  # reads this close are treated as one plate
+    # Share of the weighted vote a character needs to count as confident. A 50/50 split between
+    # two characters is not a confident character, even if OCR was sure of both readings.
+    min_char_agreement: float = Field(0.60, ge=0.0, le=1.0)
+    # A plate that only looks Indian after repairing more than this many characters goes to
+    # review. Wrong reads of a real plate typically need 2-3 repairs: that is exactly where the
+    # 0/O, 1/I, 8/B, 5/S and 2/Z mistakes live.
+    max_repairs: int = Field(1, ge=0, le=10)
+    # Number of character positions whose vote was too close to call (see min_char_agreement).
+    max_weak_positions: int = Field(0, ge=0, le=20)
+    # Auto-accept needs at least one reading of the plain crop (not only an enlarged or
+    # straightened variant).
+    require_plain_read: bool = True
 
 
 class TrackingSettings(_Section):
-    high_thresh: float = Field(0.50, ge=0.05, le=0.99)
-    low_thresh: float = Field(0.20, ge=0.01, le=0.95)
-    match_iou: float = Field(0.25, ge=0.05, le=0.95)
+    # 0.20 since 0.13. This must not be above the vehicle detector's lowest class threshold
+    # (0.22 for motorcycles) or those detections can never *start* a track: they could only keep
+    # an existing one alive, which is why the first bike (and the first vehicle after start-up)
+    # was sometimes not detected at all.
+    high_thresh: float = Field(0.20, ge=0.05, le=0.99)
+    low_thresh: float = Field(0.10, ge=0.01, le=0.95)
+    match_iou: float = Field(0.20, ge=0.05, le=0.95)
     min_hits: int = Field(3, ge=1, le=30)
+    # The first track of a camera start needs this many hits only. The first vehicle is often
+    # seen for a moment before the gate starts processing at full rate; waiting for 3 hits made
+    # it "noise".
+    min_hits_first: int = Field(1, ge=1, le=30)
+    # Tracks younger than this are matched generously (an entering vehicle is half outside the
+    # picture, so its box changes shape fast and IoU alone loses it).
+    entry_relax_hits: int = Field(3, ge=1, le=30)
     max_lost_s: float = Field(1.5, ge=0.1, le=30.0)
     max_track_age_s: float = Field(120.0, ge=5.0, le=3600.0)
     min_track_s: float = Field(0.4, ge=0.0, le=30.0)

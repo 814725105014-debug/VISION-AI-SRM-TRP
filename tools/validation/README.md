@@ -17,6 +17,7 @@ two run together on a small PC):
 | `live_perf.py` | Live engine on a looping 1280x720 video camera: fps, latency, CPU, RAM | `python live_perf.py 120 yolox-nano cct-s-v2-global 8 1 default` |
 | `reconnect_eval.py` | Camera drop and recovery against a fake IP Webcam stream | `python reconnect_eval.py` |
 | `crash_eval.py` | Hard kill while logging; database and evidence integrity (run after `live_perf ... default`) | `python crash_eval.py` |
+| `class_eval.py` | Per-class detection rate (bike / auto / car / bus / truck) and plate exact-match accuracy on labelled footage | `python class_eval.py --truth labels.csv --db data/replay/vision_ai.db` |
 
 `common.py` holds the scene builder (plate rendering, degradations). Outputs (`*.json`, `live_runs/`,
 `tracking_runs/`) are git-ignored.
