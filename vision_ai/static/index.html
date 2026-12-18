@@ -143,6 +143,7 @@ button.kpi{cursor:pointer;font:inherit;color:inherit}button.kpi:hover{background
 .offline strong{font:600 20px/1.2 var(--display)}
 .hud{display:flex;flex-wrap:wrap;gap:6px 20px;padding:11px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
 .hud b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.hud .advice{flex-basis:100%;color:var(--amber)}
 
 /* gates today */
 .gates{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding:14px 16px 16px}
@@ -474,7 +475,7 @@ dialog::backdrop{background:rgba(3,6,11,.65)}
       <ul>
         <li><svg class="i" aria-hidden="true"><use href="#i-gate"/></svg>Entry and exit cameras for every gate</li>
         <li><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Instant alarm for blocked vehicles</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Runs on this PC. No data leaves the campus</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Recognition runs on this PC. Cloud copies only if switched on</li>
       </ul>
       <div class="srmcard"><img src="/static/srm-logo.png" alt="SRM Group of Institutions, Tiruchirappalli" width="320" height="93"></div>
     </div>
@@ -482,7 +483,7 @@ dialog::backdrop{background:rgba(3,6,11,.65)}
     <h2>Sign in</h2>
     <p class="hint" id="loginHint">Gate console for security staff, operators and administrators.</p>
     <form id="loginForm" class="dlg" style="padding:14px 0 0">
-      <div class="field"><label for="lu">Username</label><input id="lu" type="text" autocomplete="username" required></div>
+      <div class="field"><label for="lu">Username or campus e-mail</label><input id="lu" type="text" autocomplete="username" required></div>
       <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
       <div class="result bad" id="loginErr" role="alert"></div>
       <button class="btn primary" type="submit">Sign in</button>
@@ -686,6 +687,7 @@ const LEVEL = {security: 1, operator: 2, admin: 3};
 const TYPES = ["motorcycle","scooter","car","bus","van","truck","auto_rickshaw","bicycle","unknown"];
 let pendingPreset = null;
 let me = null, cameras = [], activeCam = null, latest = [], page = 0, es = null, statusTimer = null;
+let firebaseAuthRequired = false;
 
 /* ---------- helpers ---------- */
 function h(tag, attrs = {}, ...kids){
@@ -786,6 +788,12 @@ function showLogin(){
   $("#loginForm").hidden = false; $("#setupForm").hidden = true;
   $("#loginView h2").textContent = "Sign in"; $("#loginHint").textContent = "Gate console for security staff, operators and administrators.";
   api("/api/health").then((hl) => {
+    firebaseAuthRequired = Boolean(hl.firebase_auth_required);
+    if (firebaseAuthRequired) {
+      $("#loginForm label[for=lu]").textContent = "SRM TRP Firebase email";
+      $("#loginHint").textContent = "Sign in with your SRM TRP Firebase account (verified administrator).";
+      return;
+    }
     if (hl.users_configured) return;
     $("#loginForm").hidden = true; $("#setupForm").hidden = false;
     $("#loginView h2").textContent = "Welcome to VISION AI";
@@ -809,6 +817,8 @@ $("#logout").onclick = async () => { tryLS(() => sessionStorage.removeItem("vai-
 
 async function start(){
   try { me = await api("/api/me"); } catch { return; }
+  firebaseAuthRequired = me.auth_provider === "firebase";
+  document.querySelectorAll('[data-set="users"]').forEach((el) => { el.hidden = firebaseAuthRequired; });
   $("#loginView").hidden = true; document.body.classList.remove("anon");
   $("#who").textContent = me.username; $("#whoRole").textContent = me.role; $("#avatar").textContent = me.username.slice(0, 1);
   $("#logout").title = `Signed in as ${me.username} (${me.role})`;
@@ -960,7 +970,20 @@ function hud(cam){
     ["Camera", cam.connected ? `${cam.camera_fps} fps` : "offline"], ["AI", `${cam.processing_fps} fps`],
     ["Vehicle det.", ms("vehicle_detection")], ["Plate det.", ms("plate_detection")], ["OCR", ms("ocr")],
     ["Frame total", ms("frame_total")], ["Tracks", p.active_tracks ?? 0], ["Reconnects", cam.reconnects]];
-  $("#hud").replaceChildren(...items.map(([k, v]) => h("span", {}, `${k} `, h("b", {text: v}))));
+  $("#hud").replaceChildren(...items.map(([k, v]) => h("span", {}, `${k} `, h("b", {text: v}))),
+    ...pictureAdvice(cam).map((t) => h("span", {class: "advice", role: "status", text: t})));
+}
+/* What to change at the camera when plates are hard to read (from the live counters). */
+function pictureAdvice(cam){
+  const out = [], c = cam.pipeline?.counters || {};
+  if (cam.connected && cam.height && cam.height < 720)
+    out.push(`The picture is only ${cam.width}×${cam.height}. Plates read far better at 1280×720 or more: raise the resolution in the camera or phone app.`);
+  const tried = (c.ocr_reads || 0) + (c.ocr_skipped_small || 0);
+  if (tried >= 20 && (c.ocr_skipped_blur || 0) / Math.max(1, c.ocr_reads || 0) > 0.3)
+    out.push("Many plates are blurred. Hold the camera still, focus on the plate area, raise the JPEG quality, and use a faster shutter or more light at night.");
+  if (tried >= 20 && (c.ocr_skipped_small || 0) / tried > 0.5)
+    out.push("Most plates look too small to read. Move the camera closer to where vehicles stop, or zoom in.");
+  return out;
 }
 async function pollStatus(){
   try {
@@ -1401,7 +1424,8 @@ async function sendPhoto(file){
       plateEl({plate: p.clear ? p.plate : "", plate_candidate: p.plate}, "m"),
       h("div", {class: "line1"}, h("span", {class: `badge ${p.clear ? "accepted" : "pending"}`, text: p.clear ? "Clear read" : "Uncertain"}),
         h("span", {class: "muted", text: `OCR ${pct(p.confidence)} · weakest character ${pct(p.min_char_confidence)}${p.valid_format ? "" : " · not an Indian format"}`})),
-      p.reasons.length ? h("div", {class: "muted", text: `Why: ${p.reasons.join("; ")}`}) : null))
+      p.reasons.length ? h("div", {class: "muted", text: `Why: ${p.reasons.join("; ")}`}) : null,
+      (p.notes || []).length ? h("div", {class: "muted", text: p.notes.join(" ")}) : null))
       : [h("div", {class: "empty"}, h("strong", {text: "No plate read"}), d.plates_detected ? "A plate was found but could not be read. Try a sharper or closer photo." : "No number plate was found. Plates need to be at least about 60 pixels wide.")]),
       h("p", {class: "hint", text: "At the gate the system waits for several matching readings of the same vehicle before it accepts a plate, so a photo can only show the quality of one reading."}));
     $("#photoOut").hidden = false;
@@ -1465,7 +1489,9 @@ const LABELS = {
   plate_model: "Plate model", plate_conf: "Plate confidence threshold", provider: "Inference device", motion_gate: "Skip inference when nothing moves",
   motion_threshold: "Motion threshold", plate_only_tracks: "Track plates seen without a vehicle box", ocr_model: "OCR model",
   min_plate_width_px: "Minimum plate width (px)", min_sharpness: "Minimum sharpness (0 = off)", low_light_enhance: "Enhance dark plates",
+  contrast_boost: "Boost plate contrast (headlight and sun glare)",
   low_light_brightness: "Dark below brightness", two_row_split: "Also read as two-row plate", two_row_max_aspect: "Two-row if width/height ≤", two_row_extend: "Look below the plate for a second row",
+  tilt_search_live: "Live cameras: also look for tilted plates (about twice the CPU)",
   indian_repair: "Repair look-alike characters (O/0, I/1…)", max_reads_per_track: "Max OCR reads per vehicle", settle_reads: "Stop after N agreeing reads",
   accept_conf: "Auto-accept confidence", min_char_conf: "Weakest character at least", min_agreement: "Reading agreement at least",
   min_reads: "Matching reads needed", reject_conf: "Reject below confidence", require_valid_format: "Auto-accept only Indian formats",
@@ -1706,7 +1732,7 @@ function cameraForm(body, cam, preset){
 }
 async function setUsers(body){
   const users = await api("/api/users");
-  const uname = h("input", {type: "text", placeholder: "username", pattern: "[A-Za-z0-9_.-]{3,32}"});
+  const uname = h("input", {type: "text", placeholder: "username or campus e-mail"});
   const pw = h("input", {type: "password", placeholder: "at least 10 characters", autocomplete: "new-password"});
   const role = h("select", {}, ["security", "operator", "admin"].map((r) => h("option", {value: r}, r)));
   const dis = h("input", {type: "checkbox"});
@@ -1719,18 +1745,18 @@ async function setUsers(body){
     h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Accounts"})), h("div", {class: "tablewrap", style: "margin-top:12px"}, h("table", {},
       h("thead", {}, h("tr", {}, ["User", "Role", "State", "Last sign-in", ""].map((x) => h("th", {text: x})))),
       h("tbody", {}, users.map((u) => h("tr", {onclick: () => { uname.value = u.username; role.value = u.role; dis.checked = !!u.disabled; pw.value = ""; }},
-        h("td", {text: u.username}), h("td", {text: u.role}), h("td", {text: u.disabled ? "disabled" : "active"}), h("td", {text: u.last_login ? when(u.last_login) : "never"}),
+        h("td", {text: u.username}), h("td", {text: u.role}), h("td", {text: u.disabled ? (u.username.includes("@") && !u.last_login ? "waiting for approval" : "disabled") : "active"}), h("td", {text: u.last_login ? when(u.last_login) : "never"}),
         h("td", {}, u.username !== me.username ? h("button", {class: "btn danger", type: "button", onclick: async (ev) => { ev.stopPropagation();
           if (!confirm(`Delete account ${u.username}?`)) return; try { await api(`/api/users/${encodeURIComponent(u.username)}`, {method: "DELETE"}); setUsers(body); } catch (e){ toast(e.message); } }}, "Delete") : null))))))),
     h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Add or change account"})), h("div", {class: "body grid"},
-      h("p", {class: "hint", text: "Security: view only. Operator: also reviews readings. Admin: everything. Leave the password empty to keep it. Changing a password signs that user out everywhere."}),
+      h("p", {class: "hint", text: "Security: view only. Operator: also reviews readings. Admin: everything. Leave the password empty to keep it. Changing a password signs that user out everywhere. Campus e-mail accounts (Firebase or Supabase sign-in) need no password here: the campus service checks it. A new one appears as waiting for approval after its first sign-in; click it, untick Disabled, choose the role and save."}),
       h("div", {class: "field"}, h("label", {text: "Username"}), uname), h("div", {class: "field"}, h("label", {text: "Password"}), pw),
       h("div", {class: "field"}, h("label", {text: "Role"}), role), h("label", {class: "check"}, dis, "Disabled"), h("div", {class: "actions"}, msg, save)))));
 }
 async function setSystem(body){
   const s = await api("/api/status");
   const gb = (b) => `${(b / 1024 ** 3).toFixed(2)} GB`;
-  const card = (title, rows, wide) => h("section", {class: `panel${wide ? " wide" : ""}`}, h("header", {}, h("h2", {text: title})), h("div", {class: "body"}, h("dl", {class: "kv"}, rows.flatMap(([k, v]) => [h("dt", {text: k}), h("dd", {text: v ?? "—"})]))));
+  const card = (title, rows, wide, extra = null) => h("section", {class: `panel${wide ? " wide" : ""}`}, h("header", {}, h("h2", {text: title})), h("div", {class: "body"}, h("dl", {class: "kv"}, rows.flatMap(([k, v]) => [h("dt", {text: k}), h("dd", {text: v ?? "—"})])), extra));
   const sys = s.system;
   const share = (ct, part, whole) => {
     if (!ct) return "—";
@@ -1746,11 +1772,22 @@ async function setSystem(body){
       ["Plates too small to read", c.pipeline ? `${c.pipeline.counters.ocr_skipped_small ?? 0} (below Minimum plate width)` : "—"],
       ["Counters", c.pipeline ? Object.entries(c.pipeline.counters).filter(([k]) => k !== "last_error").map(([k, v]) => `${k}=${v}`).join(", ") : "—"],
       ["Last error", c.error || c.pipeline?.counters?.last_error || "none"]], true); });
-  const boxes = h("input", {type: "checkbox", checked: boxesOn(), onchange: () => { tryLS(() => boxes.checked ? sessionStorage.setItem("vai-boxes", "1") : sessionStorage.removeItem("vai-boxes")); videoFor = null; dashKey = ""; toast(boxes.checked ? "Detection boxes are shown on the live video in this browser tab." : "Detection boxes are hidden."); }});
+  const cloudTest = s.cloud_sync?.provider === "Firebase Auth + Supabase" ? h("button", {class: "btn", type: "button", onclick: async (ev) => {
+    const button = ev.currentTarget; button.disabled = true; button.textContent = "Testing…";
+    try { const result = await api("/api/cloud/smoke-test", {method: "POST"}); toast(result.message); button.textContent = "Test succeeded"; }
+    catch (e) { toast(e.message); button.textContent = "Test again"; }
+    finally { button.disabled = false; }
+  }}, "Test Firebase → Supabase with synthetic data") : null;
+  const boxes = h("input",  {type: "checkbox", checked: boxesOn(), onchange: () => { tryLS(() => boxes.checked ? sessionStorage.setItem("vai-boxes", "1") : sessionStorage.removeItem("vai-boxes")); videoFor = null; dashKey = ""; toast(boxes.checked ? "Detection boxes are shown on the live video in this browser tab." : "Detection boxes are hidden."); }});
   body.replaceChildren(h("section", {class: "panel", style: "margin-bottom:14px"}, h("header", {}, h("h2", {text: "Detection check"})),
       h("div", {class: "body"}, h("label", {class: "check"}, boxes, "Show detection boxes on the live video"),
         h("p", {class: "sub", text: "For checking what the system sees: vehicle and plate boxes with the plate read so far. Only in this browser tab, and only until you sign out; the gate staff always see the plain video."}))),
     h("div", {class: "sysgrid"},
+    card("VISION AI", [["Program version", s.app_version || "—"], ["Newest versions", "README on GitHub, table Versions"]]),
+    card("Campus cloud", s.cloud ? [["Campus e-mail sign-in", s.cloud.login ? "on (Supabase)" : "off"], ["Photo upload", s.cloud.upload ? (s.cloud.activated ? "on" : "on, but this PC is not activated") : "off"],
+      ["Last upload run", s.cloud.last_run ? when(s.cloud.last_run) : "not yet"], ["Events sent", String(s.cloud.progress.sent || 0)], ["Waiting to retry", String(s.cloud.progress.retry || 0)],
+      ["Refused by the cloud", String(s.cloud.progress.failed || 0)], ["Problem", s.cloud.last_error || "none"]] : [["State", "not running"]]),
+    card("Firebase login · Supabase metadata", [["Login", s.cloud_sync?.signed_in ? "Firebase signed in" : "not signed in"], ["Backend", s.cloud_sync?.connected ? "Supabase connected" : "waiting/offline"], ["Pending metadata", String(s.cloud_sync?.pending_events ?? 0)], ["Last sync", s.cloud_sync?.last_sync_at ? when(s.cloud_sync.last_sync_at) : "not yet"], ["Problem", s.cloud_sync?.last_error || "none"]], false, cloudTest),
     card("AI models", [["Loaded", s.models.loaded ? "yes" : "no"], ["Version", s.models.version], ["Error", s.models.error || "none"]]),
     card("Computer", [["CPU", sys.cpu_percent != null ? `${sys.cpu_percent}% of ${sys.cpu_count} cores` : "—"], ["This program CPU", sys.process_cpu_percent != null ? `${sys.process_cpu_percent}%` : "—"],
       ["RAM", sys.ram_percent != null ? `${sys.ram_percent}% of ${sys.ram_total_gb} GB` : "—"], ["This program RAM", sys.process_rss_mb != null ? `${sys.process_rss_mb} MB` : "—"],

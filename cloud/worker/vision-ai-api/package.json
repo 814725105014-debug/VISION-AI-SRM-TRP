@@ -1,0 +1,16 @@
+{
+  "name": "vision-ai-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VISION AI SRM TRP Phase 2: Cloudflare Worker for private R2 evidence uploads/downloads and gate-device authentication.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

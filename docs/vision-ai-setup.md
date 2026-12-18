@@ -1,7 +1,6 @@
 # VISION AI: installation and first start
 
-Everything runs on the gate PC. No cloud service, account or internet connection is needed after the
-models are downloaded once.
+Camera access, ANPR inference, evidence files and the SQLite source database run on the gate PC. The Firebase-enabled build uses Firebase Authentication for sign-in and Supabase for reviewed-event metadata sync. Internet is required to sign in and sync; local processing and the outbox continue offline after sign-in.
 
 **Fastest way:** on Windows double-click `install.bat`, then `start.bat` (Linux: `./install.sh`, `./start.sh`).
 They run steps 2 to 5 below. See [START_HERE.md](../START_HERE.md) for testing with a photo, video, webcam or phone.
@@ -51,25 +50,20 @@ python -m vision_ai models verify
 ```
 
 Files go to `models/` (about 39 MB) and are checked against SHA-256 hashes pinned in
-`vision_ai/models.py`. After this the system never contacts the internet: a missing or modified model
-file is reported as an error, never re-downloaded silently. See [models](vision-ai-models.md).
+`vision_ai/models.py`. Missing or modified model files are reported as errors, never silently
+re-downloaded. Firebase Auth and the Supabase sync endpoint use the internet separately for sign-in and reviewed-event
+metadata sync. See [models](vision-ai-models.md) and [Firebase cloud sync](firebase-cloud-sync.md).
 
-To copy models to an offline PC, copy the whole `models/` folder and run `python -m vision_ai models verify`.
+To copy models to another PC, copy the whole `models/` folder and run `python -m vision_ai models verify`.
 
-## 4. Create the first administrator
+## 4. Firebase account and Supabase sync
 
-```powershell
-python -m vision_ai user add admin --role admin
-```
+Create and verify the administrator account in Firebase Console → Authentication → Users. Do not
+create a local password account. For the first sign-in, the PC needs internet. Deploy the additive Supabase metadata table and Firebase-token-verifying Edge Function; see the
+[Firebase cloud sync guide](firebase-cloud-sync.md). This initial build authorizes only the configured
+admin UID. Other Firebase users do not receive app access automatically.
 
-You are asked for a password (at least 10 characters). Add more people later from the dashboard
-(*Settings → Users*) or with `python -m vision_ai user add NAME --role operator|security`.
-
-| Role | Can |
-|---|---|
-| security | See live video, latest vehicles, history, analytics; export CSV. |
-| operator | Everything above, plus the review queue (confirm, correct, reject readings). |
-| admin | Everything, plus cameras, settings, users, deleting events, activity log. |
+Version 0.12.2 keeps the existing app roles and all local processing features, but this configured Firebase integration authorizes only the fixed admin UID as `admin`. Account provisioning and verification remain in Firebase Console; additional Firebase users are not enabled for this integration.
 
 ## 5. Start
 

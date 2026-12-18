@@ -18,7 +18,16 @@ import cv2
 import numpy as np
 
 from vision_ai import models
-from vision_ai.imaging import Box, brightness, crop, enhance_low_light, sharpness, split_rows
+from vision_ai.imaging import (
+    Box,
+    boost_contrast,
+    brightness,
+    crop,
+    enhance_low_light,
+    has_glare,
+    sharpness,
+    split_rows,
+)
 from vision_ai.plates import correct_indian, is_valid_indian, normalize
 
 log = logging.getLogger("vision_ai.detectors")
@@ -275,13 +284,14 @@ class PlateReader:
             out.append((text, probs[: len(text)]))
         return out
 
-    def read(
+    def read(  # noqa: PLR0913 - one keyword option per reading setting
         self,
         plate_img: np.ndarray,
         *,
         det_conf: float = 0.0,
         indian_repair: bool = True,
         low_light_enhance: bool = True,
+        contrast_boost: bool = False,
         low_light_brightness: float = 70.0,
         two_row_split: bool = True,
         two_row_max_aspect: float = 2.2,
@@ -296,6 +306,10 @@ class PlateReader:
         if plate_img is None or plate_img.size == 0 or min(plate_img.shape[:2]) < 4:
             return None
         sharp = sharpness(plate_img)
+        if contrast_boost and has_glare(plate_img):
+            plate_img = boost_contrast(plate_img)
+            if extended_img is not None and extended_img.size:
+                extended_img = boost_contrast(extended_img)
         variants: list[tuple[str, list[np.ndarray]]] = [("single", [plate_img])]
         if low_light_enhance and brightness(plate_img) < low_light_brightness:
             variants.append(("enhanced", [enhance_low_light(plate_img)]))

@@ -23,6 +23,14 @@ echo "==> VISION AI $VERSION package"
 uv build -q --wheel -o "$BUILD/wheel"
 unzip -q "$BUILD"/wheel/vision_ai-*.whl -d "$BUILD/update"
 
+echo "==> Program window library (pywebview; versions from uv.lock, Windows 64-bit wheels)"
+# Added in 0.12.0, so PCs updated from older versions get VISION AI's own window too.
+PY_VERSION="${PY_VERSION:-3.12.10}"
+uv export -q --frozen --format requirements-txt --no-hashes --extra desktop --no-emit-project \
+  | grep -iE '^(pywebview|bottle|proxy-tools|pythonnet|clr-loader|cffi|pycparser)==' > "$BUILD/window.txt"
+uv pip install -q --target "$BUILD/update" --python-platform x86_64-pc-windows-msvc \
+  --python-version "${PY_VERSION%.*}" --no-deps -r "$BUILD/window.txt"
+
 echo "==> Icon and wizard pictures"
 uv run -q --no-project --with pillow python installer/make_icon.py "$BUILD" >/dev/null
 cp installer/vision_ai_update.nsi "$BUILD/"

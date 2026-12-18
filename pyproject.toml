@@ -1,6 +1,6 @@
 [project]
 name = "vision-ai"
-version = "0.9.0"
+version = "0.12.2"
 description = "VISION AI: local campus gate ANPR (vehicle detection, tracking, plate OCR, entry/exit log), built on fast-alpr."
 authors = [{ name = "ankandrew", email = "61120139+ankandrew@users.noreply.github.com" }]
 requires-python = ">=3.10,<4.0"
@@ -45,7 +45,7 @@ vision-ai = "vision_ai.__main__:main"
 
 [project.optional-dependencies]
 dashboard = ["fastapi>=0.110", "uvicorn>=0.30", "psutil>=5.9"]
-desktop = ["pystray>=0.19.5", "pillow>=10.0"]
+desktop = ["pystray>=0.19.5", "pillow>=10.0", "pywebview>=5.3"]
 onnx = ["onnxruntime>=1.19.2"]
 onnx-gpu = ["onnxruntime-gpu>=1.19.2"]
 onnx-openvino = ["onnxruntime-openvino>=1.19.2"]
@@ -86,6 +86,9 @@ build-backend = "hatchling.build"
 
 [tool.ruff]
 line-length = 100
+# The stdlib-only gate upload client keeps its own style and is covered by its own integration
+# tests (cloud/gate_client/test_gate_uploader.py).
+extend-exclude = ["vision_ai/gate_uploader.py"]
 target-version = "py310"
 
 [tool.ruff.lint]
@@ -138,6 +141,15 @@ plugins = ["pydantic.mypy"]
 # only passes single images. Kept unmodified to preserve the upstream library.
 module = "fast_alpr.default_detector"
 disable_error_code = ["return-value"]
+
+[[tool.mypy.overrides]]
+# Stdlib-only gate upload client (also runs as a standalone script on gate PCs); its Windows
+# ctypes calls cannot be type-checked on Linux. Covered by cloud/gate_client/test_gate_uploader.py.
+module = "vision_ai.gate_uploader"
+ignore_errors = true
+
+[tool.pylint.main]
+ignore = ["gate_uploader.py"]
 
 [tool.pylint.typecheck]
 generated-members = ["cv2.*"]

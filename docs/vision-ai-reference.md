@@ -92,6 +92,10 @@ details). The list is checked when an event is shown, so a change applies at onc
 3. **Read.** Each plate is assigned to the vehicle that contains it. Plates that are too small or too blurry
    are skipped. Up to *Max OCR reads per vehicle* readings are taken, and reading stops early once
    *Stop after N agreeing reads* readings agree. The sharpest frames are kept as evidence.
+   With *Live cameras: also look for tilted plates* on (off by default), a vehicle on which no plate was
+   found is searched again with its picture turned by ±15° and ±30°, up to 3 times as it comes closer;
+   only a confident reading in an Indian format is used. *Test → Read a photo* always does this second
+   look (`vision_ai/tilt.py`, measurements in `docs/reports/VISION_AI_v0.10_Update.md`).
 4. **Vote.** When the vehicle leaves, readings that differ by at most one character are grouped as the same
    plate, and each character position is voted on, weighted by OCR confidence, sharpness and plate size. One
    bad frame (`TN45AB1Z34` among several `TN45AB1234`) does not split the vehicle into two.
@@ -137,7 +141,8 @@ migration runs in one transaction, so a failed upgrade leaves the old schema int
 | `reviews` | Every confirm/correct/reject with old and new values, user, note and time. |
 | `settings` | Saved settings (JSON per section). |
 | `cameras` | Camera configuration (JSON). Addresses may contain credentials: protect the file. |
-| `users`, `sessions` | Accounts (scrypt password hashes) and sign-in sessions (only a SHA-256 of each session token is stored). |
+| `users`, `sessions` | Local authorization roles and sign-in sessions (only a SHA-256 of each session token is stored). Firebase is the production credential provider; no Firebase password is stored locally. |
+| `cloud_sync` | Outbox state for reviewed real event metadata, retries, and remote-delete tombstones. It contains no Firebase token. |
 | `audit_log` | Sign-ins, failed sign-ins, reviews, exports, deletions and configuration changes. |
 | `vehicles` | Registered vehicles: `plate` (normalised, key), `owner`, `category`, `note`, `created_at`, `updated_at`, `updated_by`. |
 | `schema_migrations` | Applied migrations. |
@@ -178,12 +183,13 @@ never serves a path taken from a request.
 
 The dashboard uses this JSON API. All endpoints except `/`, `/api/health` and `/api/login` need a signed-in
 session cookie; every request that changes something must also send the header `X-VisionAI: 1`
-(cross-site request protection). Interactive API docs are disabled.
+(cross-site request protection). Production sign-in is Firebase email/password; the configured verified
+admin UID is required. Interactive API docs are disabled.
 
 | Method and path | Role | Purpose |
 |---|---|---|
-| `GET /api/health` | none | Liveness; whether any user exists |
-| `POST /api/login` `{username, password}` | none | Sign in (5 failures in 5 min lock that user/address for 5 min) |
+| `GET /api/health` | none | Liveness; Firebase configuration and sync status |
+| `POST /api/login` `{username: email, password}` | none | Firebase sign-in; only the configured verified admin UID is authorized (throttled) |
 | `POST /api/logout`, `GET /api/me` | any | Sign out / who am I |
 | `GET /api/status` | security | Models, cameras (fps, latency, reconnects, errors), CPU/RAM/GPU/disk, database, storage |
 | `GET /api/events?plate=&start=&end=&direction=&vehicle_type=&status=&camera_id=&limit=&offset=` | security | Search (max 1000 per page; `total` gives the full count) |
@@ -208,7 +214,7 @@ session cookie; every request that changes something must also send the header `
 | `POST /api/vehicles` `{plate, owner, category, note}`, `DELETE /api/vehicles/{plate}` | admin | Add or update one vehicle; remove one |
 | `POST /api/vehicles/import` (raw CSV body, ≤ 2 MB) | admin | Bulk add/update; returns `added`, `updated`, `skipped`, `problems` |
 | `GET /api/vehicles.csv` | operator+ | The whole list as CSV (spreadsheet formulas neutralised) |
-| `POST /api/setup` `{username, password}` | nobody signed in | Create the first administrator; only while no account exists, and only from the gate PC itself (`127.0.0.1`) |
+| `POST /api/setup` `{username, password}` | nobody signed in | Disabled in the Firebase-enabled build; manage the admin identity in Firebase Console |
 | `POST /api/test/photo` (raw image body) | operator | Read the plates in one photo; returns plates and an annotated JPEG. Nothing is saved |
 | `GET /api/videos`, `POST /api/videos?name=` (raw body, ≤ 2 GB), `DELETE /api/videos/{name}` | admin | Test videos in `data/videos`; a video used by a camera cannot be deleted |
 | `GET /api/events?test=true` | security | Trial results only. Without `test`, searches return real results, plus trial results while the testing phase is on (`test: 1` on each) |
@@ -222,9 +228,11 @@ session cookie; every request that changes something must also send the header `
 - Listens on `127.0.0.1` only unless started with `--host … --allow-lan`; refuses public IP addresses and
   refuses LAN mode before an admin account exists. Do not expose it to the internet; for LAN use prefer
   HTTPS (`--ssl-certfile/--ssl-keyfile` or a reverse proxy).
-- Accounts with roles; scrypt password hashes; random 256-bit session tokens in an HttpOnly,
-  SameSite=Strict cookie (Secure when HTTPS is used); only token hashes are stored; sessions end after
-  *Sign-in lasts (hours)* and when the password changes; sign-in throttling; constant-time comparison.
+- Firebase email/password identity is required for the packaged cloud-connected build. The configured UID
+  and verified email are checked; the Firebase password and ID/refresh tokens are never written to SQLite
+  or logs. A local HttpOnly, SameSite=Strict session cookie (Secure when HTTPS is used) protects dashboard
+  APIs; only its token hash is stored. Sign-in attempts are throttled. Tokens stay in process memory; after
+  restarting the app, sign in again.
 - Every state change needs the `X-VisionAI` header, which a cross-site form cannot send.
 - Camera addresses are restricted to private networks, allow-listed hostnames, USB indexes and files in
   `data/videos` (no `file://`, no other paths, no public hosts), which prevents the server being used to
@@ -235,6 +243,15 @@ session cookie; every request that changes something must also send the header `
   scripts, fonts or CDNs.
 - The activity log records sign-ins (including failures), reviews, exports, deletions and settings, camera
   and user changes.
+- Optional campus cloud (`docs/CLOUD_SETUP.md`), off by default:
+  - Campus e-mail sign-in checks the password over HTTPS with Firebase Authentication (public web
+    apiKey only; a new account waits until an administrator allows it in Settings → Users and never
+    becomes admin by itself) or with Supabase Auth (public publishable key only; access needs
+    `app_metadata.campus_id` equal to this gate's campus and a known role).
+    Local accounts are unaffected and work offline.
+  - Photo upload uses a per-device key: an HMAC signature with a single-use nonce on every request. The
+    key is stored owner-only in `data/cloud/device.json` and can be revoked by a campus admin. The
+    Supabase secret key and R2 keys never reach the gate PC.
 
 ## Privacy and retention
 
@@ -247,8 +264,16 @@ do face recognition or identify people. Recommended practice:
   oldest images are deleted first when evidence storage passes **20 GB** (*Settings → Storage and
   security*). Retention runs every hour; *Apply retention now* runs it immediately.
 - Exports (CSV, training crops) leave the system's protection; store and delete them accordingly.
+- With campus cloud upload on, plate and vehicle crops and each event's plate, time, gate, direction and
+  status are also stored in the campus Supabase project and the private R2 bucket. Local retention does
+  not delete those copies: agree a retention period with campus IT and set it on the bucket (`cloud/r2/README.md`).
+  Full scene frames and trial results are not sent unless switched on.
 - Protect `data/` (it contains plates, images and camera addresses) with Windows account permissions and
   disk encryption (BitLocker).
+- Firebase sync sends only accepted/confirmed/corrected real event metadata; no photos/video, camera
+  addresses, or credentials. The first sign-in backfills existing eligible events, as approved. The local
+  outbox retries offline and is rate-limited to five events per minute. Firebase Spark quotas can pause
+  sync; the app does not enable billing. See [Firebase cloud sync](firebase-cloud-sync.md).
 
 ## Troubleshooting
 
@@ -263,8 +288,10 @@ do face recognition or identify people. Recommended practice:
 | Vehicles logged but no plate read | Plates too small (< 60 px wide), blurred or at a steep angle. Move/zoom the camera; check the *System health* counters `ocr_skipped_small` and `ocr_skipped_blur`. |
 | Wrong IN/OUT | Flip *Entering vehicles end up on the* for that camera, or move the line to where vehicles fully cross. |
 | Too many pending readings | Expected at first: check the review reasons. Improve camera placement before lowering thresholds; lowering *Auto-accept confidence* means more wrong plates accepted. |
-| Can't sign in from another PC | Started with `--host 0.0.0.0 --allow-lan`? Windows firewall allows the port? |
-| Forgot the admin password | On the gate PC: `python -m vision_ai user passwd admin`. |
+| Can't sign in on a new PC | Install the Firebase-enabled app and sign in with the verified admin account; internet is required for sign-in. |
+| Firebase sign-in fails | Check Email/Password is enabled, the account email is verified, and the configured UID matches. |
+| Cloud sync shows an error | Check internet and verify the Supabase Firebase-sync function is deployed. Local events remain queued. |
+| Forgot the admin password | Use Firebase Console → Authentication → Users to send a password reset email. |
 | Database error after a crash | Stop the system and run `PRAGMA integrity_check;` (above); restore `data/` from backup if it is not `ok`. |
 
 Logs are printed to the console window that runs `python -m vision_ai run`.

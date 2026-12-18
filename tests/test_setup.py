@@ -22,7 +22,7 @@ def app_db(tmp_path, gate_scene):
     scene_cls, _, make_bundle = gate_scene
     db = Database(tmp_path / "v.db")
     engine = Engine(db, EvidenceStore(tmp_path / "evidence"), bundle=make_bundle(scene_cls([])))
-    yield create_app(engine, data_dir=tmp_path), db
+    yield create_app(engine, data_dir=tmp_path, firebase_enabled=False), db
     engine.stop()
 
 

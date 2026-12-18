@@ -22,7 +22,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from vision_ai import dedup
+from vision_ai import dedup, tilt
 from vision_ai import models as model_registry
 from vision_ai.cameras import open_address, redact
 from vision_ai.config import CameraConfig, Settings
@@ -69,6 +69,7 @@ TWO_ROW_SHAPE_MAX_ASPECT = 2.8
 TWO_ROW_WIDTH_FACTOR = 0.6
 # Replace the evidence photo when the vehicle has grown by this factor since it was taken.
 CLOSER_EVIDENCE_GROWTH = 1.25
+TILT_MAX_TRIES = 3  # second looks for a tilted plate per vehicle
 
 
 @dataclass
@@ -87,6 +88,8 @@ class TrackState:
     consensus: str = ""
     evidence_vehicle_w: int = 0  # vehicle width in the stored evidence photo
     plate_rel: tuple[float, float, float, float] | None = None  # plate box inside vehicle box
+    tilt_tries: int = 0  # second looks for a tilted plate (vision_ai/tilt.py)
+    tilt_width: int = 0  # vehicle width at the last second look
 
 
 @dataclass
@@ -103,6 +106,7 @@ class PipelineStats:
     ocr_reads: int = 0
     ocr_skipped_small: int = 0
     ocr_skipped_blur: int = 0
+    tilt_reads: int = 0  # plates read only after turning the picture (vision_ai/tilt.py)
     ocr_skipped_edge: int = 0  # plate cut off by the edge of the picture
     last_error: str = ""
 
@@ -285,7 +289,12 @@ class CameraPipeline:
             st = self.states[t.track_id]
             p = assigned.get(t.track_id)
             if p is None:
-                self._fallback_evidence(frame, t, st, ts, s)
+                hit = self._tilt_read(frame, t, st, s)
+                if hit is not None:
+                    st.ocr_attempts += 1
+                    self._use_read(frame, t, st, ts, hit[1], hit[0].box, s)
+                else:
+                    self._fallback_evidence(frame, t, st, ts, s)
                 continue
             st.plate_det_confs.append(p.confidence)
             if at_edge(p.box, frame.shape):
@@ -308,25 +317,68 @@ class CameraPipeline:
                 continue
             st.ocr_attempts += 1
             read = self._ocr(frame, plate_img, p, s)
-            if read is None:
-                continue
-            read.ts = ts
-            if o.min_sharpness and read.sharpness < o.min_sharpness:
-                self.stats.ocr_skipped_blur += 1
-                read.extras["blurry"] = True
-                # Kept, but with a tiny weight, so a blurry-only vehicle still gets a candidate.
-                read.confidence *= 0.5
-            st.reads.append(read)
-            self.stats.ocr_reads += 1
-            score = read_weight(read)
-            if score > st.best_score:
-                st.best_score = score
-                st.best_ts = ts
-                self._take_evidence(frame, t, st, p.box, s)
-            v = vote(st.reads, s.recognition.max_edit_distance, o.indian_repair)
-            st.consensus = v.plate
-            if v.support >= o.settle_reads and v.agreement >= 0.8 and v.valid:
-                st.settled = True
+            if read is not None:
+                self._use_read(frame, t, st, ts, read, p.box, s)
+
+    def _tilt_read(
+        self, frame: np.ndarray, t: Track, st: TrackState, s: Settings
+    ) -> tuple[Detection, PlateRead] | None:
+        """A second look for a tilted plate when no plate was found on this vehicle. Tried at
+        most TILT_MAX_TRIES times per vehicle, each time the vehicle looks 20% wider (closer).
+        (Also trying it after weak readings of a found plate cost twice the CPU and, on test
+        footage, fewer accepted plates: docs/reports/VISION_AI_v0.10_Update.md.)"""
+        o = s.ocr
+        width = t.int_box[2] - t.int_box[0]
+        spent = st.tilt_tries >= TILT_MAX_TRIES or st.ocr_attempts >= o.max_reads_per_track
+        if (
+            not o.tilt_search_live
+            or st.settled
+            or spent
+            or width < max(tilt.MIN_VEHICLE_WIDTH_PX, st.tilt_width * 1.2)
+            or at_edge(t.int_box, frame.shape)
+        ):
+            return None
+        st.tilt_tries += 1
+        st.tilt_width = width
+        with self.timer.stage("tilt_search"):
+            found = tilt.search(frame, t.int_box, self.bundle.plate)
+            r = s.recognition
+            hit = tilt.best_read(
+                self.bundle.reader, found, r.accept_conf, r.min_char_conf, **o.read_options()
+            )
+        if hit is None:
+            return None
+        self.stats.tilt_reads += 1
+        return hit[0].det, hit[1]
+
+    def _use_read(
+        self,
+        frame: np.ndarray,
+        t: Track,
+        st: TrackState,
+        ts: float,
+        read: PlateRead,
+        box: Box,
+        s: Settings,
+    ) -> None:
+        o = s.ocr
+        read.ts = ts
+        if o.min_sharpness and read.sharpness < o.min_sharpness:
+            self.stats.ocr_skipped_blur += 1
+            read.extras["blurry"] = True
+            # Kept, but with a tiny weight, so a blurry-only vehicle still gets a candidate.
+            read.confidence *= 0.5
+        st.reads.append(read)
+        self.stats.ocr_reads += 1
+        score = read_weight(read)
+        if score > st.best_score:
+            st.best_score = score
+            st.best_ts = ts
+            self._take_evidence(frame, t, st, box, s)
+        v = vote(st.reads, s.recognition.max_edit_distance, o.indian_repair)
+        st.consensus = v.plate
+        if v.support >= o.settle_reads and v.agreement >= 0.8 and v.valid:
+            st.settled = True
 
     def _ocr(
         self, frame: np.ndarray, plate_img: np.ndarray, p: Detection, s: Settings
@@ -336,11 +388,7 @@ class CameraPipeline:
             return self.bundle.reader.read(
                 plate_img,
                 det_conf=p.confidence,
-                indian_repair=o.indian_repair,
-                low_light_enhance=o.low_light_enhance,
-                low_light_brightness=o.low_light_brightness,
-                two_row_split=o.two_row_split,
-                two_row_max_aspect=o.two_row_max_aspect,
+                **o.read_options(),
                 extended_img=(_extended_plate_crop(frame, p.box) if o.two_row_extend else None),
             )
 

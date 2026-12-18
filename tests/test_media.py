@@ -25,7 +25,7 @@ def media(tmp_path, gate_scene):
     for name, role in (("admin", "admin"), ("op", "operator"), ("guard", "security")):
         db.upsert_user(name, hash_password(PW), role)
     engine = Engine(db, EvidenceStore(tmp_path / "evidence"), bundle=make_bundle(scene_cls([])))
-    app = create_app(engine, data_dir=tmp_path)
+    app = create_app(engine, data_dir=tmp_path, firebase_enabled=False)
 
     def client(user: str) -> TestClient:
         c = TestClient(app)

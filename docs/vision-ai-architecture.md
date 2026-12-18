@@ -2,9 +2,21 @@
 
 Decisions are recorded newest first. Proposed records need the project owner's sign-off before any work.
 
+## ADR-006: Firebase administrator authentication with Supabase metadata sync
+
+**Status:** Approved and deployed as an additive backend. The 0.12.2 desktop integration is in progress.
+
+### Decision
+
+Firebase Authentication is the login provider for the configured, verified administrator UID. Supabase Postgres stores only allowlisted reviewed event metadata in `public.reviewed_event_metadata`, through the `firebase-reviewed-sync` Edge Function. The function verifies the Firebase JWT and fixes the owner UID server-side; it never trusts caller-supplied role/UID values. Offline processing remains local, with queued/retried metadata sync. This metadata integration never sends evidence photos or videos and does not enable the separate optional Worker/R2 upload feature.
+
+The Supabase migration is additive and does not alter the existing `gate_events`, device, or media tables. The service-role credential remains in Supabase-managed runtime secrets. Real user/event sync and installer validation are not yet smoke-tested; no event rows were uploaded during deployment.
+
+---
+
 ## ADR-005: Keep inference and data on the gate PC; Phase 2 sync options
 
-**Status:** Proposed (Phase 2 is not approved; nothing here is implemented)  **Date:** 2026-12-11
+**Status:** Decided in 0.11 (2026-12-17): optional, outbound-only sync to Supabase + Cloudflare R2 (a managed variant of option B), off by default; see `docs/CLOUD_VERSION.md` and `docs/CLOUD_SETUP.md`  **Date:** 2026-12-11
 **Deciders:** Project owner (SRM TRP ANPR team), campus IT for any network change
 
 ### Context
@@ -69,8 +81,9 @@ privacy and a stored secret for less setup work. A is enough while there is one 
 
 ### Action items
 
-1. [ ] Owner decides A, B or C (and whether photos leave the gate PC at all).
-2. [ ] If B or C: write the data-sharing note for campus IT, then an implementation ADR.
+1. [x] Owner decided: Supabase (sign-in, event records) and Cloudflare R2 (plate and vehicle crops; full
+   frames only if switched on), outbound only, off by default (0.11).
+2. [ ] Write the data-sharing note for campus IT before switching photo upload on at a live gate.
 
 ---
 
@@ -248,6 +261,7 @@ RetentionWorker (hourly): image/event retention and storage cap
 | `db.py` | Schema migrations, events, reviews, settings, cameras, users, sessions, audit, analytics |
 | `evidence.py` | Safe evidence storage and retention |
 | `dedup.py` | One vehicle, one passage: merges duplicate events of one camera or of the cameras of one gate |
+| `tilt.py` | Second look for tilted plates: the vehicle's picture turned by ±15°/±30° and searched again |
 | `live.py` | Live video: one shared encode per camera frame, camera grids drawn into one stream |
 | `testdata.py`, `xlsx.py` | Testing phase: trial results saved to an Excel report (plus plate photos and checked training plates) before clearing |
 | `cameras.py`, `source.py` | Camera address policy and redaction; reconnecting capture thread |

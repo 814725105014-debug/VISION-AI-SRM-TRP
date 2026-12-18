@@ -18,6 +18,7 @@ import io
 import json
 import queue
 import re
+import secrets
 import threading
 import time
 from collections.abc import AsyncIterator, Iterator
@@ -31,7 +32,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Streamin
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from vision_ai import live, testdata
+from vision_ai import __version__, live, testdata
 from vision_ai import models as model_registry
 from vision_ai.auth import (
     MIN_LOGIN_LENGTH,
@@ -44,11 +45,13 @@ from vision_ai.auth import (
     verify_password,
 )
 from vision_ai.cameras import CameraSourceError, redact, validate_source
+from vision_ai.cloud import CloudSignInError, CloudSync, cloud_sign_in, is_cloud_user
 from vision_ai.config import CameraConfig, LineConfig
 from vision_ai.db import DIRECTIONS, VEHICLE_CATEGORIES, EventQuery, start_of_day
 from vision_ai.detectors import VEHICLE_TYPES
 from vision_ai.engine import Engine, public_event
 from vision_ai.evidence import KINDS, RetentionWorker
+from vision_ai.firebase_cloud import FirebaseCloud, FirebaseError
 from vision_ai.metrics import SystemMonitor
 from vision_ai.photo import MAX_PHOTO_BYTES, PhotoError, annotate, decode_photo, read_photo
 from vision_ai.plates import normalize
@@ -125,7 +128,11 @@ class VehicleBody(BaseModel):
 
 
 class UserBody(BaseModel):
-    username: str = Field(pattern=r"^[A-Za-z0-9_.-]{3,32}$")
+    # A local name, or a campus e-mail (Firebase/Supabase sign-in checks its password).
+    username: str = Field(
+        max_length=64,
+        pattern=r"^([A-Za-z0-9_.-]{3,32}|[A-Za-z0-9_.+-]+@[A-Za-z0-9.-]+\.[A-Za-z]+)$",
+    )
     password: str | None = Field(None, max_length=256)
     role: Literal["admin", "operator", "security"] = "security"
     disabled: bool = False
@@ -137,15 +144,20 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     data_dir: Path = Path("data"),
     secure_cookies: bool = False,
     retention: RetentionWorker | None = None,
+    cloud: CloudSync | None = None,
+    firebase_enabled: bool = True,
+    firebase_client: FirebaseCloud | None = None,
 ) -> FastAPI:
     db = engine.db
+    firebase_cloud = firebase_client or (FirebaseCloud() if firebase_enabled else None)
     throttle = LoginThrottle()
     monitor = SystemMonitor(Path(data_dir))
     usage_cache = {"at": 0.0, "bytes": 0}
     setup_lock = threading.Lock()
     app = FastAPI(
-        title="VISION AI", version="0.2.0", docs_url=None, redoc_url=None, openapi_url=None
+        title="VISION AI", version=__version__, docs_url=None, redoc_url=None, openapi_url=None
     )
+    app.state.firebase_cloud = firebase_cloud
 
     @app.exception_handler(RequestValidationError)
     async def readable_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -182,6 +194,8 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         user = db.session_user(token_hash(token)) if token else None
         if not user:
             raise HTTPException(401, "Please sign in.")
+        if firebase_cloud is not None and not firebase_cloud.status()["signed_in"]:
+            raise HTTPException(401, "Sign in with Firebase to continue.")
         return user
 
     def need(role: str):
@@ -206,12 +220,27 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
 
     @app.get("/api/health")
     def health() -> dict:
-        return {"ok": True, "users_configured": db.count_users() > 0}
+        if firebase_cloud is not None:
+            configured = firebase_cloud.configured
+            return {
+                "ok": True,
+                "users_configured": configured,
+                "firebase_auth_required": True,
+                "firebase_configured": configured,
+                "cloud_sync": firebase_cloud.status(db),
+            }
+        return {
+            "ok": True,
+            "users_configured": db.count_users() > 0,
+            "firebase_auth_required": False,
+        }
 
     @app.post("/api/setup")
     def first_admin(body: SetupBody, request: Request, response: Response) -> dict:
         """Create the first administrator from the dashboard. Only while no account exists, and
         only from this PC, so nobody on the network can claim the system first."""
+        if firebase_cloud is not None:
+            raise HTTPException(410, "Create and manage accounts in Firebase Authentication.")
         # Both checks: a reverse proxy on this PC would make every client look local.
         if client_of(request) not in LOCAL_CLIENTS or request.url.hostname not in LOCAL_CLIENTS:
             raise HTTPException(403, "The first account can only be created on the gate PC itself.")
@@ -225,29 +254,64 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     @app.post("/api/login")
     def login(body: LoginBody, request: Request, response: Response) -> dict:
         client = client_of(request)
-        keys = (f"u:{body.username.lower()}", f"c:{client}")
+        username = body.username.strip().lower()
+        keys = (f"u:{username}", f"c:{client}")
         wait = throttle.blocked(*keys)
         if wait > 0:
             raise HTTPException(
                 429, f"Too many failed attempts. Try again in {int(wait // 60) + 1} min."
             )
-        user = db.get_user(body.username)
-        if not user:
-            dummy_verify(body.password)
-        ok = (
-            user is not None
-            and not user["disabled"]
-            and verify_password(body.password, user["password_hash"])
-        )
-        if not ok or user is None:
-            throttle.failure(*keys)
-            db.audit(body.username, "login_failed", {}, client)
-            raise HTTPException(401, "Wrong username or password.")
+        if firebase_cloud is not None:
+            try:
+                identity = firebase_cloud.sign_in(username, body.password)
+            except FirebaseError as exc:
+                throttle.failure(*keys)
+                message = str(exc)
+                if message in {"EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS"}:
+                    message = "Wrong email or password."
+                db.audit(username, "login_failed", {"provider": "firebase"}, client)
+                status_code = (
+                    503 if "unreachable" in message or "not configured" in message else 401
+                )
+                raise HTTPException(status_code, message) from None
+            username = identity["email"]
+            existing = db.get_user(username)
+            password_hash = None if existing else hash_password(secrets.token_urlsafe(40))
+            db.upsert_user(username, password_hash, "admin", disabled=False)
+            user = db.get_user(username)
+            firebase_cloud.start_sync(db)
+        elif is_cloud_user(engine.settings.cloud, username):
+            try:
+                user = cloud_sign_in(db, engine.settings.cloud, username, body.password)
+            except CloudSignInError as exc:
+                raise HTTPException(exc.status, exc.detail) from exc
+            if user is None or user["disabled"]:
+                throttle.failure(*keys)
+                db.audit(username, "login_failed", {"provider": "cloud"}, client)
+                raise HTTPException(401, "Wrong username or password.")
+        else:
+            user = db.get_user(body.username)
+            if not user:
+                dummy_verify(body.password)
+            ok = (
+                user is not None
+                and not user["disabled"]
+                and verify_password(body.password, user["password_hash"])
+            )
+            if not ok or user is None:
+                throttle.failure(*keys)
+                db.audit(body.username, "login_failed", {}, client)
+                raise HTTPException(401, "Wrong username or password.")
         throttle.success(*keys)
         token, hashed = new_token()
         ttl = engine.settings.security.session_hours * 3600
         db.create_session(hashed, user["username"], ttl, client)
-        db.audit(user["username"], "login", {}, client)
+        provider = (
+            "firebase"
+            if firebase_cloud
+            else ("campus_cloud" if is_cloud_user(engine.settings.cloud, username) else "local")
+        )
+        db.audit(user["username"], "login", {"provider": provider}, client)
         response.set_cookie(
             COOKIE,
             token,
@@ -264,12 +328,14 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         token = request.cookies.get(COOKIE)
         if token:
             db.delete_session(token_hash(token))
+        if firebase_cloud is not None:
+            firebase_cloud.sign_out()
         response.delete_cookie(COOKIE, path="/")
         return {"ok": True}
 
     @app.get("/api/me")
     def me(user: Security) -> dict:
-        return user
+        return {**user, **({"auth_provider": "firebase"} if firebase_cloud is not None else {})}
 
     # ---- status -----------------------------------------------------------------------------
     @app.get("/api/status")
@@ -286,7 +352,34 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         }
         out["user"] = user
         out["testing"] = engine.settings.testing.active
+        out["app_version"] = __version__
+        out["cloud"] = cloud.status() if cloud else None
+        out["cloud_sync"] = (
+            firebase_cloud.status(db)
+            if firebase_cloud is not None
+            else {
+                "provider": "disabled",
+                "signed_in": False,
+                "connected": False,
+                "last_sync_at": None,
+                "pending_events": 0,
+                "last_error": "",
+            }
+        )
         return out
+
+    @app.post("/api/cloud/smoke-test")
+    def cloud_smoke_test(_: Admin) -> dict:
+        if firebase_cloud is None:
+            raise HTTPException(503, "Firebase/Supabase sync is disabled.")
+        try:
+            firebase_cloud.smoke_test()
+        except FirebaseError as exc:
+            raise HTTPException(503, str(exc)) from None
+        return {
+            "ok": True,
+            "message": "Firebase token verified; synthetic Supabase write and cleanup succeeded.",
+        }
 
     # ---- events -----------------------------------------------------------------------------
     def event_query(  # noqa: PLR0913 - FastAPI query parameters
@@ -871,10 +964,18 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
 
     @app.get("/api/users")
     def users(_: Admin) -> list[dict]:
+        if firebase_cloud is not None:
+            raise HTTPException(403, "Manage Firebase accounts in Firebase Authentication.")
         return db.list_users()
 
     @app.post("/api/users")
     def save_user(body: UserBody, user: Admin, request: Request) -> dict:
+        if firebase_cloud is not None:
+            raise HTTPException(403, "Manage Firebase accounts in Firebase Authentication.")
+        if "@" in body.username:
+            body.username = body.username.lower()
+            if not body.password and not db.get_user(body.username):
+                body.password = new_token()[0]  # never used: the campus service checks it
         existing = db.get_user(body.username)
         demoting = (
             existing and existing["role"] == "admin" and (body.role != "admin" or body.disabled)
@@ -899,6 +1000,8 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
 
     @app.delete("/api/users/{username}")
     def delete_user(username: str, user: Admin, request: Request) -> dict:
+        if firebase_cloud is not None:
+            raise HTTPException(403, "Manage Firebase accounts in Firebase Authentication.")
         if username == user["username"]:
             raise HTTPException(422, "You cannot delete your own account.")
         target = db.get_user(username)

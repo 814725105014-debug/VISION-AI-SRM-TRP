@@ -32,3 +32,9 @@ jobs:
 
       - name: Run tests
         run: make test
+
+      - name: Cloud Worker and gate upload client tests
+        run: |
+          node --version
+          (cd cloud/worker/vision-ai-api && node --test tests/*.test.mjs)
+          uv run python cloud/gate_client/test_gate_uploader.py
