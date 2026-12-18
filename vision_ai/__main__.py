@@ -153,8 +153,8 @@ def _run(args, data_dir, models_dir) -> int:  # noqa: PLR0915 - the start-up ste
     cloud.start()
     if db.count_users() == 0:
         print(
-            "\n  No user accounts yet. Create one in another window:\n"
-            "    python -m vision_ai user add admin --role admin\n"
+            "\n  Sign in with the configured Firebase administrator account "
+            "when the dashboard opens.\n"
         )
     if not db.list_cameras():
         print(
@@ -170,6 +170,7 @@ def _run(args, data_dir, models_dir) -> int:  # noqa: PLR0915 - the start-up ste
         secure_cookies=bool(args.ssl_certfile),
         retention=retention,
         cloud=cloud,
+        firebase_enabled=True,
     )
     server = uvicorn.Server(
         uvicorn.Config(

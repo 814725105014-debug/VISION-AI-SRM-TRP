@@ -2,10 +2,7 @@
 
 ## 1. Install (once)
 
-**Windows 10/11:** download **[VISION-AI-Setup-0.10.0.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.10.0.exe)**,
-double-click it and click **Next** until **Finish**. It contains everything (Python, libraries, AI
-models): no internet, no administrator rights, nothing else to install. Windows may show *"Windows
-protected your PC"* because the setup file is not signed: click **More info → Run anyway**.
+**Windows 10/11:** the latest published installer remains **VISION-AI-Setup-0.12.1.exe**. Version **0.12.2 is in development** with Firebase authentication and Supabase metadata sync; its installer is not released yet. Do not use the 0.12.1 installer to test the 0.12.2 integration. The 0.12.1 setup contains Python, libraries and AI models; no internet or administrator rights are needed to install.
 
 **Already installed?** Run the same setup file. It finds the installed copy and **updates it in
 place**: same folder, same shortcuts, and your database, photos, cameras, users and settings in

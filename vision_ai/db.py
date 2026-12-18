@@ -5,6 +5,7 @@
 - Numbered migrations in `MIGRATIONS`, recorded in `schema_migrations`. Each runs in a transaction.
 - One connection guarded by a lock (the app writes from a handful of threads, never heavily).
 """
+# pylint: disable=too-many-lines  # schema migrations and database operations are kept together.
 
 from __future__ import annotations
 
@@ -229,6 +230,22 @@ MIGRATIONS: list[tuple[int, str, str]] = [
             error TEXT NOT NULL DEFAULT '',
             updated_at REAL NOT NULL
         );
+        """,
+    ),
+    (
+        7,
+        "Firebase-authenticated Supabase metadata outbox",
+        """
+        CREATE TABLE firebase_sync (
+            event_id TEXT PRIMARY KEY,
+            local_updated_at REAL NOT NULL DEFAULT 0,
+            last_attempt_at REAL,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            last_error TEXT NOT NULL DEFAULT '',
+            remote_exists INTEGER NOT NULL DEFAULT 0,
+            deleted INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX idx_firebase_sync_retry ON firebase_sync(last_attempt_at, local_updated_at);
         """,
     ),
 ]
@@ -755,6 +772,11 @@ class Database:
                 for r in self.query(f"SELECT * FROM events WHERE id IN ({marks})", ids)
             ]
             with self.tx() as db:
+                db.execute(
+                    "UPDATE firebase_sync SET deleted = 1 WHERE remote_exists = 1 "
+                    f"AND event_id IN ({marks})",
+                    ids,
+                )
                 db.execute(f"DELETE FROM events WHERE id IN ({marks})", ids)
         return removed
 
@@ -762,8 +784,101 @@ class Database:
         event = self.get_event(event_id)
         if event:
             with self.tx() as db:
+                db.execute(
+                    "UPDATE firebase_sync SET deleted = 1 WHERE event_id = ? AND remote_exists = 1",
+                    (event_id,),
+                )
                 db.execute("DELETE FROM events WHERE id = ?", (event_id,))
         return event
+
+    def pending_cloud_events(self, limit: int = 25, retry_after_s: float = 45.0) -> list[dict]:
+        """Eligible reviewed events and remote-delete tombstones needing a metadata sync."""
+        now = time.time()
+        cap = max(1, min(int(limit), 100))
+        retry_before = now - max(0.0, float(retry_after_s))
+        rows = self.query(
+            "SELECT e.id, e.ts, e.camera_id, e.direction, e.vehicle_type, e.plate, e.status, "
+            "e.reviewed_at, e.updated_at, COALESCE(s.remote_exists, 0) AS remote_exists, "
+            "COALESCE(s.last_attempt_at, 0) AS last_attempt_at "
+            "FROM events e LEFT JOIN firebase_sync s ON s.event_id = e.id "
+            "WHERE e.test = 0 AND ("
+            "(e.status IN ('accepted','confirmed','corrected') AND "
+            "e.updated_at > COALESCE(s.local_updated_at, 0)) OR "
+            "(e.status = 'rejected' AND COALESCE(s.remote_exists, 0) = 1 AND "
+            "e.updated_at > COALESCE(s.local_updated_at, 0))) "
+            "AND COALESCE(s.last_attempt_at, 0) <= ? "
+            "ORDER BY e.updated_at LIMIT ?",
+            (retry_before, cap),
+        )
+        out = []
+        for row in rows:
+            item = dict(row)
+            item["action"] = "delete" if item["status"] == "rejected" else "upsert"
+            out.append(item)
+        remaining = cap - len(out)
+        if remaining:
+            tombstones = self.query(
+                "SELECT s.event_id AS id, 0.0 AS ts, '' AS camera_id, '' AS direction, "
+                "'' AS vehicle_type, '' AS plate, 'rejected' AS status, NULL AS reviewed_at, "
+                "0.0 AS updated_at, s.remote_exists, s.last_attempt_at, 'delete' AS action "
+                "FROM firebase_sync s LEFT JOIN events e ON e.id = s.event_id "
+                "WHERE e.id IS NULL AND s.deleted = 1 AND s.remote_exists = 1 "
+                "AND COALESCE(s.last_attempt_at, 0) <= ? ORDER BY s.last_attempt_at LIMIT ?",
+                (retry_before, remaining),
+            )
+            out.extend(dict(row) for row in tombstones)
+        return out
+
+    def count_pending_cloud_events(self) -> int:
+        rows = self.query(
+            "SELECT COUNT(*) FROM events e LEFT JOIN firebase_sync s ON s.event_id=e.id "
+            "WHERE e.test=0 AND ((e.status IN ('accepted','confirmed','corrected') AND "
+            "e.updated_at > COALESCE(s.local_updated_at,0)) OR "
+            "(e.status='rejected' AND COALESCE(s.remote_exists,0)=1 AND "
+            "e.updated_at > COALESCE(s.local_updated_at,0)))"
+        )
+        tombstones = self.query(
+            "SELECT COUNT(*) FROM firebase_sync s LEFT JOIN events e ON e.id=s.event_id "
+            "WHERE e.id IS NULL AND s.deleted=1 AND s.remote_exists=1"
+        )
+        return int(rows[0][0]) + int(tombstones[0][0])
+
+    def note_cloud_attempt(self, event_id: str) -> None:
+        with self.tx() as db:
+            db.execute(
+                "INSERT INTO firebase_sync(event_id,last_attempt_at,attempts) VALUES(?,?,1) "
+                "ON CONFLICT(event_id) DO UPDATE SET last_attempt_at=excluded.last_attempt_at, "
+                "attempts=firebase_sync.attempts+1,last_error=''",
+                (event_id, time.time()),
+            )
+
+    def note_cloud_error(self, event_id: str, message: str) -> None:
+        # Error text is bounded and Firebase tokens/credentials are never included by the client.
+        with self.tx() as db:
+            db.execute(
+                "UPDATE firebase_sync SET last_error=? WHERE event_id=?",
+                (str(message)[:160], event_id),
+            )
+
+    def mark_cloud_synced(
+        self, event_id: str, local_updated_at: float, *, deleted: bool = False
+    ) -> None:
+        with self.tx() as db:
+            db.execute(
+                "INSERT INTO firebase_sync(event_id,local_updated_at,last_attempt_at,last_error,"
+                "remote_exists,deleted) VALUES(?,?,?,?,?,?) "
+                "ON CONFLICT(event_id) DO UPDATE SET local_updated_at=excluded.local_updated_at, "
+                "last_attempt_at=excluded.last_attempt_at,last_error='', "
+                "remote_exists=excluded.remote_exists,deleted=excluded.deleted",
+                (
+                    event_id,
+                    float(local_updated_at),
+                    time.time(),
+                    "",
+                    int(not deleted),
+                    int(deleted),
+                ),
+            )
 
     # ---- reviews ----------------------------------------------------------------------------
     def add_review(self, review: dict) -> None:

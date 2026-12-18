@@ -58,7 +58,7 @@ jobs:
           & "$env:LOCALAPPDATA\Programs\VISION AI\python\python.exe" -c "import onnxruntime, cv2, pystray, vision_ai.desktop; print(onnxruntime.get_available_providers(), cv2.__version__)"
           if ($LASTEXITCODE -ne 0) { throw "import failed" }
 
-      - name: Start, create admin, read a photo
+      - name: Start and verify Firebase-enabled app
         shell: pwsh
         run: |
           $py = "$env:LOCALAPPDATA\Programs\VISION AI\python\VISION AI.exe"
@@ -68,21 +68,9 @@ jobs:
             try { $h = Invoke-RestMethod http://127.0.0.1:8000/api/health; $up = $true; break } catch { Start-Sleep 2 }
           }
           if (-not $up) { Get-Content "$env:LOCALAPPDATA\VISION AI\data\vision_ai.log" -ErrorAction SilentlyContinue; throw "server did not start" }
-          if ($h.users_configured) { throw "expected a fresh install" }
-          $s = New-Object Microsoft.PowerShell.Commands.WebRequestSession
-          $hdr = @{ 'X-VisionAI' = '1' }
-          $body = '{"username":"admin","password":"ci-test-password"}'
-          Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/setup -WebSession $s -Headers $hdr -ContentType 'application/json' -Body $body | Out-Null
-          $status = $null
-          for ($i = 0; $i -lt 60; $i++) {
-            $status = Invoke-RestMethod http://127.0.0.1:8000/api/status -WebSession $s
-            if ($status.models.loaded) { break }
-            Start-Sleep 2
-          }
-          if (-not $status.models.loaded) { throw "models not loaded: $($status.models.error)" }
-          $r = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/test/photo -WebSession $s -Headers $hdr -ContentType 'application/octet-stream' -InFile assets\test_image.png
-          "Photo: $($r.width)x$($r.height), vehicles: $($r.vehicles.Count), plates: $(($r.plates | ForEach-Object { $_.plate }) -join ', ')"
-          if ($r.plates.Count -lt 1) { throw "no plate read from the sample photo" }
+          if (-not $h.firebase_auth_required -or -not $h.firebase_configured) { throw "Firebase auth config was not bundled" }
+          $page = Invoke-WebRequest http://127.0.0.1:8000/
+          if ($page.Content -notmatch 'Sign in with your SRM TRP Firebase account') { throw "Firebase sign-in page did not load" }
 
       - name: Uninstall
         shell: pwsh

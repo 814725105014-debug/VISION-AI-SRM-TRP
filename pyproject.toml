@@ -1,6 +1,6 @@
 [project]
 name = "vision-ai"
-version = "0.12.1"
+version = "0.12.2"
 description = "VISION AI: local campus gate ANPR (vehicle detection, tracking, plate OCR, entry/exit log), built on fast-alpr."
 authors = [{ name = "ankandrew", email = "61120139+ankandrew@users.noreply.github.com" }]
 requires-python = ">=3.10,<4.0"

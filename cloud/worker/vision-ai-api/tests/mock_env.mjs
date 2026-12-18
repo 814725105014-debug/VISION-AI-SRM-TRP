@@ -283,4 +283,3 @@ export async function call(world, method, path, { headers = {}, body } = {}) {
 export function addUser(world, token, appMetadata) {
   world.users.set(token, { id: randomUUID(), email: "admin@srmtrp.edu", app_metadata: appMetadata });
 }
-

@@ -95,7 +95,7 @@ def app(tmp_path, gate_scene):
     evidence = EvidenceStore(tmp_path / "evidence")
     engine = Engine(db, evidence, bundle=make_bundle(scene_cls([])))
     engine.apply_settings(Settings.model_validate({"cloud": CFG.model_dump()}))
-    yield TestClient(create_app(engine, data_dir=tmp_path)), db
+    yield TestClient(create_app(engine, data_dir=tmp_path, firebase_enabled=False)), db
     engine.stop()
 
 
@@ -341,7 +341,7 @@ def fb_app(tmp_path, gate_scene):
     evidence = EvidenceStore(tmp_path / "evidence")
     engine = Engine(db, evidence, bundle=make_bundle(scene_cls([])))
     engine.apply_settings(Settings.model_validate({"cloud": FB.model_dump()}))
-    yield TestClient(create_app(engine, data_dir=tmp_path)), db, engine
+    yield TestClient(create_app(engine, data_dir=tmp_path, firebase_enabled=False)), db, engine
     engine.stop()
 
 

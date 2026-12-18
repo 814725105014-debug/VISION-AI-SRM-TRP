@@ -11,6 +11,8 @@ without those in the normal browser. Output goes to `data/vision_ai.log`.
 
     pythonw -m vision_ai.desktop [--data-dir DIR] [--models-dir DIR] [--port 8000] [--browser]
 """
+
+# pylint: disable=import-error  # pystray and webview are optional platform extras.
 # pylint: disable=import-outside-toplevel  # optional GUI modules load only when available
 
 from __future__ import annotations

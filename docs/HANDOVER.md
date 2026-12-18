@@ -1,5 +1,12 @@
 # Hand-over: continuing Phase 1.5
 
+> **Current update (2026-12-16):** Development has advanced to VISION AI 0.12.2 on Arena branch
+> `arena/53e346a6-vision-ai-srm-trp`, fast-forwarded from 0.9.0 through upstream 0.12.1. Firebase
+> Authentication + Supabase reviewed-metadata sync is implemented; Supabase migration/Edge Function
+> are active. Verification: 271 Python tests passed, 4 skipped; 49 Worker tests passed. No real event
+> data/media was uploaded. The 0.12.2 Windows installer and real auth/sync smoke test remain undone.
+> Pre-update working-tree changes are preserved in the local Git stash.
+
 Paste everything below the line into your coding assistant on the new machine to continue.
 
 ---
@@ -102,6 +109,8 @@ original MIT library: keep it unchanged with its licence.
 - All inference stays local on the gate PC; keep the API on localhost by default; never expose it to
   the internet; no secrets in the repo.
 - No face recognition or unrelated personal surveillance.
-- Do not start Firebase integration or Phase 2 without my explicit approval.
+- Firebase Authentication + Supabase metadata backend was approved. The Supabase metadata table and
+  Firebase-token-verifying Edge Function were deployed on 2026-12-16; no real event rows were uploaded.
+  Photos/videos remain local. The desktop installer and real sign-in/sync smoke test remain outstanding.
 
 Start by running the tests, then summarise the open items and ask which one to take next.
