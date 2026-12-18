@@ -75,13 +75,13 @@ def test_deblur_variant_is_used_only_for_blurred_crops():
     sharp = plate(0.0)
     soft = cv2.GaussianBlur(sharp, (0, 0), 2.5)
     r = Recorder()
-    r.read(sharp, low_light_enhance=False, deblur=True)
+    r.read(sharp, low_light_enhance=False, deblur=True, blur_restore=False)
     assert len(r.seen) == 1  # a sharp crop is not sharpened again
     r = Recorder()
-    r.read(soft, low_light_enhance=False, deblur=True)
+    r.read(soft, low_light_enhance=False, deblur=True, blur_restore=False)
     assert len(r.seen) == 2 and np.array_equal(r.seen[1], deblur_crop(soft))
     r = Recorder()
-    r.read(soft, low_light_enhance=False, deblur=False)
+    r.read(soft, low_light_enhance=False, deblur=False, blur_restore=False)
     assert len(r.seen) == 1
 
 

@@ -49,6 +49,7 @@ class OcrSettings(_Section):
     # (Two-row-shaped plate boxes use 0.6x this width: same character size.)
     min_plate_width_px: int = Field(60, ge=8, le=1000)
     min_sharpness: float = Field(10.0, ge=0.0, le=5000.0)  # variance of Laplacian; 0 disables
+    blur_restore: bool = True  # compare a 2x edge-enhanced view of soft crops during OCR
     low_light_enhance: bool = True
     # Gentle CLAHE on plate crops with headlight or sun glare, before reading.
     contrast_boost: bool = True
@@ -74,6 +75,7 @@ class OcrSettings(_Section):
         """The keyword arguments of PlateReader.read that come from these settings."""
         return {
             "indian_repair": self.indian_repair,
+            "blur_restore": self.blur_restore,
             "low_light_enhance": self.low_light_enhance,
             "contrast_boost": self.contrast_boost,
             "deblur": self.deblur,

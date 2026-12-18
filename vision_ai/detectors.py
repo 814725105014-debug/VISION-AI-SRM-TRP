@@ -26,6 +26,7 @@ from vision_ai.imaging import (
     deblur_crop,
     enhance_low_light,
     has_glare,
+    restore_blur_for_ocr,
     sharpness,
     split_rows,
     suppress_glare,
@@ -292,6 +293,7 @@ class PlateReader:
         *,
         det_conf: float = 0.0,
         indian_repair: bool = True,
+        blur_restore: bool = True,
         low_light_enhance: bool = True,
         contrast_boost: bool = False,
         deblur: bool = False,
@@ -318,6 +320,8 @@ class PlateReader:
         variants: list[tuple[str, list[np.ndarray]]] = [("single", [plate_img])]
         if glary:  # headlight glare at night / IR: compress the hot spot before reading
             variants.append(("glare", [suppress_glare(plate_img)]))
+        if blur_restore and 0.5 < sharp < 100.0:
+            variants.append(("blur_restored", [restore_blur_for_ocr(plate_img)]))
         if deblur and sharp < deblur_sharpness:  # fast-moving vehicle: sharpen the blur
             variants.append(("sharpened", [deblur_crop(plate_img)]))
         if low_light_enhance and brightness(plate_img) < low_light_brightness:

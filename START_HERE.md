@@ -2,7 +2,7 @@
 
 ## 1. Install (once)
 
-**Windows 10/11:** the latest published installer remains **VISION-AI-Setup-0.12.1.exe**. Version **0.13.0 is in development** with faster gate processing, deblur, night glare handling and front/rear view; its installer is not released yet. The 0.12.1 setup contains Python, libraries and AI models; no internet or administrator rights are needed to install.
+**Windows 10/11:** version **0.14.2** adds faster gate processing, deblur, night glare handling and front/rear view; its installer **VISION-AI-Setup-0.14.2.exe** is on the [releases page](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases) (built by the release workflow), next to 0.14.1. The setup contains Python, libraries and AI models; no internet or administrator rights are needed to install.
 
 **Already installed?** Run the same setup file. It finds the installed copy and **updates it in
 place**: same folder, same shortcuts, and your database, photos, cameras, users and settings in

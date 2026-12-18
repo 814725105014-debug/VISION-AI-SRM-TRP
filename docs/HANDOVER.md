@@ -1,11 +1,10 @@
 # Hand-over: continuing Phase 1.5
 
-> **Current update (2026-12-18):** VISION AI 0.13.0 adds faster gate processing (12 fps busy / 8 fps
-> idle), short fast tracks kept (2 hits, 0.2 s), deblur OCR variant for fast vehicles, night IR
-> headlight glare suppression, front/rear view per vehicle, duplicate merge when the state code is
-> lost, and a vehicle photo always saved when no plate is read. Tested on real gate footage from the
-> Drive folder; 287 Python tests pass. See `docs/reports/VISION_AI_v0.13_Update.md`. No 0.13.0
-> Windows installer is built yet.
+> **Current update (2026-12-18):** VISION AI 0.14.2 (on top of 0.14.1) adds faster gate processing
+> (12 fps busy / 8 fps idle), short fast tracks kept (2 hits, 0.2 s), deblur OCR variant for fast
+> vehicles, night IR headlight glare suppression, front/rear view per vehicle, duplicate merge when
+> the state code is lost, and a vehicle photo always saved when no plate is read. Tested on real
+> gate footage from the Drive folder. See `docs/reports/VISION_AI_v0.14.2_Update.md`.
 >
 > **Earlier update (2026-12-16):** Development has advanced to VISION AI 0.12.2 on Arena branch
 > `arena/53e346a6-vision-ai-srm-trp`, fast-forwarded from 0.9.0 through upstream 0.12.1. Firebase

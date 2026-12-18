@@ -250,6 +250,16 @@ MIGRATIONS: list[tuple[int, str, str]] = [
     ),
     (
         8,
+        "Firebase staff account roster",
+        """
+        ALTER TABLE users ADD COLUMN firebase_uid TEXT;
+        ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0;
+        CREATE UNIQUE INDEX idx_users_firebase_uid
+            ON users(firebase_uid) WHERE firebase_uid IS NOT NULL;
+        """,
+    ),
+    (
+        9,
         "front or rear view of each vehicle",
         # "front" (vehicle coming towards the camera), "rear" (driving away) or empty.
         """
@@ -533,7 +543,9 @@ class Database:
         return [
             dict(r)
             for r in self.query(
-                "SELECT username, role, disabled, created_at, last_login FROM users "
+                "SELECT username, role, disabled, created_at, last_login, "
+                "firebase_uid, email_verified "
+                "FROM users "
                 "ORDER BY username"
             )
         ]
@@ -547,7 +559,14 @@ class Database:
         return int(self.query(sql, args)[0][0])
 
     def upsert_user(
-        self, username: str, password_hash: str | None, role: str, disabled: bool = False
+        self,
+        username: str,
+        password_hash: str | None,
+        role: str,
+        disabled: bool = False,
+        *,
+        firebase_uid: str | None = None,
+        email_verified: bool | None = None,
     ) -> None:
         if role not in ROLES:
             raise ValueError(f"role must be one of {ROLES}")
@@ -561,8 +580,16 @@ class Database:
                     )
                     db.execute("DELETE FROM sessions WHERE username = ?", (username,))
                 db.execute(
-                    "UPDATE users SET role = ?, disabled = ? WHERE username = ?",
-                    (role, int(disabled), username),
+                    "UPDATE users SET role = ?, disabled = ?, "
+                    "firebase_uid = COALESCE(?, firebase_uid), "
+                    "email_verified = COALESCE(?, email_verified) WHERE username = ?",
+                    (
+                        role,
+                        int(disabled),
+                        firebase_uid,
+                        None if email_verified is None else int(email_verified),
+                        username,
+                    ),
                 )
                 if disabled:
                     db.execute("DELETE FROM sessions WHERE username = ?", (username,))
@@ -570,9 +597,17 @@ class Database:
                 if not password_hash:
                     raise ValueError("a new user needs a password")
                 db.execute(
-                    "INSERT INTO users (username, password_hash, role, disabled, created_at) "
-                    "VALUES (?,?,?,?,?)",
-                    (username, password_hash, role, int(disabled), time.time()),
+                    "INSERT INTO users (username, password_hash, role, disabled, created_at, "
+                    "firebase_uid, email_verified) VALUES (?,?,?,?,?,?,?)",
+                    (
+                        username,
+                        password_hash,
+                        role,
+                        int(disabled),
+                        time.time(),
+                        firebase_uid,
+                        int(bool(email_verified)),
+                    ),
                 )
 
     def delete_user(self, username: str) -> bool:

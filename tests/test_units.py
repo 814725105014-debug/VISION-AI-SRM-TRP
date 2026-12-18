@@ -380,7 +380,26 @@ def test_extended_plate_crop_covers_the_area_below_the_box():
 def test_ocr_defaults_follow_validation():
     o = Settings().ocr
     # pylint: disable-next=no-member  # pydantic field defaults confuse pylint's inference
-    assert (o.ocr_model, o.min_plate_width_px, o.two_row_extend) == ("cct-xs-in", 60, True)
+    assert (o.ocr_model, o.min_plate_width_px, o.two_row_extend, o.blur_restore) == (
+        "cct-xs-in",
+        60,
+        True,
+        True,
+    )
+    assert o.read_options()["blur_restore"] is True  # pylint: disable=no-member
+
+
+def test_blur_restoration_creates_upscaled_copy():
+    import numpy as np
+
+    from vision_ai.imaging import restore_blur_for_ocr
+
+    image = np.zeros((20, 80, 3), np.uint8)
+    image[:, 25:50] = 150
+    before = image.copy()
+    restored = restore_blur_for_ocr(image)
+    assert restored.shape == (40, 160, 3)
+    assert np.array_equal(image, before)
 
 
 def test_partial_top_row_reads_do_not_outvote_the_full_plate():

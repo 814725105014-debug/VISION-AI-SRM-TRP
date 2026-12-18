@@ -4,7 +4,7 @@
 
 ## ⬇️ Download for Windows
 
-**Latest published installer: [VISION-AI-Setup-0.12.1.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe)** (97 MB, Windows 10/11, 64-bit). Version 0.13.0 (fast gate speed, deblur, night glare, front/rear view, better duplicate merge) is in development; no 0.13.0 installer has been released yet.
+**Latest published installer: [VISION-AI-Setup-0.14.1.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.1/VISION-AI-Setup-0.14.1.exe)** (Windows 10/11, 64-bit). Version 0.14.2 (faster gate, deblur, night glare, front/rear view, better duplicate merge) is released on the [releases page](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases); its setup file is built by the release workflow.
 
 Double-click it. On a PC without VISION AI it **installs** it; on a PC that already has it, it
 **updates** that copy in place and keeps every recorded vehicle, photo, camera, user and setting.
@@ -22,8 +22,9 @@ The newest version is at the top. To see which version a PC runs: **Settings →
 
 | Version | Date | What changed | Setup file | Details |
 |---|---|---|---|---|
-| **0.13.0** (in development) | 2026-12-18 | Faster gate processing (12 fps busy / 8 fps idle), keep short fast tracks, deblur variant for fast vehicles, night IR headlight glare boost, front/rear view of each vehicle, duplicate merge when the state code is lost, vehicle photo always saved when no plate is read, calmer console colours | — | [report](docs/reports/VISION_AI_v0.13_Update.md) |
-| 0.12.2 (in development) | — | Firebase Authentication for the fixed verified admin UID; reviewed-event metadata sync to Supabase with offline queue, without media uploads. Installer and real sign-in test not yet complete | — | [report](docs/reports/VISION_AI_v0.12.2_Update.md) |
+| **0.14.2** | 2026-12-18 | Faster gate processing (12 fps busy / 8 fps idle), keep short fast tracks, deblur variant for fast vehicles, night IR headlight glare boost, front/rear view of each vehicle, duplicate merge when the state code is lost, vehicle photo always saved when no plate is read, calmer console colours | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.2/VISION-AI-Setup-0.14.2.exe) | [report](docs/reports/VISION_AI_v0.14.2_Update.md) |
+| 0.14.1 | 2026-12-16 | Firebase staff accounts with verified-email sign-in and installation roles; blur-aware OCR enhancement for soft plate crops; shared device settings clarified | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.1/VISION-AI-Setup-0.14.1.exe) | [report](docs/reports/VISION_AI_v0.14.1_Update.md) |
+| 0.12.2 | 2026-12-16 | Firebase Authentication for the fixed verified admin UID; reviewed-event metadata sync to Supabase with offline queue, without media uploads | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.12.2/VISION-AI-Setup-0.12.2.exe) | [report](docs/reports/VISION_AI_v0.12.2_Update.md) |
 | 0.12.1 (latest published) | 2026-12-17 | Opening VISION AI twice while it loads brings the first window forward instead of an error; the log names the version | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |
 | 0.12.0 | 2026-12-17 | VISION AI in its own program window (not a browser); closing it keeps recording; sign-in with Firebase e-mail accounts, approved and given roles by the administrator | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.0.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |
 | 0.11.0 | 2026-12-17 | Headlight and sun glare: plate contrast boost (night, rain and fog measured); optional campus e-mail sign-in (Supabase) and photo upload (Cloudflare R2) | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.11.0.exe) | [report](docs/reports/VISION_AI_v0.11_Update.md) |

@@ -1,8 +1,8 @@
-# VISION AI 0.13.0: fast gate, deblur, night glare, front/rear view
+# VISION AI 0.14.2: fast gate, deblur, night glare, front/rear view
 
 Date: 2026-12-18
 
-This update is built from the real gate footage in the shared Drive folder (GATE FOOTAGES:
+This update builds on 0.14.1 (Firebase staff accounts, blur-aware OCR) and is built from the real gate footage in the shared Drive folder (GATE FOOTAGES:
 day gate clips, a 148 s gate montage, 4K clips, and night grayscale IR phone recordings), plus
 the existing test suite (287 passed, 1 skipped).
 
@@ -86,6 +86,5 @@ stream is still needed for that.
 - No model was retrained: the footage has no ground-truth plate labels, and project rules forbid
   training on unverified OCR output. A labelled set (from the review queue corrections or
   `python -m vision_ai export-verified`) is needed first.
-- The 0.13.0 Windows installer is not built (needs the Linux installer toolchain); no installer
-  was uploaded.
+- The 0.14.2 Windows installer is built by the GitHub release workflow on the `v0.14.2` tag.
 - The dashboard change (palette, view text) was syntax-checked, not viewed in a browser.
