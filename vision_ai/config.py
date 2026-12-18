@@ -21,7 +21,8 @@ class _Section(BaseModel):
 
 
 class DetectionSettings(_Section):
-    vehicle_model: Literal["yolox-nano", "yolox-tiny"] = "yolox-nano"
+    # Accuracy-first default: tiny has more capacity than nano but costs about 5x the compute.
+    vehicle_model: Literal["yolox-nano", "yolox-tiny"] = "yolox-tiny"
     vehicle_conf: float = Field(0.35, ge=0.05, le=0.95)
     vehicle_iou: float = Field(0.45, ge=0.1, le=0.9)
     # COCO labels the vehicle detector may report. "bicycle" is off by default (no plates).
@@ -33,6 +34,9 @@ class DetectionSettings(_Section):
     # not vehicles (poles, planters). "none" keeps only the COCO labels.
     vehicle_type_model: Literal["vehicle-type-in", "none"] = "vehicle-type-in"
     plate_conf: float = Field(0.40, ge=0.05, le=0.95)
+    # Search overlapping image tiles as a second scale for small/distant plates. Improves their
+    # pixel footprint at the cost of up to four additional plate-detector passes per frame.
+    plate_tiled_search: bool = True
     provider: Provider = "auto"
     motion_gate: bool = True  # skip inference when nothing moves and no vehicle is tracked
     motion_threshold: float = Field(0.004, ge=0.0, le=0.2)  # share of changed pixels

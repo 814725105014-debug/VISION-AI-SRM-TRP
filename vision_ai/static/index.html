@@ -1485,8 +1485,8 @@ async function showSettings(which){
   catch (e){ body.replaceChildren(h("p", {class: "result bad", text: e.message})); }
 }
 const LABELS = {
-  vehicle_model: "Vehicle model", vehicle_conf: "Vehicle confidence threshold", vehicle_iou: "Vehicle NMS IoU", vehicle_classes: "Vehicle classes (comma separated)",
-  plate_model: "Plate model", plate_conf: "Plate confidence threshold", provider: "Inference device", motion_gate: "Skip inference when nothing moves",
+  vehicle_model: "Vehicle model (tiny is more accurate, slower)", vehicle_conf: "Vehicle confidence threshold", vehicle_iou: "Vehicle NMS IoU", vehicle_classes: "Vehicle classes (comma separated)",
+  plate_model: "Plate model", plate_conf: "Plate confidence threshold", plate_tiled_search: "Extra overlapping plate search for small plates (slower)", provider: "Inference device", motion_gate: "Skip inference when nothing moves",
   motion_threshold: "Motion threshold", plate_only_tracks: "Track plates seen without a vehicle box", ocr_model: "OCR model",
   min_plate_width_px: "Minimum plate width (px)", min_sharpness: "Minimum sharpness (0 = off)", blur_restore: "Blur recovery for OCR (upscale and sharpen soft crops)", low_light_enhance: "Enhance dark plates",
   contrast_boost: "Boost plate contrast (headlight and sun glare)",

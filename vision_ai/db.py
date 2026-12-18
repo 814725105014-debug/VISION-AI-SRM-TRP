@@ -258,6 +258,19 @@ MIGRATIONS: list[tuple[int, str, str]] = [
             ON users(firebase_uid) WHERE firebase_uid IS NOT NULL;
         """,
     ),
+    (
+        9,
+        "accuracy-first detector defaults",
+        # Move installations that still have the original nano/default thresholds to tiny. Preserve
+        # deliberate nano selections when their confidence or IoU values were customized.
+        """
+        UPDATE settings SET value = json_set(value, '$.detection.vehicle_model', 'yolox-tiny')
+        WHERE key = 'app'
+          AND json_extract(value, '$.detection.vehicle_model') = 'yolox-nano'
+          AND json_extract(value, '$.detection.vehicle_conf') = 0.35
+          AND json_extract(value, '$.detection.vehicle_iou') = 0.45;
+        """,
+    ),
 ]
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]

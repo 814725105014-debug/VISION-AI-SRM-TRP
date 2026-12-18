@@ -859,6 +859,7 @@ class Engine:
             d.vehicle_iou,
             tuple(d.vehicle_classes),
             d.plate_conf,
+            d.plate_tiled_search,
         )
 
     def load_models(self) -> None:

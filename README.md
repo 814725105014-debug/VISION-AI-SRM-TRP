@@ -83,6 +83,13 @@ per-character confidence, and unreadable/not-detected status. A format-valid fla
 not proof that a plate was read correctly or an event was accepted. A still image cannot establish IN/OUT
 direction; use `replay` for videos and camera-passage events.
 
+The app's existing OCR default is already the India-tuned `cct-xs-in`; scanning uses that same reader.
+Detection defaults are now accuracy-first: YOLOX-tiny for vehicles and a full-frame plus overlapping-tile
+search for small plates. Both cost more compute (the vehicle model is about 5× YOLOX-nano; tiled plate
+search can add four detector passes). You can switch to YOLOX-nano or turn off tiled search in Settings
+if your gate PC cannot keep up. These changes are intended to improve small-object detection but still
+need evaluation on labeled footage from your camera before making an accuracy claim.
+
 Add cameras in the dashboard (*Settings → Cameras*): an Android phone running IP Webcam
 (`192.168.1.7:8080`), DroidCam, an RTSP CCTV camera on the local network, a USB webcam (`0`), or `demo`.
 

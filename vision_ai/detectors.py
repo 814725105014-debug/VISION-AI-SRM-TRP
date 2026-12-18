@@ -199,12 +199,18 @@ class PlateDetector:
     """YOLOv9-t licence-plate detector (open-image-models, MIT), loaded from a local file."""
 
     def __init__(
-        self, model_path: str | Path, *, conf: float = 0.4, providers: list[str] | None = None
+        self,
+        model_path: str | Path,
+        *,
+        conf: float = 0.4,
+        providers: list[str] | None = None,
+        tiled_search: bool = False,
     ) -> None:
         from open_image_models import create_detector  # noqa: PLC0415
 
         self.name = "yolo-v9-t-384-plate"
         self.conf = conf
+        self.tiled_search = tiled_search
         self._det = create_detector(
             Path(model_path),
             backend="yolo_v9",
@@ -216,11 +222,44 @@ class PlateDetector:
 
     def predict(self, frame: np.ndarray) -> list[Detection]:
         h, w = frame.shape[:2]
+        out = self._predict_region(frame, 0, 0, w, h)
+        # A 384px detector sees a tiny plate poorly when the entire 1080p scene is squeezed into
+        # its input. Overlapping 60%-sized tiles enlarge plate pixels without changing the model.
+        # Keep the full-frame pass for context and use NMS to merge tile duplicates.
+        if self.tiled_search and (w >= 512 or h >= 384):
+            tile_w, tile_h = min(w, int(w * 0.6)), min(h, int(h * 0.6))
+            xs = sorted({0, w - tile_w})
+            ys = sorted({0, h - tile_h})
+            for y0 in ys:
+                for x0 in xs:
+                    out.extend(
+                        self._predict_region(
+                            frame[y0 : y0 + tile_h, x0 : x0 + tile_w],
+                            x0,
+                            y0,
+                            w,
+                            h,
+                        )
+                    )
+        if len(out) < 2:
+            return out
+        boxes = np.asarray([d.box for d in out], dtype=np.float32)
+        scores = np.asarray([d.confidence for d in out], dtype=np.float32)
+        return [out[i] for i in _nms(boxes, scores, 0.5)]
+
+    def _predict_region(
+        self, image: np.ndarray, x_offset: int, y_offset: int, frame_w: int, frame_h: int
+    ) -> list[Detection]:
         out = []
-        dets: list[Any] = self._det.predict(frame)  # one image in, one flat list out
+        dets: list[Any] = self._det.predict(image)  # one image in, one flat list out
         for d in dets:
             b = d.bounding_box
-            box = (max(0, int(b.x1)), max(0, int(b.y1)), min(w, int(b.x2)), min(h, int(b.y2)))
+            box = (
+                max(0, int(b.x1) + x_offset),
+                max(0, int(b.y1) + y_offset),
+                min(frame_w, int(b.x2) + x_offset),
+                min(frame_h, int(b.y2) + y_offset),
+            )
             if box[2] > box[0] and box[3] > box[1] and d.confidence >= self.conf:
                 out.append(Detection(box, float(d.confidence), "plate"))
         return out
@@ -455,7 +494,12 @@ def load_models(
         classes=settings_detection.vehicle_classes,
         providers=providers,
     )
-    plate = PlateDetector(p_paths["onnx"], conf=settings_detection.plate_conf, providers=providers)
+    plate = PlateDetector(
+        p_paths["onnx"],
+        conf=settings_detection.plate_conf,
+        providers=providers,
+        tiled_search=getattr(settings_detection, "plate_tiled_search", False),
+    )
     reader = PlateReader(o_paths["onnx"], o_paths["config"], name=o_name, providers=providers)
     tags = [
         models.version_tag(v_name, model_dir),
