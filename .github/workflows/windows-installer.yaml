@@ -96,13 +96,15 @@ jobs:
       - name: Create GitHub release with installer
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}  # this job has no checkout, so gh cannot guess the repo
         run: |
           # The Release workflow publishes the same release (wheel + sdist); whichever finishes
           # first creates it, the other uploads its files into it.
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" VISION-AI-Setup-*.exe VISION-AI-Setup-*.exe.sha256 --clobber
+          files=(VISION-AI-Setup-*.exe VISION-AI-Setup-*.exe.sha256)
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${files[@]}" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" VISION-AI-Setup-*.exe VISION-AI-Setup-*.exe.sha256 \
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" "${files[@]}" \
               --title "VISION AI $GITHUB_REF_NAME" \
               --generate-notes
           fi
