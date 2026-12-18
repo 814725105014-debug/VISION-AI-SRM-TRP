@@ -9,6 +9,8 @@ tools/validation/motion_eval.py (results in docs/reports/VISION_AI_v0.13_Update.
 
 from __future__ import annotations
 
+from typing import Any
+
 import cv2
 import numpy as np
 import pytest
@@ -298,13 +300,13 @@ def test_is_fast_measures_speed_against_the_vehicle_own_width():
     assert _is_fast(track(40, 50), 1.0)  # a small, distant vehicle at the same speed
 
 
-def _pipeline_with_reader(reader) -> object:
+def _pipeline_with_reader(reader: Any) -> Any:
     from types import SimpleNamespace
 
     from vision_ai.engine import CameraPipeline, PipelineStats
     from vision_ai.metrics import StageTimer
 
-    pipe = CameraPipeline.__new__(CameraPipeline)
+    pipe: Any = CameraPipeline.__new__(CameraPipeline)
     pipe.stats = PipelineStats()
     pipe.timer = StageTimer()
     pipe.bundle = SimpleNamespace(reader=reader)
