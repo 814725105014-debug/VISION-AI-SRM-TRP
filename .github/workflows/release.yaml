@@ -47,11 +47,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check package version matches tag
-        id: check-version
-        uses: samuelcolvin/check-python-version@v4.1
-        with:
-          version_file_path: 'pyproject.toml'
+      - name: Check package version matches release tag
+        env:
+          tag: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -n 1)
+          test "$tag" = "v$version" || { echo "tag $tag does not match package version $version"; exit 1; }
 
       - uses: actions/download-artifact@v4
         with:
