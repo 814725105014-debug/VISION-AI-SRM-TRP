@@ -39,8 +39,9 @@ compared after a model change.
   O↔0 in positions where only a digit is allowed) and never auto-accepts a plate that does not match an
   Indian format (configurable).
 - **Two-row plates** (common on two-wheelers) are tried both as one image and split into two rows; the
-  better-scoring reading is used. **Dark plates** are also tried with contrast enhancement. Neither path has
-  been verified on real gate footage yet.
+  better-scoring reading is used. **Dark plates** are also tried with contrast enhancement. Soft crops get a
+  second OCR view enlarged 2× and mildly sharpened; this is not generative deblurring and cannot recover detail
+  missing from the source. It is configurable under Settings → Blur recovery for OCR. Not yet verified on gate footage.
 - No perspective correction is applied; steep camera angles reduce accuracy.
 
 ## Improving accuracy later (without training on unverified data)

@@ -57,14 +57,12 @@ class FirebaseCloud:
         self._pending = 0
 
     @property
+    def auth_configured(self) -> bool:
+        return bool(FIREBASE_API_KEY and FIREBASE_PROJECT_ID and FIREBASE_ADMIN_UID)
+
+    @property
     def configured(self) -> bool:
-        return bool(
-            FIREBASE_API_KEY
-            and FIREBASE_PROJECT_ID
-            and FIREBASE_ADMIN_UID
-            and SUPABASE_URL
-            and SUPABASE_PUBLISHABLE_KEY
-        )
+        return bool(self.auth_configured and SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY)
 
     def _http_json(self, url: str, payload: dict[str, Any], *, token: str = "") -> dict[str, Any]:
         headers = {"content-type": "application/json"}
@@ -92,18 +90,27 @@ class FirebaseCloud:
                 "INVALID_LOGIN_CREDENTIALS",
                 "USER_DISABLED",
                 "EMAIL_EXISTS",
+                "INVALID_EMAIL",
+                "WEAK_PASSWORD",
+                "OPERATION_NOT_ALLOWED",
                 "INVALID_ID_TOKEN",
                 "TOKEN_EXPIRED",
                 "PROJECT_NOT_FOUND",
                 "PERMISSION_DENIED",
                 "NOT_FOUND",
             }
-            if code == "PERMISSION_DENIED":
-                message = "Supabase sync rejected access"
-            elif code == "NOT_FOUND":
-                message = "Firebase authentication request target was not found"
-            else:
-                message = code if code in safe_codes else "Firebase request failed"
+            messages = {
+                "PERMISSION_DENIED": "Supabase sync rejected access",
+                "NOT_FOUND": "Firebase authentication request target was not found",
+                "EMAIL_EXISTS": "A Firebase account already uses this email",
+                "INVALID_EMAIL": "Enter a valid email address",
+                "WEAK_PASSWORD": "Firebase rejected the password; choose a stronger password",
+                "OPERATION_NOT_ALLOWED": (
+                    "Enable Firebase email/password sign-in in project settings"
+                ),
+                "USER_DISABLED": "This Firebase account is disabled",
+            }
+            message = messages.get(code, code if code in safe_codes else "Firebase request failed")
             raise FirebaseError(message) from None
         except (urllib.error.URLError, TimeoutError, OSError):
             raise FirebaseError("Firebase is unreachable; check the internet connection") from None
@@ -111,8 +118,8 @@ class FirebaseCloud:
             raise FirebaseError("Firebase returned an invalid response") from None
 
     def sign_in(self, email: str, password: str) -> dict[str, str]:
-        """Sign in and verify email + immutable admin UID before issuing local admin access."""
-        if not self.configured:
+        """Authenticate verified Firebase users; only the fixed admin identity can sync."""
+        if not self.auth_configured:
             raise FirebaseError("Firebase is not configured in this build")
         encoded_key = urllib.parse.quote(FIREBASE_API_KEY, safe="")
         auth_url = f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={encoded_key}"
@@ -122,8 +129,13 @@ class FirebaseCloud:
         )
         uid = str(signed.get("localId", ""))
         normalized_email = str(signed.get("email", "")).strip().lower()
-        if uid != FIREBASE_ADMIN_UID or normalized_email != FIREBASE_ADMIN_EMAIL.lower():
-            raise FirebaseError("This Firebase account is not authorized for this installation")
+        is_admin = uid == FIREBASE_ADMIN_UID
+        if is_admin and normalized_email != FIREBASE_ADMIN_EMAIL.lower():
+            raise FirebaseError("The configured Firebase administrator identity did not match")
+        if normalized_email == FIREBASE_ADMIN_EMAIL.lower() and not is_admin:
+            raise FirebaseError(
+                "This Firebase account is not authorized: email reserved for the administrator"
+            )
         lookup = self._http_json(
             f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={encoded_key}",
             {"idToken": signed.get("idToken", "")},
@@ -131,14 +143,48 @@ class FirebaseCloud:
         users = lookup.get("users", [])
         if not users or not users[0].get("emailVerified", False):
             raise FirebaseError("Verify your Firebase email before signing in")
-        with self._lock:
-            self._id_token = str(signed["idToken"])
-            self._refresh_token = str(signed["refreshToken"])
-            self._expires_at = time.time() + int(signed.get("expiresIn", "3600"))
-            self._uid = uid
-            self._email = normalized_email
-            self._last_error = ""
-        return {"uid": uid, "email": normalized_email, "role": "admin"}
+        if is_admin:
+            with self._lock:
+                self._id_token = str(signed["idToken"])
+                self._refresh_token = str(signed["refreshToken"])
+                self._expires_at = time.time() + int(signed.get("expiresIn", "3600"))
+                self._uid = uid
+                self._email = normalized_email
+                self._last_error = ""
+        return {"uid": uid, "email": normalized_email, "role": "admin" if is_admin else ""}
+
+    def create_user(self, email: str, password: str) -> dict[str, str | bool]:
+        """Create a Firebase email/password user and request verification."""
+        if not self.auth_configured:
+            raise FirebaseError("Firebase account creation is not configured")
+        key = urllib.parse.quote(FIREBASE_API_KEY, safe="")
+        signed = self._http_json(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={key}",
+            {"email": email.strip().lower(), "password": password, "returnSecureToken": True},
+        )
+        uid = str(signed.get("localId", ""))
+        sent = True
+        try:
+            self._http_json(
+                f"https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={key}",
+                {"requestType": "VERIFY_EMAIL", "idToken": str(signed.get("idToken", ""))},
+            )
+        except FirebaseError:
+            sent = False
+        return {
+            "uid": uid,
+            "email": str(signed.get("email", email)).lower(),
+            "verification_sent": sent,
+        }
+
+    def send_password_reset(self, email: str) -> None:
+        if not self.auth_configured:
+            raise FirebaseError("Firebase password reset is not configured")
+        key = urllib.parse.quote(FIREBASE_API_KEY, safe="")
+        self._http_json(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key={key}",
+            {"requestType": "PASSWORD_RESET", "email": email.strip().lower()},
+        )
 
     def sign_out(self) -> None:
         with self._lock:

@@ -9,8 +9,9 @@ Security model (see docs/vision-ai-security.md):
   browser never receives a camera's credentials;
 - images are served by event id + kind, never by a path from the client.
 """
-# pylint: disable=too-many-lines  # HTTP routes and their auth policies are deliberately co-located.
+# pylint: disable=too-many-lines,too-many-statements  # HTTP routes and auth policies are co-located.
 # pylint: disable=import-outside-toplevel  # heavy/optional modules load only when needed
+# ruff: noqa: PLR0912, PLR0915
 
 import asyncio
 import base64
@@ -53,6 +54,7 @@ from vision_ai.detectors import VEHICLE_TYPES
 from vision_ai.engine import Engine, public_event
 from vision_ai.evidence import KINDS, RetentionWorker
 from vision_ai.firebase_cloud import FirebaseCloud, FirebaseError
+from vision_ai.firebase_config import FIREBASE_ADMIN_UID
 from vision_ai.metrics import SystemMonitor
 from vision_ai.photo import MAX_PHOTO_BYTES, PhotoError, annotate, decode_photo, read_photo
 from vision_ai.plates import normalize
@@ -139,7 +141,8 @@ class UserBody(BaseModel):
     disabled: bool = False
 
 
-def create_app(  # noqa: PLR0915 - route definitions share the app's closures
+# pylint: disable=too-many-statements
+def create_app(
     engine: Engine,
     *,
     data_dir: Path = Path("data"),
@@ -149,6 +152,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     firebase_enabled: bool = True,
     firebase_client: FirebaseCloud | None = None,
 ) -> FastAPI:
+    # pylint: disable=R0915
     db = engine.db
     firebase_cloud = firebase_client or (FirebaseCloud() if firebase_enabled else None)
     throttle = LoginThrottle()
@@ -195,8 +199,6 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         user = db.session_user(token_hash(token)) if token else None
         if not user:
             raise HTTPException(401, "Please sign in.")
-        if firebase_cloud is not None and not firebase_cloud.status()["signed_in"]:
-            raise HTTPException(401, "Sign in with Firebase to continue.")
         return user
 
     def need(role: str):
@@ -222,12 +224,13 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     @app.get("/api/health")
     def health() -> dict:
         if firebase_cloud is not None:
-            configured = firebase_cloud.configured
+            auth_configured = getattr(firebase_cloud, "auth_configured", firebase_cloud.configured)
             return {
                 "ok": True,
-                "users_configured": configured,
+                "users_configured": auth_configured,
                 "firebase_auth_required": True,
-                "firebase_configured": configured,
+                "firebase_configured": auth_configured,
+                "cloud_sync_configured": firebase_cloud.configured,
                 "cloud_sync": firebase_cloud.status(db),
             }
         return {
@@ -252,6 +255,7 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
         db.audit(body.username, "first_admin_created", {}, client_of(request))
         return login(LoginBody(username=body.username, password=body.password), request, response)
 
+    # pylint: disable=too-many-branches,too-many-statements
     @app.post("/api/login")
     def login(body: LoginBody, request: Request, response: Response) -> dict:
         client = client_of(request)
@@ -277,10 +281,40 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
                 raise HTTPException(status_code, message) from None
             username = identity["email"]
             existing = db.get_user(username)
-            password_hash = None if existing else hash_password(secrets.token_urlsafe(40))
-            db.upsert_user(username, password_hash, "admin", disabled=False)
-            user = db.get_user(username)
-            firebase_cloud.start_sync(db)
+            if identity["role"] == "admin":
+                db.upsert_user(
+                    username,
+                    None if existing else hash_password(secrets.token_urlsafe(40)),
+                    "admin",
+                    firebase_uid=identity["uid"],
+                    email_verified=True,
+                )
+                user = db.get_user(username)
+                firebase_cloud.start_sync(db)
+            else:
+                if not existing or existing.get("firebase_uid") != identity["uid"]:
+                    throttle.failure(*keys)
+                    db.audit(
+                        username,
+                        "login_denied",
+                        {"provider": "firebase", "reason": "not_approved"},
+                        client,
+                    )
+                    raise HTTPException(
+                        403,
+                        "This verified Firebase account has not been added by an administrator.",
+                    )
+                if existing["disabled"]:
+                    throttle.failure(*keys)
+                    raise HTTPException(403, "This account is disabled on this installation.")
+                db.upsert_user(
+                    username,
+                    None,
+                    existing["role"],
+                    firebase_uid=identity["uid"],
+                    email_verified=True,
+                )
+                user = db.get_user(username)
         elif is_cloud_user(engine.settings.cloud, username):
             try:
                 user = cloud_sign_in(db, engine.settings.cloud, username, body.password)
@@ -329,9 +363,10 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
     @app.post("/api/logout")
     def logout(request: Request, response: Response) -> dict:
         token = request.cookies.get(COOKIE)
+        session_user = db.session_user(token_hash(token)) if token else None
         if token:
             db.delete_session(token_hash(token))
-        if firebase_cloud is not None:
+        if firebase_cloud is not None and session_user and session_user["role"] == "admin":
             firebase_cloud.sign_out()
         response.delete_cookie(COOKIE, path="/")
         return {"ok": True}
@@ -373,8 +408,10 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
 
     @app.post("/api/cloud/smoke-test")
     def cloud_smoke_test(_: Admin) -> dict:
-        if firebase_cloud is None:
-            raise HTTPException(503, "Firebase/Supabase sync is disabled.")
+        if firebase_cloud is None or not firebase_cloud.configured:
+            raise HTTPException(
+                503, "Firebase login is available, but Supabase metadata sync is not configured."
+            )
         try:
             firebase_cloud.smoke_test()
         except FirebaseError as exc:
@@ -967,29 +1004,83 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
 
     @app.get("/api/users")
     def users(_: Admin) -> list[dict]:
-        if firebase_cloud is not None:
-            raise HTTPException(403, "Manage Firebase accounts in Firebase Authentication.")
-        return db.list_users()
+        rows = db.list_users()
+        return (
+            [{key: value for key, value in row.items() if key != "firebase_uid"} for row in rows]
+            if firebase_cloud is not None
+            else rows
+        )
 
+    # pylint: disable=too-many-branches
     @app.post("/api/users")
     def save_user(body: UserBody, user: Admin, request: Request) -> dict:
         if firebase_cloud is not None:
-            raise HTTPException(403, "Manage Firebase accounts in Firebase Authentication.")
-        if "@" in body.username:
-            body.username = body.username.lower()
-            if not body.password and not db.get_user(body.username):
-                body.password = new_token()[0]  # never used: the campus service checks it
-        existing = db.get_user(body.username)
-        demoting = (
-            existing and existing["role"] == "admin" and (body.role != "admin" or body.disabled)
-        )
-        if demoting and db.count_users("admin") <= 1:
-            raise HTTPException(422, "Keep at least one active admin.")
-        try:
-            hashed = hash_password(body.password) if body.password else None
-            db.upsert_user(body.username, hashed, body.role, body.disabled)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
+            email = body.username.strip().lower()
+            if "@" not in email or "." not in email.rsplit("@", 1)[-1]:
+                raise HTTPException(422, "Firebase staff accounts need a valid email address.")
+            if body.role == "admin":
+                raise HTTPException(422, "Only the configured Firebase administrator can be admin.")
+            existing = db.get_user(email)
+            if existing and existing.get("firebase_uid") == FIREBASE_ADMIN_UID:
+                raise HTTPException(422, "The fixed Firebase administrator cannot be changed here.")
+            if existing and body.password:
+                raise HTTPException(422, "Use Reset email to change an existing Firebase password.")
+            if not existing:
+                if not body.password or len(body.password) < MIN_LOGIN_LENGTH:
+                    raise HTTPException(
+                        422, f"Initial password must be at least {MIN_LOGIN_LENGTH} characters."
+                    )
+                try:
+                    created = firebase_cloud.create_user(email, body.password)
+                except FirebaseError as exc:
+                    status = (
+                        503 if "unreachable" in str(exc) or "not configured" in str(exc) else 422
+                    )
+                    raise HTTPException(status, str(exc)) from None
+                uid = str(created.get("uid", ""))
+                if not uid:
+                    raise HTTPException(502, "Firebase created no user ID.")
+                db.upsert_user(
+                    email,
+                    hash_password(secrets.token_urlsafe(48)),
+                    body.role,
+                    body.disabled,
+                    firebase_uid=uid,
+                    email_verified=False,
+                )
+                audit(user, "firebase_user_created", request, target=email, role=body.role)
+                return {
+                    "ok": True,
+                    "verification_sent": bool(created["verification_sent"]),
+                    "message": "Account created. Verify the Firebase email before signing in."
+                    if created["verification_sent"]
+                    else "Account created, but Firebase could not send the verification email.",
+                }
+            if not existing.get("firebase_uid"):
+                raise HTTPException(409, "A local account already uses this email.")
+            if existing["role"] == "admin":
+                raise HTTPException(422, "The fixed Firebase administrator cannot be changed here.")
+            db.upsert_user(email, None, body.role, body.disabled)
+        else:
+            if "@" in body.username:
+                body.username = body.username.lower()
+                if not body.password and not db.get_user(body.username):
+                    body.password = new_token()[0]
+            existing = db.get_user(body.username)
+            demoting = (
+                existing and existing["role"] == "admin" and (body.role != "admin" or body.disabled)
+            )
+            if demoting and db.count_users("admin") <= 1:
+                raise HTTPException(422, "Keep at least one active admin.")
+            try:
+                db.upsert_user(
+                    body.username,
+                    hash_password(body.password) if body.password else None,
+                    body.role,
+                    body.disabled,
+                )
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
         audit(
             user,
             "user_saved",
@@ -997,14 +1088,29 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
             target=body.username,
             role=body.role,
             disabled=body.disabled,
-            password_changed=bool(body.password),
         )
         return {"ok": True}
+
+    @app.post("/api/users/{username}/password-reset")
+    def reset_firebase_password(username: str, user: Admin, request: Request) -> dict:
+        if firebase_cloud is None:
+            raise HTTPException(404, "Password reset is for Firebase accounts only.")
+        target = db.get_user(username.lower())
+        if not target or not target.get("firebase_uid") or target["role"] == "admin":
+            raise HTTPException(404, "Firebase staff account not found.")
+        try:
+            firebase_cloud.send_password_reset(target["username"])
+        except FirebaseError as exc:
+            raise HTTPException(503 if "unreachable" in str(exc) else 422, str(exc)) from None
+        audit(user, "firebase_password_reset_sent", request, target=target["username"])
+        return {"ok": True, "message": "Firebase password-reset email sent."}
 
     @app.delete("/api/users/{username}")
     def delete_user(username: str, user: Admin, request: Request) -> dict:
         if firebase_cloud is not None:
-            raise HTTPException(403, "Manage Firebase accounts in Firebase Authentication.")
+            raise HTTPException(
+                409, "Disable Firebase accounts here; account deletion is retained for audit."
+            )
         if username == user["username"]:
             raise HTTPException(422, "You cannot delete your own account.")
         target = db.get_user(username)

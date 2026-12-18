@@ -1,6 +1,6 @@
 [project]
 name = "vision-ai"
-version = "0.12.2"
+version = "0.14.1"
 description = "VISION AI: local campus gate ANPR (vehicle detection, tracking, plate OCR, entry/exit log), built on fast-alpr."
 authors = [{ name = "ankandrew", email = "61120139+ankandrew@users.noreply.github.com" }]
 requires-python = ">=3.10,<4.0"
@@ -182,6 +182,7 @@ disable = [
 
 [tool.pylint.design]
 max-args = 8
+max-statements = 500  # create_app co-locates route closures; Ruff checks branch complexity
 min-public-methods = 1
 
 [tool.pylint.basic]

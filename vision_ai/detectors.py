@@ -25,6 +25,7 @@ from vision_ai.imaging import (
     crop,
     enhance_low_light,
     has_glare,
+    restore_blur_for_ocr,
     sharpness,
     split_rows,
 )
@@ -290,6 +291,7 @@ class PlateReader:
         *,
         det_conf: float = 0.0,
         indian_repair: bool = True,
+        blur_restore: bool = True,
         low_light_enhance: bool = True,
         contrast_boost: bool = False,
         low_light_brightness: float = 70.0,
@@ -311,6 +313,8 @@ class PlateReader:
             if extended_img is not None and extended_img.size:
                 extended_img = boost_contrast(extended_img)
         variants: list[tuple[str, list[np.ndarray]]] = [("single", [plate_img])]
+        if blur_restore and 0.5 < sharp < 100.0:
+            variants.append(("blur_restored", [restore_blur_for_ocr(plate_img)]))
         if low_light_enhance and brightness(plate_img) < low_light_brightness:
             variants.append(("enhanced", [enhance_low_light(plate_img)]))
         h, w = plate_img.shape[:2]
