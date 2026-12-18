@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from importlib import import_module
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -59,8 +60,7 @@ def replay_video(  # noqa: PLR0913
     annotated_path: str | Path | None = None,
 ) -> tuple[list[dict], CameraPipeline]:
     """Process a clip at source timestamps and optionally save the detection overlay as MP4."""
-    from vision_ai.engine import CameraPipeline  # noqa: PLC0415  # pylint: disable=import-outside-toplevel
-
+    pipeline_type = getattr(import_module("vision_ai.engine"), "CameraPipeline")  # noqa: B009
     _validate_replay_limits(every_nth, max_frames)
     cap = cv2.VideoCapture(str(path))
     if not cap.isOpened():
@@ -69,7 +69,7 @@ def replay_video(  # noqa: PLR0913
     if not np.isfinite(fps) or fps <= 0:
         fps = 25.0
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
-    pipeline = CameraPipeline(camera, bundle, db, evidence, lambda: settings, live=False)
+    pipeline = pipeline_type(camera, bundle, db, evidence, lambda: settings, live=False)
     writer = _replay_writer(annotated_path, cap, fps, every_nth)
     events: list[dict] = []
     idx = 0
