@@ -1498,6 +1498,14 @@ const LABELS = {
   low_light_brightness: "Dark below brightness", two_row_split: "Also read as two-row plate", two_row_max_aspect: "Two-row if width/height ≤", two_row_extend: "Look below the plate for a second row",
   tilt_search_live: "Live cameras: also look for tilted plates (about twice the CPU)",
   tilt_search_two_wheelers: "Two-wheelers/autos: also look for tilted plates",
+  engine: "OCR engine (fast = bundled, offline)", deblur: "Deblur blurred plate crops",
+  deblur_min_sharpness: "Deblur below this sharpness", deblur_method: "Deblur method",
+  deblur_iterations: "Deblur iterations", deblur_onnx_model: "Optional deblur model (ONNX path)",
+  night_enhance: "Night handling (gamma, CLAHE, glare)", night_denoise: "Denoise night crops",
+  night_glare_clip: "Compress headlight glare", best_crops: "Best crops voted per vehicle (0 = all)",
+  require_movement: "Never auto-register a vehicle that did not move",
+  window_s: "Motion window (s)", min_travel: "Movement: travel of the box (fraction)",
+  min_diff_share: "Movement: changed pixels in the box", parked_after_s: "Parked after (s still)",
   upscale_small_plates: "Enlarge small plate crops before reading", upscale_to_px: "Enlarge plate crops to (px high)",
   deskew_plates: "Straighten tilted plate crops before reading", deskew_max_deg: "Straighten plates tilted up to (degrees)",
   indian_repair: "Repair look-alike characters (O/0, I/1…)", max_reads_per_track: "Max OCR reads per vehicle", settle_reads: "Stop after N agreeing reads",
@@ -1599,7 +1607,7 @@ async function setRecognition(body){
   const models = h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Installed models"})), h("div", {class: "tablewrap"}, h("table", {},
     h("thead", {}, h("tr", {}, ["Model", "Type", "Licence", "Source", "Installed", "Note"].map((x) => h("th", {text: x})))),
     h("tbody", {}, Object.entries(s.models).map(([n, m]) => h("tr", {style: "cursor:default"}, h("td", {text: n}), h("td", {text: m.kind}), h("td", {text: m.licence}), h("td", {text: m.source}), h("td", {text: m.installed ? "yes" : "no — run: python -m vision_ai models download"}), h("td", {text: m.note || ""})))))));
-  body.replaceChildren(h("div", {class: "grid"}, models, settingsForm(["detection", "ocr", "recognition", "tracking", "events", "processing"], s.settings,
+  body.replaceChildren(h("div", {class: "grid"}, models, settingsForm(["detection", "ocr", "recognition", "tracking", "motion", "events", "processing"], s.settings,
     "Auto-accept only happens when every recognition threshold is met; everything else goes to the review queue. Lowering thresholds trades review work for wrong plates.")));
 }
 async function setStorage(body){

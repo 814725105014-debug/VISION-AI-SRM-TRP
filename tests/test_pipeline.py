@@ -81,7 +81,9 @@ def test_vehicle_that_never_crosses_is_not_logged(rig):
     parked = ((260, 40, 380, 160), (270, 50, 390, 170))  # stays in the top half
     events, _, pipe, _ = build([V(0, 30, *parked, reads=["TN45AB1234"])])
     assert events == []
-    assert pipe.stats.tracks_no_crossing == 1
+    # Since 0.15 a box that practically does not move is dropped as parked (before the direction
+    # decision), so it is counted in `tracks_parked` instead of `tracks_no_crossing`.
+    assert pipe.stats.tracks_no_crossing + pipe.stats.tracks_parked == 1
 
 
 def test_crossing_and_reversing_is_unknown_for_review(rig):

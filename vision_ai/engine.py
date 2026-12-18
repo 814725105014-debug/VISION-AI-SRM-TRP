@@ -60,8 +60,9 @@ from vision_ai.imaging import (
     to_jpeg,
 )
 from vision_ai.metrics import RollingStat, StageTimer
+from vision_ai.motion import MotionInfo, TrackMotion
 from vision_ai.plates import format_plate
-from vision_ai.recognition import decide
+from vision_ai.registration import decide_registration
 from vision_ai.source import CameraSource
 from vision_ai.tracker import Track, Tracker, TrackInput
 from vision_ai.voting import read_weight, vote
@@ -106,6 +107,8 @@ class TrackState:
     tilt_tries: int = 0  # second looks for a tilted plate (vision_ai/tilt.py)
     tilt_width: int = 0  # vehicle width at the last turned second look
     zoom_tries: int = 0  # zoomed second looks inside a two-wheeler/auto
+    motion: TrackMotion | None = None  # is this vehicle actually moving? (vision_ai/motion.py)
+    motion_info: MotionInfo | None = None  # its latest verdict
 
 
 @dataclass
@@ -116,6 +119,7 @@ class PipelineStats:
     skipped_rate: int = 0  # motion seen, but the detection-rate cap (max_fps) was already spent
     tracks_started: int = 0
     tracks_noise: int = 0
+    tracks_parked: int = 0  # never moved: parked or waiting at the barrier, not registered
     tracks_no_crossing: int = 0
     tracks_one_sided: int = 0  # logged as UNKNOWN: probably crossed out of sight
     tracks_not_vehicle: int = 0  # the vehicle-type model saw no vehicle and no plate was read
@@ -282,6 +286,17 @@ class CameraPipeline:
                 self.states.setdefault(t.track_id, TrackState())
 
             updated = [t for t in active if t.last_seen == ts]
+            if s.motion.enabled:
+                for t in updated:
+                    st = self.states[t.track_id]
+                    if st.motion is None:
+                        st.motion = TrackMotion(
+                            window_s=s.motion.window_s,
+                            min_travel=s.motion.min_travel,
+                            min_diff_share=s.motion.min_diff_share,
+                            parked_after_s=s.motion.parked_after_s,
+                        )
+                    st.motion_info = st.motion.update(t.box, frame, ts)
             self._read_plates(frame, ts, updated, plates, s)
 
             if self.judge is not None:
@@ -513,6 +528,7 @@ class CameraPipeline:
             s.recognition.max_edit_distance,
             o.indian_repair,
             s.recognition.min_char_agreement,
+            top_k=o.best_crops,
         )
         st.consensus = v.plate
         # Stop reading only when the plain crop itself supports the number: a plate read only
@@ -615,7 +631,7 @@ class CameraPipeline:
             return DirectionDecision("UNKNOWN", s.events.record_uncrossed, "no line configured")
         return self.judge.decide(t.track_id, record_uncrossed=s.events.record_uncrossed)
 
-    def _finalize(
+    def _finalize(  # noqa: PLR0912 - the passage rules read as one list
         self, t: Track, st: TrackState, s: Settings, *, forced: bool = False
     ) -> dict | None:
         duration = t.last_seen - t.first_seen
@@ -626,6 +642,29 @@ class CameraPipeline:
             if self.judge:
                 self.judge.forget(t.track_id)
             return None
+        info = st.motion_info
+        if s.motion.enabled and info is not None and info.parked:
+            # A car waiting at the barrier, a bike parked beside the lane, or a detector locked
+            # onto a static object: a track, not a passage. Dropped before any plate work (and
+            # logged once). A vehicle that already crossed the line is kept: it is a passage even
+            # if it now queues, and `judge.decide` is left to decide it.
+            crossed = (
+                self.judge is not None
+                and self.camera.mode == "line"
+                and self.judge.last_crossing(t.track_id) is not None
+            )
+            if not crossed:
+                self.stats.tracks_parked += 1
+                log.info(
+                    "PARKED %s track %s ignored after %.1fs still (%s)",
+                    self.camera.id,
+                    t.track_id,
+                    info.still_for_s,
+                    info.as_dict(),
+                )
+                if self.judge:
+                    self.judge.forget(t.track_id)
+                return None
         decision = self._decide_direction(t, s)
         if forced and self.camera.mode == "line" and decision.direction == "UNKNOWN":
             decision.reason = (
@@ -641,13 +680,24 @@ class CameraPipeline:
             self.stats.tracks_no_crossing += 1
             return None
 
+        info = st.motion_info
         v = vote(
             st.reads,
             s.recognition.max_edit_distance,
             s.ocr.indian_repair,
             s.recognition.min_char_agreement,
+            top_k=s.ocr.best_crops,
         )
-        verdict = decide(v, s.recognition)
+        # A crossing recorded by the direction judge is movement evidence in its own right: the
+        # vehicle went from one side of the line to the other. The motion record decides in the
+        # lane modes (in/out) and for anything the judge did not see cross.
+        crossed = decision.crossed_at is not None
+        outcome = decide_registration(
+            v,
+            s.recognition,
+            motion=info,
+            require_movement=s.recognition.require_movement and not crossed,
+        )
         best = v.best
         vehicle_type, not_vehicle = refine_vehicle_type(
             t.label if t.labels else "unknown", self._classify(st)
@@ -670,7 +720,7 @@ class CameraPipeline:
             "vehicle_type": vehicle_type,
             "vehicle_confidence": round(t.best_conf, 4),
             # `plate` holds only trusted registrations; uncertain reads stay in plate_candidate
-            "plate": v.plate if verdict.status == "accepted" else "",
+            "plate": v.plate if outcome.status == "accepted" else "",
             "plate_raw": best.raw if best else "",
             "plate_normalized": best.normalized if best else "",
             "plate_candidate": v.plate,
@@ -681,8 +731,8 @@ class CameraPipeline:
             "reads": v.total,
             "agreement": round(v.agreement, 4),
             "format_valid": v.valid,
-            "status": verdict.status,
-            "status_reason": verdict.reason,
+            "status": outcome.status,
+            "status_reason": outcome.reason,
             "candidates": v.candidates,
             "model_version": self.bundle.version,
             # a trial: recorded video, demo picture, or any camera during the testing phase

@@ -19,6 +19,8 @@ import cv2
 import numpy as np
 
 from vision_ai import models
+from vision_ai.enhance import enhance_plate
+from vision_ai.enhance import stats as crop_stats
 from vision_ai.imaging import (
     Box,
     boost_contrast,
@@ -56,8 +58,11 @@ COCO_VEHICLES = {1: "bicycle", 2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
 # enlarged ("upscaled") and straightened ("deskewed") variants are excluded: they may support a
 # number but never auto-accept one on their own, because a processed wrong crop can easily turn
 # into a valid-looking number (docs/reports/VISION_AI_v0.10_Update.md, v0.11).
-PLAIN_READ_MODES = frozenset({"single", "enhanced", "two_row", "two_row_ext"})
+PLAIN_READ_MODES = frozenset({"single", "enhanced", "night", "two_row", "two_row_ext"})
 TWO_WHEELER_LABELS = frozenset({"motorcycle", "scooter", "bicycle", "auto_rickshaw"})
+# Below this grey-level standard deviation a crop carries no character structure (a flat patch),
+# so night enhancement and deblurring are skipped: they can only add artefacts.
+MIN_ENHANCE_CONTRAST = 8.0
 
 
 def is_plain_read(mode: str) -> bool:
@@ -438,7 +443,7 @@ class PlateReader:
             out.append((text, probs[: len(text)]))
         return out
 
-    def read(  # noqa: PLR0913 - one keyword option per reading setting
+    def read(  # noqa: PLR0912, PLR0913 - one keyword option per reading setting
         self,
         plate_img: np.ndarray,
         *,
@@ -454,6 +459,14 @@ class PlateReader:
         deskew_plates: bool = False,
         deskew_max_deg: float = 18.0,
         extended_img: np.ndarray | None = None,
+        deblur: bool = True,
+        deblur_min_sharpness: float = 80.0,
+        deblur_method: str = "richardson_lucy",
+        deblur_iterations: int = 4,
+        deblur_onnx_model: str = "",
+        night_enhance: bool = True,
+        night_denoise: bool = True,
+        night_glare_clip: bool = True,
     ) -> PlateRead | None:
         """Read one plate crop. Tries the variants that make sense for this crop and returns the
         best-scoring reading (Indian-format matches first, then confidence).
@@ -475,6 +488,34 @@ class PlateReader:
         variants: list[tuple[str, list[np.ndarray]]] = [("single", [plate_img])]
         if low_light_enhance and brightness(plate_img) < low_light_brightness:
             variants.append(("enhanced", [enhance_low_light(plate_img)]))
+        # A crop with no contrast at all is not a plate (a flat patch, a painted bumper): lifting
+        # or deconvolving it cannot produce characters, so the extra passes are skipped.
+        stats = crop_stats(plate_img)
+        textured = stats.contrast >= MIN_ENHANCE_CONTRAST
+        # Night: gamma lift + CLAHE + light denoise + glare compression on the crop only.
+        if night_enhance and textured and (stats.dark or stats.glaring or stats.noisy):
+            night_img, _ = enhance_plate(
+                plate_img,
+                night=True,
+                deblur_enabled=False,
+                denoise=night_denoise,
+                glare_clip=night_glare_clip,
+            )
+            variants.append(("night", [night_img]))
+        # Motion deblurring, only for crops the blur score says are blurred. A deblurred crop is a
+        # variant: it can support a number but never auto-accept one on its own.
+        if deblur and textured and sharp < deblur_min_sharpness:
+            sharp_img, info = enhance_plate(
+                plate_img,
+                night=False,
+                deblur_enabled=True,
+                deblur_min_sharpness=deblur_min_sharpness,
+                deblur_method=deblur_method,
+                deblur_iterations=deblur_iterations,
+                onnx_model=deblur_onnx_model,
+            )
+            if info.deblur:
+                variants.append(("deblur", [sharp_img]))
         h, w = plate_img.shape[:2]
         if two_row_split and h > 0 and w / h <= two_row_max_aspect:
             top, bottom = split_rows(plate_img)
@@ -602,7 +643,9 @@ def refine_vehicle_type(detector_label: str, probs: dict[str, float] | None) -> 
 class ModelBundle:
     vehicle: VehicleDetector
     plate: PlateDetector
-    reader: PlateReader
+    # fast-plate-ocr, PP-OCR (PaddlePlateReader) or the ChainReader of both: all expose
+    # `read(plate_img, **options) -> PlateRead | None` (see ocr_paddle.py).
+    reader: Any
     version: str
     vehicle_type: VehicleTypeClassifier | None = None
 
@@ -638,7 +681,27 @@ def load_models(
         providers=providers,
     )
     plate = PlateDetector(p_paths["onnx"], conf=settings_detection.plate_conf, providers=providers)
-    reader = PlateReader(o_paths["onnx"], o_paths["config"], name=o_name, providers=providers)
+    reader: Any = PlateReader(o_paths["onnx"], o_paths["config"], name=o_name, providers=providers)
+    # Which recogniser reads the crops (ocr.engine). PP-OCR is optional: when it is missing the
+    # gate logs one line and keeps the bundled fast-plate-ocr reader, so nothing breaks.
+    engine = getattr(settings_ocr, "engine", "fast")
+    ocr_tag = ""
+    if engine in ("paddle", "paddle_then_fast"):
+        from vision_ai.ocr_paddle import ChainReader, build_paddle_reader  # noqa: PLC0415
+
+        paddle = build_paddle_reader()
+        if paddle is None:
+            log.warning(
+                "ocr.engine=%s but PaddleOCR is not installed: using fast-plate-ocr", engine
+            )
+        elif engine == "paddle":
+            reader = paddle
+            ocr_tag = "paddle"
+        else:
+            reader = ChainReader([paddle, reader], names=["paddle", "fast"])
+            ocr_tag = "paddle+fast"
+        if ocr_tag:
+            log.info("OCR engine: %s", ocr_tag)
     tags = [
         models.version_tag(v_name, model_dir),
         models.version_tag(p_name, model_dir),

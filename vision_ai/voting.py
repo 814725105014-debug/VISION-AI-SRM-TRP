@@ -83,7 +83,14 @@ def vote(  # noqa: PLR0912, PLR0915 - the voting rules read as one list of steps
     max_edit: int = 1,
     indian_repair: bool = True,
     min_char_agreement: float = 0.60,
+    top_k: int = 0,
 ) -> VoteResult:
+    """Vote across a track's readings.
+
+    `top_k` (0 = all) keeps only the K highest-weight crops: a 16-read budget collects a lot of
+    mediocre crops on a fast vehicle, and one very sharp crop should not be outvoted by twelve
+    blurred ones. Ranking is the same weight used everywhere (`read_weight`: OCR confidence,
+    weakest character, detector confidence, sharpness)."""
     reads = [r for r in reads if r.corrected]
     full = [r for r in reads if len(r.corrected) >= MIN_FULL_READ_LEN]
     if full:  # partial reads (e.g. only the top row of a two-row plate) never outvote full ones
@@ -91,6 +98,8 @@ def vote(  # noqa: PLR0912, PLR0915 - the voting rules read as one list of steps
     if not reads:
         return VoteResult()
     ordered = sorted(reads, key=read_weight, reverse=True)
+    if top_k and top_k > 0:
+        ordered = ordered[:top_k]
     groups: list[list[PlateRead]] = []
     for r in ordered:
         for g in groups:
@@ -99,7 +108,7 @@ def vote(  # noqa: PLR0912, PLR0915 - the voting rules read as one list of steps
                 break
         else:
             groups.append([r])
-    total_w = sum(read_weight(r) for r in reads)
+    total_w = sum(read_weight(r) for r in ordered)
     scored = sorted(groups, key=lambda g: sum(read_weight(r) for r in g), reverse=True)
     win = scored[0]
     win_w = sum(read_weight(r) for r in win)

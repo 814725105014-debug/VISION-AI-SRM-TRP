@@ -160,6 +160,28 @@ class OcrSettings(_Section):
     max_reads_per_track: int = Field(16, ge=1, le=100)  # OCR budget per vehicle
     settle_reads: int = Field(4, ge=1, le=50)  # stop reading once this many reads agree
 
+    # ---- hard conditions (0.15) ---------------------------------------------------------
+    # Which recogniser reads the crops. "fast" is the bundled fast-plate-ocr (offline, always
+    # installed); "paddle" is PP-OCR; "paddle_then_fast" runs both and keeps the better reading
+    # (cross-check). Without the optional `paddle` extra the gate logs one line and uses fast.
+    engine: Literal["fast", "paddle", "paddle_then_fast"] = "fast"
+    # Motion deblurring of blurred plate crops, never of the whole frame (vision_ai/enhance.py).
+    # Applied only below `deblur_min_sharpness`; a deblurred crop supports a number but can never
+    # auto-accept one on its own (it is a variant, like the enlarged/straightened ones).
+    deblur: bool = True
+    deblur_min_sharpness: float = Field(80.0, ge=0.0, le=5000.0)
+    deblur_method: Literal["richardson_lucy", "wiener", "unsharp"] = "richardson_lucy"
+    deblur_iterations: int = Field(4, ge=1, le=40)
+    # Optional deblurring network (NAFNet / DeblurGAN-v2 ONNX). Empty = classical only.
+    deblur_onnx_model: str = Field("", max_length=500)
+    # Night handling: gamma lift + CLAHE + light denoise + glare clipping of the plate crop.
+    night_enhance: bool = True
+    night_denoise: bool = True
+    night_glare_clip: bool = True
+    # Best K crops per track are voted on (ranked by sharpness, size, brightness, detector
+    # confidence); 0 votes on every reading the track collected.
+    best_crops: int = Field(8, ge=0, le=64)
+
     def read_options(self) -> dict:
         """The keyword arguments of PlateReader.read that come from these settings."""
         return {
@@ -173,6 +195,14 @@ class OcrSettings(_Section):
             "upscale_to_px": self.upscale_to_px,
             "deskew_plates": self.deskew_plates,
             "deskew_max_deg": self.deskew_max_deg,
+            "deblur": self.deblur,
+            "deblur_min_sharpness": self.deblur_min_sharpness,
+            "deblur_method": self.deblur_method,
+            "deblur_iterations": self.deblur_iterations,
+            "deblur_onnx_model": self.deblur_onnx_model,
+            "night_enhance": self.night_enhance,
+            "night_denoise": self.night_denoise,
+            "night_glare_clip": self.night_glare_clip,
         }
 
 
@@ -199,6 +229,10 @@ class RecognitionSettings(_Section):
     # Auto-accept needs at least one reading of the plain crop (not only an enlarged or
     # straightened variant).
     require_plain_read: bool = True
+    # Requirement of the registration rules: a track that was never seen moving (a car waiting at
+    # the barrier, a bike parked beside the lane) may never be auto-registered. It is kept for the
+    # review queue instead. Parked tracks are dropped without a passage (see MotionSettings).
+    require_movement: bool = True
 
 
 class TrackingSettings(_Section):
@@ -231,6 +265,19 @@ class TrackingSettings(_Section):
     # A passage must be in view at least this long (was 0.4 s). A bike crossing the gate in
     # 0.4-0.5 s produced 3-5 processed frames = 0.3-0.5 s of track; the old value dropped those.
     min_track_s: float = Field(0.2, ge=0.0, le=30.0)
+
+
+class MotionSettings(_Section):
+    # Moving-vehicle only (vision_ai/motion.py). A track's centroid travel over `window_s` is
+    # divided by its box diagonal, and the share of changed pixels inside its box is measured on
+    # every frame; either one above its threshold means "moving".
+    enabled: bool = True
+    window_s: float = Field(1.0, ge=0.2, le=10.0)
+    min_travel: float = Field(0.25, ge=0.0, le=10.0)  # box diagonals of centroid travel
+    min_diff_share: float = Field(0.02, ge=0.0, le=1.0)  # changed pixels inside the box
+    # Neither measure above its threshold for this long: parked. A parked track is never
+    # registered (0 disables the rule and keeps every track eligible).
+    parked_after_s: float = Field(3.0, ge=0.0, le=600.0)
 
 
 class EventSettings(_Section):
@@ -338,6 +385,7 @@ class Settings(_Section):
     ocr: OcrSettings = Field(default_factory=OcrSettings)
     recognition: RecognitionSettings = Field(default_factory=RecognitionSettings)
     tracking: TrackingSettings = Field(default_factory=TrackingSettings)
+    motion: MotionSettings = Field(default_factory=MotionSettings)
     events: EventSettings = Field(default_factory=EventSettings)
     processing: ProcessingSettings = Field(default_factory=ProcessingSettings)
     storage: StorageSettings = Field(default_factory=StorageSettings)

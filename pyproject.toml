@@ -1,6 +1,6 @@
 [project]
 name = "vision-ai"
-version = "0.14.0"
+version = "0.15.0"
 description = "VISION AI: local campus gate ANPR (vehicle detection, tracking, plate OCR, entry/exit log), built on fast-alpr."
 authors = [{ name = "ankandrew", email = "61120139+ankandrew@users.noreply.github.com" }]
 requires-python = ">=3.10,<4.0"
@@ -51,6 +51,10 @@ onnx-gpu = ["onnxruntime-gpu>=1.19.2"]
 onnx-openvino = ["onnxruntime-openvino>=1.19.2"]
 onnx-directml = ["onnxruntime-directml>=1.19.2"]
 onnx-qnn = ["onnxruntime-qnn>=1.19.2"]
+# Optional hard-condition OCR: PP-OCR instead of (or alongside) the bundled fast-plate-ocr.
+# Not installed by default: paddlepaddle is ~100 MB and the models download on first use, so the
+# gate stays offline-installable without it (ocr.engine stays "fast" until you opt in).
+paddle = ["paddleocr>=2.7", "paddlepaddle>=2.6"]
 
 [dependency-groups]
 test = ["pytest", "httpx"]
