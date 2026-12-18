@@ -21,7 +21,8 @@ class _Section(BaseModel):
 
 
 class DetectionSettings(_Section):
-    vehicle_model: Literal["yolox-nano", "yolox-tiny"] = "yolox-nano"
+    # Accuracy-first default: tiny has more capacity than nano but costs about 5x the compute.
+    vehicle_model: Literal["yolox-nano", "yolox-tiny"] = "yolox-tiny"
     vehicle_conf: float = Field(0.35, ge=0.05, le=0.95)
     vehicle_iou: float = Field(0.45, ge=0.1, le=0.9)
     # COCO labels the vehicle detector may report. "bicycle" is off by default (no plates).
@@ -33,6 +34,9 @@ class DetectionSettings(_Section):
     # not vehicles (poles, planters). "none" keeps only the COCO labels.
     vehicle_type_model: Literal["vehicle-type-in", "none"] = "vehicle-type-in"
     plate_conf: float = Field(0.40, ge=0.05, le=0.95)
+    # Search overlapping image tiles as a second scale for small/distant plates. Improves their
+    # pixel footprint at the cost of up to four additional plate-detector passes per frame.
+    plate_tiled_search: bool = True
     provider: Provider = "auto"
     motion_gate: bool = True  # skip inference when nothing moves and no vehicle is tracked
     motion_threshold: float = Field(0.004, ge=0.0, le=0.2)  # share of changed pixels
@@ -49,6 +53,7 @@ class OcrSettings(_Section):
     # (Two-row-shaped plate boxes use 0.6x this width: same character size.)
     min_plate_width_px: int = Field(60, ge=8, le=1000)
     min_sharpness: float = Field(10.0, ge=0.0, le=5000.0)  # variance of Laplacian; 0 disables
+    blur_restore: bool = True  # compare a 2x edge-enhanced view of soft crops during OCR
     low_light_enhance: bool = True
     # Gentle CLAHE on plate crops with headlight or sun glare, before reading.
     contrast_boost: bool = True
@@ -71,6 +76,7 @@ class OcrSettings(_Section):
         """The keyword arguments of PlateReader.read that come from these settings."""
         return {
             "indian_repair": self.indian_repair,
+            "blur_restore": self.blur_restore,
             "low_light_enhance": self.low_light_enhance,
             "contrast_boost": self.contrast_boost,
             "low_light_brightness": self.low_light_brightness,

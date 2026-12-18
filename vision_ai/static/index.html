@@ -791,7 +791,7 @@ function showLogin(){
     firebaseAuthRequired = Boolean(hl.firebase_auth_required);
     if (firebaseAuthRequired) {
       $("#loginForm label[for=lu]").textContent = "SRM TRP Firebase email";
-      $("#loginHint").textContent = "Sign in with your SRM TRP Firebase account (verified administrator).";
+      $("#loginHint").textContent = "Sign in with your verified Firebase email. Staff accounts are added by an administrator first.";
       return;
     }
     if (hl.users_configured) return;
@@ -818,7 +818,7 @@ $("#logout").onclick = async () => { tryLS(() => sessionStorage.removeItem("vai-
 async function start(){
   try { me = await api("/api/me"); } catch { return; }
   firebaseAuthRequired = me.auth_provider === "firebase";
-  document.querySelectorAll('[data-set="users"]').forEach((el) => { el.hidden = firebaseAuthRequired; });
+  document.querySelectorAll('[data-set="users"]').forEach((el) => { el.hidden = !can("admin"); });
   $("#loginView").hidden = true; document.body.classList.remove("anon");
   $("#who").textContent = me.username; $("#whoRole").textContent = me.role; $("#avatar").textContent = me.username.slice(0, 1);
   $("#logout").title = `Signed in as ${me.username} (${me.role})`;
@@ -1485,10 +1485,10 @@ async function showSettings(which){
   catch (e){ body.replaceChildren(h("p", {class: "result bad", text: e.message})); }
 }
 const LABELS = {
-  vehicle_model: "Vehicle model", vehicle_conf: "Vehicle confidence threshold", vehicle_iou: "Vehicle NMS IoU", vehicle_classes: "Vehicle classes (comma separated)",
-  plate_model: "Plate model", plate_conf: "Plate confidence threshold", provider: "Inference device", motion_gate: "Skip inference when nothing moves",
+  vehicle_model: "Vehicle model (tiny is more accurate, slower)", vehicle_conf: "Vehicle confidence threshold", vehicle_iou: "Vehicle NMS IoU", vehicle_classes: "Vehicle classes (comma separated)",
+  plate_model: "Plate model", plate_conf: "Plate confidence threshold", plate_tiled_search: "Extra overlapping plate search for small plates (slower)", provider: "Inference device", motion_gate: "Skip inference when nothing moves",
   motion_threshold: "Motion threshold", plate_only_tracks: "Track plates seen without a vehicle box", ocr_model: "OCR model",
-  min_plate_width_px: "Minimum plate width (px)", min_sharpness: "Minimum sharpness (0 = off)", low_light_enhance: "Enhance dark plates",
+  min_plate_width_px: "Minimum plate width (px)", min_sharpness: "Minimum sharpness (0 = off)", blur_restore: "Blur recovery for OCR (upscale and sharpen soft crops)", low_light_enhance: "Enhance dark plates",
   contrast_boost: "Boost plate contrast (headlight and sun glare)",
   low_light_brightness: "Dark below brightness", two_row_split: "Also read as two-row plate", two_row_max_aspect: "Two-row if width/height ≤", two_row_extend: "Look below the plate for a second row",
   tilt_search_live: "Live cameras: also look for tilted plates (about twice the CPU)",
@@ -1533,7 +1533,7 @@ function settingsForm(sections, all, title){
     try { await api("/api/settings", {method: "PUT", body: patch}); msg.className = "result ok"; msg.textContent = "Saved. Changes apply immediately (model changes reload the models)."; }
     catch (e){ msg.className = "result bad"; msg.textContent = e.message; }
   }}, "Save settings");
-  return h("div", {class: "grid"}, title ? h("p", {class: "hint", text: title}) : null, ...panels, h("div", {class: "actions"}, msg, save));
+  return h("div", {class: "grid"}, h("p", {class: "hint", text: "Shared device settings: changes apply to everyone using this installation. Roles control permissions; they do not provide separate camera or AI profiles."}), title ? h("p", {class: "hint", text: title}) : null, ...panels, h("div", {class: "actions"}, msg, save));
 }
 /* ---------- testing phase: trial results, Excel reports, clearing ---------- */
 const reportUrl = (name) => `/api/testing/archives/${encodeURIComponent(name)}/report.xlsx`;
@@ -1601,6 +1601,7 @@ async function setCameras(body){
     h("td", {text: c.id}), h("td", {text: c.enabled ? "on" : "off"})));
   body.replaceChildren(h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Cameras"}), h("span", {class: "spacer"}),
     h("button", {class: "btn primary", type: "button", onclick: () => cameraForm(body, null)}, "Add camera")),
+    h("p", {class: "hint", style: "padding:8px 16px 0", text: "Camera configuration is shared by every user of this installation; roles control actions, not separate camera sets."}),
     h("p", {class: "hint", style: "padding:8px 16px 0", text: "Only private-network addresses (192.168.x, 10.x, 172.16–31.x), USB cameras 0–9, videos in data/videos, or hostnames an admin allowed can be used. Passwords are stored on this PC only and never shown again; you can write {env:NAME} to read one from an environment variable."}),
     h("div", {class: "tablewrap", style: "margin-top:12px"}, h("table", {}, h("thead", {}, h("tr", {}, ["Gate", "Camera", "Role", "Address", "ID", "Enabled"].map((x) => h("th", {text: x})))),
       h("tbody", {}, rows.length ? rows : [h("tr", {}, h("td", {colspan: 6, class: "empty", text: "No cameras yet."}))])))));
@@ -1731,28 +1732,46 @@ function cameraForm(body, cam, preset){
       lineSection, h("div", {class: "actions"}, msg, del, test, save))));
 }
 async function setUsers(body){
-  const users = await api("/api/users");
-  const uname = h("input", {type: "text", placeholder: "username or campus e-mail"});
-  const pw = h("input", {type: "password", placeholder: "at least 10 characters", autocomplete: "new-password"});
-  const role = h("select", {}, ["security", "operator", "admin"].map((r) => h("option", {value: r}, r)));
+  const [users, health] = await Promise.all([api("/api/users"), api("/api/health")]);
+  const firebaseMode = !!health.firebase_auth_required;
+  const uname = h("input", {type: firebaseMode ? "email" : "text", placeholder: firebaseMode ? "staff@school.edu" : "username or campus e-mail", autocomplete: "off"});
+  const pw = h("input", {type: "password", placeholder: "initial password (10+ characters)", autocomplete: "new-password", minlength: "10"});
+  const role = h("select", {}, (firebaseMode ? ["security", "operator"] : ["security", "operator", "admin"]).map((r) => h("option", {value: r}, r)));
   const dis = h("input", {type: "checkbox"});
   const msg = h("div", {class: "result", role: "status"});
   const save = h("button", {class: "btn primary", type: "button", onclick: async () => {
-    try { await api("/api/users", {method: "POST", body: {username: uname.value.trim(), password: pw.value || null, role: role.value, disabled: dis.checked}}); toast("User saved"); setUsers(body); }
-    catch (e){ msg.className = "result bad"; msg.textContent = e.message; }
-  }}, "Save user");
+    try {
+      const result = await api("/api/users", {method: "POST", body: {username: uname.value.trim(), password: pw.value || null, role: role.value, disabled: dis.checked}});
+      msg.className = "result ok"; msg.textContent = result.message || "User saved."; pw.value = "";
+      await setUsers(body);
+    } catch (e){ msg.className = "result bad"; msg.textContent = e.message; }
+  }}, firebaseMode ? "Create Firebase account" : "Save user");
+  const rows = users.map((u) => {
+    const fixedAdmin = u.role === "admin";
+    const reset = firebaseMode && !fixedAdmin ? h("button", {class: "btn", type: "button", onclick: async (ev) => {
+      ev.stopPropagation(); try { const r = await api(`/api/users/${encodeURIComponent(u.username)}/password-reset`, {method: "POST"}); toast(r.message); }
+      catch (e){ toast(e.message); }
+    }}, "Reset email") : null;
+    return h("tr", {onclick: () => { uname.value = u.username; role.value = u.role === "admin" && firebaseMode ? "security" : u.role; dis.checked = !!u.disabled; pw.value = ""; }},
+      h("td", {text: u.username}), h("td", {text: u.role}), h("td", {text: u.disabled ? "disabled" : firebaseMode && !u.email_verified ? "verify email" : "active"}),
+      h("td", {text: u.last_login ? when(u.last_login) : "never"}), h("td", {}, reset || (!firebaseMode && u.username !== me.username ? h("button", {class: "btn danger", type: "button", onclick: async (ev) => {
+        ev.stopPropagation(); if (!confirm(`Delete account ${u.username}?`)) return;
+        try { await api(`/api/users/${encodeURIComponent(u.username)}`, {method: "DELETE"}); await setUsers(body); } catch (e){ toast(e.message); }
+      }}, "Delete") : null)));
+  });
   body.replaceChildren(h("div", {class: "grid two"},
-    h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Accounts"})), h("div", {class: "tablewrap", style: "margin-top:12px"}, h("table", {},
-      h("thead", {}, h("tr", {}, ["User", "Role", "State", "Last sign-in", ""].map((x) => h("th", {text: x})))),
-      h("tbody", {}, users.map((u) => h("tr", {onclick: () => { uname.value = u.username; role.value = u.role; dis.checked = !!u.disabled; pw.value = ""; }},
-        h("td", {text: u.username}), h("td", {text: u.role}), h("td", {text: u.disabled ? (u.username.includes("@") && !u.last_login ? "waiting for approval" : "disabled") : "active"}), h("td", {text: u.last_login ? when(u.last_login) : "never"}),
-        h("td", {}, u.username !== me.username ? h("button", {class: "btn danger", type: "button", onclick: async (ev) => { ev.stopPropagation();
-          if (!confirm(`Delete account ${u.username}?`)) return; try { await api(`/api/users/${encodeURIComponent(u.username)}`, {method: "DELETE"}); setUsers(body); } catch (e){ toast(e.message); } }}, "Delete") : null))))))),
-    h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Add or change account"})), h("div", {class: "body grid"},
-      h("p", {class: "hint", text: "Security: view only. Operator: also reviews readings. Admin: everything. Leave the password empty to keep it. Changing a password signs that user out everywhere. Campus e-mail accounts (Firebase or Supabase sign-in) need no password here: the campus service checks it. A new one appears as waiting for approval after its first sign-in; click it, untick Disabled, choose the role and save."}),
-      h("div", {class: "field"}, h("label", {text: "Username"}), uname), h("div", {class: "field"}, h("label", {text: "Password"}), pw),
+    h("section", {class: "panel"}, h("header", {}, h("h2", {text: "Accounts"}), h("span", {class: "spacer"}), h("button", {class: "btn", type: "button", onclick: () => setUsers(body)}, "Refresh")),
+      h("div", {class: "tablewrap", style: "margin-top:12px"}, h("table", {}, h("thead", {}, h("tr", {}, ["Login", "Role", "State", "Last sign-in", ""].map((x) => h("th", {text: x})))),
+        h("tbody", {}, rows.length ? rows : [h("tr", {}, h("td", {colspan: 5, class: "empty", text: "No staff accounts yet."}))])))),
+    h("section", {class: "panel"}, h("header", {}, h("h2", {text: firebaseMode ? "Add Firebase staff account" : "Add or change account"})), h("div", {class: "body grid"},
+      h("p", {class: "hint", text: firebaseMode
+        ? "Firebase sign-in requires an email address (username-only Firebase accounts are not supported). Create the account here; Firebase sends verification. Only the fixed admin UID is an admin. Security: view only. Operator: can also review readings. Disable accounts here; send a password-reset email to change a password."
+        : "Security: view only. Operator: also reviews readings. Admin: everything. Leave password blank to keep it."}),
+      h("div", {class: "field"}, h("label", {text: firebaseMode ? "Firebase email (login)" : "Username or email"}), uname),
+      h("div", {class: "field"}, h("label", {text: firebaseMode ? "Initial password" : "Password"}), pw),
       h("div", {class: "field"}, h("label", {text: "Role"}), role), h("label", {class: "check"}, dis, "Disabled"), h("div", {class: "actions"}, msg, save)))));
 }
+
 async function setSystem(body){
   const s = await api("/api/status");
   const gb = (b) => `${(b / 1024 ** 3).toFixed(2)} GB`;

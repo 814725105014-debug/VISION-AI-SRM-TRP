@@ -22,7 +22,8 @@ The newest version is at the top. To see which version a PC runs: **Settings →
 
 | Version | Date | What changed | Setup file | Details |
 |---|---|---|---|---|
-| **0.12.2** (in development) | — | Firebase Authentication for the fixed verified admin UID; reviewed-event metadata sync to Supabase with offline queue, without media uploads. Installer and real sign-in test not yet complete | — | [report](docs/reports/VISION_AI_v0.12.2_Update.md) |
+| **0.14.1** | 2026-12-16 | Firebase staff accounts with verified-email sign-in and installation roles; blur-aware OCR enhancement for soft plate crops; shared device settings clarified | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.1/VISION-AI-Setup-0.14.1.exe) | [report](docs/reports/VISION_AI_v0.14.1_Update.md) |
+| 0.12.2 | 2026-12-16 | Firebase Authentication for the fixed verified admin UID; reviewed-event metadata sync to Supabase with offline queue, without media uploads | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.12.2/VISION-AI-Setup-0.12.2.exe) | [report](docs/reports/VISION_AI_v0.12.2_Update.md) |
 | 0.12.1 (latest published) | 2026-12-17 | Opening VISION AI twice while it loads brings the first window forward instead of an error; the log names the version | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |
 | 0.12.0 | 2026-12-17 | VISION AI in its own program window (not a browser); closing it keeps recording; sign-in with Firebase e-mail accounts, approved and given roles by the administrator | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.0.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |
 | 0.11.0 | 2026-12-17 | Headlight and sun glare: plate contrast boost (night, rain and fog measured); optional campus e-mail sign-in (Supabase) and photo upload (Cloudflare R2) | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.11.0.exe) | [report](docs/reports/VISION_AI_v0.11_Update.md) |
@@ -73,7 +74,21 @@ pip install -e ".[onnx,dashboard]"
 python -m vision_ai models download          # once, about 39 MB (internet needed only here)
 python -m vision_ai user add admin --role admin
 python -m vision_ai run                      # then open http://127.0.0.1:8000
+python -m vision_ai scan path/to/image-folder --out data/scan --recursive
 ```
+
+`scan` handles still images (or folders of images), saves annotated copies and vehicle/plate crops,
+and writes `results.csv` plus `results.json` with raw, normalized and Indian-corrected OCR candidates,
+per-character confidence, and unreadable/not-detected status. A format-valid flag is only a syntax check,
+not proof that a plate was read correctly or an event was accepted. A still image cannot establish IN/OUT
+direction; use `replay` for videos and camera-passage events.
+
+The app's existing OCR default is already the India-tuned `cct-xs-in`; scanning uses that same reader.
+Detection defaults are now accuracy-first: YOLOX-tiny for vehicles and a full-frame plus overlapping-tile
+search for small plates. Both cost more compute (the vehicle model is about 5× YOLOX-nano; tiled plate
+search can add four detector passes). You can switch to YOLOX-nano or turn off tiled search in Settings
+if your gate PC cannot keep up. These changes are intended to improve small-object detection but still
+need evaluation on labeled footage from your camera before making an accuracy claim.
 
 Add cameras in the dashboard (*Settings → Cameras*): an Android phone running IP Webcam
 (`192.168.1.7:8080`), DroidCam, an RTSP CCTV camera on the local network, a USB webcam (`0`), or `demo`.

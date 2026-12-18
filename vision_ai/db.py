@@ -248,6 +248,29 @@ MIGRATIONS: list[tuple[int, str, str]] = [
         CREATE INDEX idx_firebase_sync_retry ON firebase_sync(last_attempt_at, local_updated_at);
         """,
     ),
+    (
+        8,
+        "Firebase staff account roster",
+        """
+        ALTER TABLE users ADD COLUMN firebase_uid TEXT;
+        ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0;
+        CREATE UNIQUE INDEX idx_users_firebase_uid
+            ON users(firebase_uid) WHERE firebase_uid IS NOT NULL;
+        """,
+    ),
+    (
+        9,
+        "accuracy-first detector defaults",
+        # Move installations that still have the original nano/default thresholds to tiny. Preserve
+        # deliberate nano selections when their confidence or IoU values were customized.
+        """
+        UPDATE settings SET value = json_set(value, '$.detection.vehicle_model', 'yolox-tiny')
+        WHERE key = 'app'
+          AND json_extract(value, '$.detection.vehicle_model') = 'yolox-nano'
+          AND json_extract(value, '$.detection.vehicle_conf') = 0.35
+          AND json_extract(value, '$.detection.vehicle_iou') = 0.45;
+        """,
+    ),
 ]
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -524,7 +547,9 @@ class Database:
         return [
             dict(r)
             for r in self.query(
-                "SELECT username, role, disabled, created_at, last_login FROM users "
+                "SELECT username, role, disabled, created_at, last_login, "
+                "firebase_uid, email_verified "
+                "FROM users "
                 "ORDER BY username"
             )
         ]
@@ -538,7 +563,14 @@ class Database:
         return int(self.query(sql, args)[0][0])
 
     def upsert_user(
-        self, username: str, password_hash: str | None, role: str, disabled: bool = False
+        self,
+        username: str,
+        password_hash: str | None,
+        role: str,
+        disabled: bool = False,
+        *,
+        firebase_uid: str | None = None,
+        email_verified: bool | None = None,
     ) -> None:
         if role not in ROLES:
             raise ValueError(f"role must be one of {ROLES}")
@@ -552,8 +584,16 @@ class Database:
                     )
                     db.execute("DELETE FROM sessions WHERE username = ?", (username,))
                 db.execute(
-                    "UPDATE users SET role = ?, disabled = ? WHERE username = ?",
-                    (role, int(disabled), username),
+                    "UPDATE users SET role = ?, disabled = ?, "
+                    "firebase_uid = COALESCE(?, firebase_uid), "
+                    "email_verified = COALESCE(?, email_verified) WHERE username = ?",
+                    (
+                        role,
+                        int(disabled),
+                        firebase_uid,
+                        None if email_verified is None else int(email_verified),
+                        username,
+                    ),
                 )
                 if disabled:
                     db.execute("DELETE FROM sessions WHERE username = ?", (username,))
@@ -561,9 +601,17 @@ class Database:
                 if not password_hash:
                     raise ValueError("a new user needs a password")
                 db.execute(
-                    "INSERT INTO users (username, password_hash, role, disabled, created_at) "
-                    "VALUES (?,?,?,?,?)",
-                    (username, password_hash, role, int(disabled), time.time()),
+                    "INSERT INTO users (username, password_hash, role, disabled, created_at, "
+                    "firebase_uid, email_verified) VALUES (?,?,?,?,?,?,?)",
+                    (
+                        username,
+                        password_hash,
+                        role,
+                        int(disabled),
+                        time.time(),
+                        firebase_uid,
+                        int(bool(email_verified)),
+                    ),
                 )
 
     def delete_user(self, username: str) -> bool:

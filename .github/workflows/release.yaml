@@ -2,6 +2,12 @@ name: Release
 on:
   push:
     tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to finish uploading, or new tag to publish
+        required: true
+        type: string
 jobs:
   test:
     uses: ./.github/workflows/test.yaml
@@ -41,11 +47,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check package version matches tag
-        id: check-version
-        uses: samuelcolvin/check-python-version@v4.1
-        with:
-          version_file_path: 'pyproject.toml'
+      - name: Check package version matches release tag
+        env:
+          tag: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -n 1)
+          test "$tag" = "v$version" || { echo "tag $tag does not match package version $version"; exit 1; }
 
       - uses: actions/download-artifact@v4
         with:
@@ -55,13 +62,17 @@ jobs:
       - name: Create GitHub Release
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          tag: ${{ github.ref_name }}
+          tag: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          gh release create "$tag" \
-              --repo="$GITHUB_REPOSITORY" \
-              --title="${GITHUB_REPOSITORY#*/} ${tag#v}" \
-              --generate-notes \
-              dist/*
+          if gh release view "$tag" --repo="$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$tag" dist/* --repo="$GITHUB_REPOSITORY" --clobber
+          else
+              gh release create "$tag" \
+                  --repo="$GITHUB_REPOSITORY" \
+                  --title="${GITHUB_REPOSITORY#*/} ${tag#v}" \
+                  --generate-notes \
+                  dist/*
+          fi
 
   update_docs:
     name: Update documentation

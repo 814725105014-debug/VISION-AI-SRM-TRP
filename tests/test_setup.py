@@ -137,6 +137,37 @@ def test_update_moves_old_default_plate_reader_to_the_indian_one(tmp_path):
     assert s.recognition.min_agreement == 0.7
 
 
+def test_update_switches_unchanged_nano_defaults_to_accuracy_first(tmp_path):
+    path = tmp_path / "accuracy.db"
+    db = Database(path)
+    old = Settings()
+    old.detection.vehicle_model = "yolox-nano"
+    db.save_settings(old)
+    with db.tx() as conn:
+        conn.execute("DELETE FROM schema_migrations WHERE version = 9")
+    db.close()
+
+    migrated = Database(path).load_settings()
+    assert migrated.detection.vehicle_model == "yolox-tiny"
+    assert migrated.detection.plate_tiled_search is True
+
+
+def test_update_preserves_custom_nano_detection_settings(tmp_path):
+    path = tmp_path / "custom-accuracy.db"
+    db = Database(path)
+    custom = Settings()
+    custom.detection.vehicle_model = "yolox-nano"
+    custom.detection.vehicle_conf = 0.42
+    db.save_settings(custom)
+    with db.tx() as conn:
+        conn.execute("DELETE FROM schema_migrations WHERE version = 9")
+    db.close()
+
+    migrated = Database(path).load_settings()
+    assert migrated.detection.vehicle_model == "yolox-nano"
+    assert migrated.detection.vehicle_conf == 0.42
+
+
 def test_update_marks_earlier_video_camera_events_as_tests(tmp_path):
     path = tmp_path / "v.db"
     db = Database(path)

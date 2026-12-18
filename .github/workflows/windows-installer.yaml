@@ -76,7 +76,7 @@ jobs:
           if (-not $up) { Get-Content "$env:LOCALAPPDATA\VISION AI\data\vision_ai.log" -ErrorAction SilentlyContinue; throw "server did not start" }
           if (-not $h.firebase_auth_required -or -not $h.firebase_configured) { throw "Firebase auth config was not bundled" }
           $page = Invoke-WebRequest http://127.0.0.1:8000/
-          if ($page.Content -notmatch 'Sign in with your SRM TRP Firebase account') { throw "Firebase sign-in page did not load" }
+          if ($page.Content -notmatch 'Sign in with your verified Firebase email') { throw "Firebase sign-in page did not load" }
 
       - name: Uninstall
         shell: pwsh

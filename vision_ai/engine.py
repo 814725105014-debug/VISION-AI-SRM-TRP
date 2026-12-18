@@ -55,6 +55,7 @@ from vision_ai.imaging import (
 from vision_ai.metrics import RollingStat, StageTimer
 from vision_ai.plates import format_plate
 from vision_ai.recognition import decide
+from vision_ai.replay import replay_video
 from vision_ai.source import CameraSource
 from vision_ai.tracker import Track, Tracker, TrackInput
 from vision_ai.voting import read_weight, vote
@@ -858,6 +859,7 @@ class Engine:
             d.vehicle_iou,
             tuple(d.vehicle_classes),
             d.plate_conf,
+            d.plate_tiled_search,
         )
 
     def load_models(self) -> None:
@@ -938,52 +940,6 @@ class Engine:
             "cameras": cams,
             "uptime_s": int(time.time() - self.started),
         }
-
-
-# ============================================================================================
-# Offline replay (evaluation, benchmarks)
-# ============================================================================================
-
-
-def replay_video(  # noqa: PLR0913
-    path: str | Path,
-    camera: CameraConfig,
-    bundle: ModelBundle,
-    db: Database,
-    evidence: EvidenceStore,
-    settings: Settings,
-    *,
-    every_nth: int = 1,
-    max_frames: int | None = None,
-    start_ts: float = 0.0,
-    progress: Callable[[int, int], None] | None = None,
-) -> tuple[list[dict], CameraPipeline]:
-    """Process a recorded clip frame by frame. Timestamps are `start_ts + frame_index / fps`, so
-    results do not depend on how fast this PC is. Returns (events, pipeline with timings)."""
-    cap = cv2.VideoCapture(str(path))
-    if not cap.isOpened():
-        raise ValueError(f"cannot open video {path}")
-    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
-    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
-    pipeline = CameraPipeline(camera, bundle, db, evidence, lambda: settings, live=False)
-    events: list[dict] = []
-    idx = 0
-    try:
-        while True:
-            ok, frame = cap.read()
-            if not ok:
-                break
-            if idx % every_nth == 0:
-                events += pipeline.process_frame(frame, start_ts + idx / fps)
-                if progress:
-                    progress(idx, total)
-            idx += 1
-            if max_frames and idx >= max_frames:
-                break
-    finally:
-        cap.release()
-    events += pipeline.flush()
-    return events, pipeline
 
 
 __all__ = ["CameraPipeline", "CameraWorker", "Engine", "public_event", "replay_video"]

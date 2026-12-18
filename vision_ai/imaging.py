@@ -67,6 +67,14 @@ def brightness(img: np.ndarray) -> float:
     return float(gray.mean())
 
 
+def restore_blur_for_ocr(img: np.ndarray) -> np.ndarray:
+    """Make a second OCR view of mildly soft crops; this cannot reconstruct missing detail."""
+    h, w = img.shape[:2]
+    enlarged = cv2.resize(img, (w * 2, h * 2), interpolation=cv2.INTER_LANCZOS4)
+    smooth = cv2.GaussianBlur(enlarged, (0, 0), sigmaX=1.0, sigmaY=1.0)
+    return cv2.addWeighted(enlarged, 1.45, smooth, -0.45, 0)
+
+
 def enhance_low_light(img: np.ndarray) -> np.ndarray:
     """CLAHE on the luminance channel: lifts dark plates without blowing out bright ones."""
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
