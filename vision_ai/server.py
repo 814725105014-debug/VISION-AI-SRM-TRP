@@ -109,6 +109,7 @@ class CameraBody(BaseModel):
     source: str | None = Field(None, max_length=500)  # omit to keep the stored address
     mode: Literal["in", "out", "line"] = "line"
     line: LineConfig | None = None
+    region: list[tuple[float, float]] | None = None
     enabled: bool = True
 
 
@@ -647,6 +648,11 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
                 source=source,
                 mode=body.mode,
                 line=body.line or (existing.line if existing else LineConfig()),
+                region=(
+                    body.region
+                    if body.region is not None
+                    else (existing.region if existing else [])
+                ),
                 enabled=body.enabled,
             )
         except CameraSourceError as exc:

@@ -251,6 +251,28 @@ def test_camera_policy_and_no_credentials_in_responses(api):
     assert c.delete("/api/cameras/gate", headers=H).status_code == 200
 
 
+def test_camera_region_is_persisted_and_can_be_cleared(api):
+    client, db, *_ = api
+    c = client("admin")
+    points = [[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]]
+    saved = c.post(
+        "/api/cameras",
+        json={"id": "roi-gate", "name": "ROI gate", "source": "demo", "mode": "line", "region": points},
+        headers=H,
+    )
+    assert saved.status_code == 200
+    assert saved.json()["region"] == points
+    assert db.get_camera("roi-gate").region == [tuple(p) for p in points]
+
+    cleared = c.post(
+        "/api/cameras",
+        json={"id": "roi-gate", "name": "ROI gate", "mode": "line", "region": []},
+        headers=H,
+    )
+    assert cleared.status_code == 200 and cleared.json()["region"] == []
+    assert db.get_camera("roi-gate").region == []
+
+
 def test_camera_test_endpoint_runs_policy_first(api, phone_camera):
     client, *_ = api
     c = client("admin")

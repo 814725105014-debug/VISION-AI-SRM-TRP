@@ -143,6 +143,52 @@ def test_line_crossing_down_with_in_side_left_is_out():
     assert j.decide(1).direction == "OUT"
 
 
+def test_region_requires_three_observed_frames_and_a_crossing():
+    line = LineConfig(x1=0.1, y1=0.5, x2=0.9, y2=0.5, in_side="right", margin=0.02)
+    roi = [(0.25, 0.2), (0.75, 0.2), (0.75, 0.8), (0.25, 0.8)]
+
+    too_quick = LineJudge(line, (1000, 1000), roi)
+    too_quick.update(1, (500, 400), 0.0)
+    too_quick.update(1, (500, 600), 0.1)
+    assert too_quick.decide(1).passage is False
+
+    qualified = LineJudge(line, (1000, 1000), roi)
+    for i, y in enumerate([400, 420, 440, 560, 580]):
+        qualified.update(2, (500, y), i / 10)
+    assert qualified.decide(2).direction == "IN"
+
+
+def test_region_rejects_a_crossing_outside_the_polygon():
+    line = LineConfig(x1=0.0, y1=0.5, x2=1.0, y2=0.5, in_side="right", margin=0.02)
+    roi = [(0.25, 0.2), (0.75, 0.2), (0.75, 0.8), (0.25, 0.8)]
+    j = LineJudge(line, (1000, 1000), roi)
+    for i, y in enumerate([400, 420, 440, 560, 580]):
+        j.update(1, (100, y), i / 10)
+    assert j.decide(1).passage is False
+
+
+def test_line_extension_outside_finite_endpoints_is_not_a_crossing():
+    j = LineJudge(
+        LineConfig(x1=0.25, y1=0.5, x2=0.75, y2=0.5, in_side="right", margin=0.02),
+        (1000, 1000),
+        [(0.05, 0.1), (0.2, 0.1), (0.2, 0.9), (0.05, 0.9)],
+    )
+    for i, y in enumerate([900, 700, 300, 100]):
+        j.update(1, (100, y), i)  # ROI includes it, but the finite gate segment does not
+    assert j.decide(1).passage is False
+
+
+def test_finite_gate_endpoint_counts_as_part_of_the_gate_line():
+    j = LineJudge(
+        LineConfig(x1=0.25, y1=0.5, x2=0.75, y2=0.5, in_side="left", margin=0.02),
+        (1000, 1000),
+        [(0.2, 0.1), (0.8, 0.1), (0.8, 0.9), (0.2, 0.9)],
+    )
+    for i, y in enumerate([900, 700, 300, 100]):
+        j.update(1, (250, y), i)
+    assert j.decide(1).direction == "IN"
+
+
 def test_line_stopping_on_the_line_and_reversing():
     j = judge()
     for i, y in enumerate(
@@ -401,11 +447,13 @@ def test_partial_top_row_reads_do_not_outvote_the_full_plate():
 
 
 def test_one_sided_reason_only_for_tracks_ending_or_starting_at_the_line():
-    j = LineJudge(LineConfig(x1=0, y1=0.5, x2=1, y2=0.5, in_side="right", margin=0.02), (640, 480))
+    j = LineJudge(
+        LineConfig(x1=0, y1=0.5, x2=1, y2=0.5, in_side="right", margin=0.02), (640, 480)
+    )
     assert "approaching" in j.one_sided_reason([(320, 100), (320, 230)])
     assert "moving away" in j.one_sided_reason([(320, 250), (320, 400)])
-    assert j.one_sided_reason([(320, 100), (320, 150)]) is None  # stopped far from the line
-    assert j.one_sided_reason([(320, 236), (320, 238)]) is None  # standing on it, no travel
+    assert j.one_sided_reason([(320, 100), (320, 150)]) is None
+    assert j.one_sided_reason([(320, 236), (320, 238)]) is None
 
 
 def test_vehicle_type_refinement():

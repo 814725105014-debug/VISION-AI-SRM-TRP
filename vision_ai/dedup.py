@@ -6,9 +6,9 @@ The same vehicle can produce two events in two ways:
 - two cameras of the same gate saw it (a front and a rear camera on one lane, or two cameras
   covering a wide lane).
 
-Same camera: same direction (or one piece never saw the crossing) and a plate within the edit
-distance, inside the window. Other cameras of the same gate are stricter: the direction must be
-the same, and two different plates that were each read with confidence are two vehicles.
+Same camera: same direction and a plate within the edit distance, inside the window. Other
+cameras of the same gate are stricter: the direction must be the same, and two different plates
+that were each read with confidence are two vehicles.
 Test cameras and real cameras are never merged with each other.
 
 Camera threads finish vehicles independently, so the check and the insert are done under one
@@ -46,7 +46,7 @@ _READING_FIELDS = (
 
 
 def is_one_sided(event: dict) -> bool:
-    """Recorded from one side of the line only: the crossing itself was not seen."""
+    """Legacy event inferred from one side of the virtual line only."""
     return event["direction"] == "UNKNOWN" and str(event.get("direction_reason", "")).startswith(
         ONE_SIDED_REASON
     )
@@ -107,7 +107,6 @@ def merge_duplicate(
             "last_seen": max(other["last_seen"], event["last_seen"]),
         }
         if same_camera and is_one_sided(other) and not is_one_sided(event):
-            # The other piece of this vehicle saw the actual crossing: its direction wins.
             fields |= {
                 "direction": event["direction"],
                 "direction_reason": event["direction_reason"],

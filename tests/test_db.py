@@ -4,6 +4,7 @@ analytics, evidence storage and retention."""
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 import time
@@ -75,11 +76,39 @@ def test_settings_and_cameras_persist(tmp_path):
     s = Settings()
     s.recognition.accept_conf = 0.91
     db.save_settings(s, "admin")
-    db.save_camera(CameraConfig(id="gate", name="Gate", source="demo", mode="in"))
+    db.save_camera(
+        CameraConfig(
+            id="gate",
+            name="Gate",
+            source="demo",
+            mode="line",
+            region=[(0.2, 0.2), (0.8, 0.2), (0.8, 0.8), (0.2, 0.8)],
+        )
+    )
     db.close()
     db2 = Database(tmp_path / "v.db")
     assert db2.load_settings().recognition.accept_conf == 0.91
-    assert db2.get_camera("gate").mode == "in"
+    camera = db2.get_camera("gate")
+    assert camera.mode == "line"
+    assert camera.region == [(0.2, 0.2), (0.8, 0.2), (0.8, 0.8), (0.2, 0.8)]
+
+
+def test_old_camera_json_without_region_loads_with_empty_region(tmp_path):
+    db = Database(tmp_path / "old-camera.db")
+    db.save_camera(
+        CameraConfig(
+            id="old-gate", name="Old gate", source="demo", mode="line"
+        )
+    )
+    config = json.loads(db.query("SELECT config FROM cameras WHERE id = ?", ("old-gate",))[0]["config"])
+    config.pop("region")  # simulate a camera row saved before region support existed
+    with db.tx() as conn:
+        conn.execute(
+            "UPDATE cameras SET config = ? WHERE id = ?",
+            (json.dumps(config), "old-gate"),
+        )
+    assert db.get_camera("old-gate").region == []
+    db.close()
 
 
 def test_event_filters():

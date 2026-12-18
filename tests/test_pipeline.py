@@ -14,6 +14,7 @@ from vision_ai.evidence import EvidenceStore
 FPS = 10.0
 # Horizontal line across the middle; IN side is below the line (vehicles drive down the image).
 LINE = LineConfig(x1=0.0, y1=0.5, x2=1.0, y2=0.5, in_side="right", margin=0.02)
+REGION = [(0.25, 0.10), (0.75, 0.10), (0.75, 0.90), (0.25, 0.90)]
 DOWN = ((260, 40, 380, 160), (260, 330, 380, 450))  # top -> bottom: crosses into the IN side
 UP = (DOWN[1], DOWN[0])
 
@@ -22,12 +23,25 @@ UP = (DOWN[1], DOWN[0])
 def rig(tmp_path, gate_scene):
     scene_cls, vehicle_cls, make_bundle = gate_scene
 
-    def build(vehicles, *, mode="line", settings: Settings | None = None, frames=None):
+    def build(
+        vehicles,
+        *,
+        mode="line",
+        settings: Settings | None = None,
+        frames=None,
+        line=LINE,
+        region=None,
+    ):
         sc = scene_cls(vehicles)
         db = Database()
         ev = EvidenceStore(tmp_path / "evidence")
         cam = CameraConfig(
-            id="gate", name="Gate", source="rtsp://192.168.1.20/stream1", mode=mode, line=LINE
+            id="gate",
+            name="Gate",
+            source="rtsp://192.168.1.20/stream1",
+            mode=mode,
+            line=line,
+            region=region or [],
         )
         s = settings or Settings()
         s.detection.motion_gate = False
@@ -67,6 +81,43 @@ def test_driving_the_other_way_is_out(rig):
     assert [e["direction"] for e in events] == ["OUT"]
 
 
+@pytest.mark.parametrize(
+    ("path", "direction"), [(DOWN, "IN"), (UP, "OUT")]
+)
+def test_region_and_line_allow_real_entries_and_exits(rig, path, direction):
+    build, V = rig
+    events, *_ = build(
+        [V(0, 30, *path, reads=["TN45AB1234"])], line=LINE, region=REGION
+    )
+    assert [event["direction"] for event in events] == [direction]
+
+
+def test_vehicle_crossing_the_line_extension_outside_gate_endpoints_is_ignored(rig):
+    build, V = rig
+    outside_lane = ((40, 40, 160, 160), (40, 330, 160, 450))
+    gate_segment = LineConfig(
+        x1=0.35, y1=0.5, x2=0.65, y2=0.5, in_side="right", margin=0.02
+    )
+    outside_roi = [(0.05, 0.1), (0.2, 0.1), (0.2, 0.9), (0.05, 0.9)]
+    events, _, pipe, _ = build(
+        [V(0, 30, *outside_lane, reads=["TN45AB1234"])],
+        line=gate_segment,
+        region=outside_roi,
+    )
+    assert events == []
+    assert pipe.stats.tracks_no_crossing == 1
+
+
+def test_public_road_vehicle_crossing_line_but_outside_polygon_is_ignored(rig):
+    build, V = rig
+    road_vehicle = ((40, 40, 160, 160), (40, 330, 160, 450))
+    events, _, pipe, _ = build(
+        [V(0, 30, *road_vehicle, reads=["TN45AB1234"])], region=REGION
+    )
+    assert events == []
+    assert pipe.stats.tracks_no_crossing == 1
+
+
 def test_one_character_ocr_noise_does_not_split_the_vehicle(rig):
     build, V = rig
     reads = ["TN45AB1234", "TN45A81234", "TN45AB1234", "TN45AB1Z34", "TN45AB1234"]
@@ -76,10 +127,24 @@ def test_one_character_ocr_noise_does_not_split_the_vehicle(rig):
     assert events[0]["status"] == "accepted"
 
 
-def test_vehicle_that_never_crosses_is_not_logged(rig):
+def test_vehicle_that_never_crosses_is_not_logged_even_with_legacy_setting(rig):
     build, V = rig
     parked = ((260, 40, 380, 160), (270, 50, 390, 170))  # stays in the top half
-    events, _, pipe, _ = build([V(0, 30, *parked, reads=["TN45AB1234"])])
+    s = Settings()
+    s.events.record_uncrossed = True
+    events, _, pipe, _ = build(
+        [V(0, 30, *parked, reads=["TN45AB1234"])], settings=s, region=REGION
+    )
+    assert events == []
+    assert pipe.stats.tracks_no_crossing == 1
+
+
+def test_vehicle_turning_back_inside_region_before_gate_line_is_ignored(rig):
+    build, V = rig
+    approach_end = (260, 100, 380, 220)  # road-contact point stops before the line at y=240
+    approach = V(0, 15, DOWN[0], approach_end, reads=["TN45AB1234"])
+    retreat = V(16, 31, approach_end, DOWN[0], reads=["TN45AB1234"])
+    events, _, pipe, _ = build([approach, retreat], region=REGION)
     assert events == []
     assert pipe.stats.tracks_no_crossing == 1
 
@@ -111,12 +176,24 @@ def test_two_vehicles_two_events(rig):
     assert got == [("KA01MN4321", "OUT", "bus"), ("TN45AB1234", "IN", "car")]
 
 
-def test_unreadable_plate_is_pending_with_no_plate(rig):
+def test_unreadable_plate_after_real_region_crossing_stays_pending_for_review(rig):
     build, V = rig
-    events, *_ = build([V(0, 30, *DOWN, reads=[""])])
+    events, *_ = build([V(0, 30, *DOWN, reads=[""])], region=REGION)
     assert len(events) == 1
     assert events[0]["status"] == "pending" and events[0]["plate"] == ""
     assert "no plate" in events[0]["status_reason"]
+
+
+def test_roi_crossing_with_unreadable_plate_is_kept_even_if_type_model_is_uncertain(
+    rig, monkeypatch
+):
+    from vision_ai.engine import CameraPipeline
+
+    build, V = rig
+    monkeypatch.setattr(CameraPipeline, "_classify", lambda *_args: {"none": 0.99})
+    events, _, _, _ = build([V(0, 30, *DOWN, reads=[""])], region=REGION)
+    assert len(events) == 1 and events[0]["direction"] == "IN"
+    assert events[0]["status"] == "pending"
 
 
 def test_low_confidence_is_pending_and_keeps_candidate_out_of_plate(rig):
@@ -230,35 +307,42 @@ def test_waiting_vehicle_plate_is_read_after_it_crosses(rig):
     ]
 
 
-def test_vehicle_lost_at_the_line_is_logged_unknown_for_review(rig):
+def test_legacy_no_region_keeps_one_sided_review_behavior(rig):
     build, V = rig
-    # Drives towards the line and disappears just before it (occlusion / camera gap): it most
-    # likely crossed unseen. Record it for review, never as IN or OUT.
     near = (260, 110, 380, 230)  # bottom edge 10 px before the line
     events, _, pipe, _ = build([V(0, 20, DOWN[0], near, reads=["TN45AB1234"])])
-    assert [(e["direction"], e["plate"]) for e in events] == [("UNKNOWN", "TN45AB1234")]
-    assert events[0]["direction_reason"].startswith("seen on one side of the line only")
+    assert [(event["direction"], event["plate"]) for event in events] == [
+        ("UNKNOWN", "TN45AB1234")
+    ]
     assert pipe.stats.tracks_one_sided == 1
 
 
-def test_crossing_hidden_by_a_gap_gives_one_event_not_two(rig):
+def test_region_mode_does_not_infer_a_passage_from_a_nearby_track(rig):
+    build, V = rig
+    near = (260, 110, 380, 230)
+    events, _, pipe, _ = build(
+        [V(0, 20, DOWN[0], near, reads=["TN45AB1234"])], region=REGION
+    )
+    assert events == [] and pipe.stats.tracks_no_crossing == 1
+
+
+def test_legacy_no_region_merges_one_sided_tracks_after_a_gap(rig):
     build, V = rig
     before = V(0, 20, DOWN[0], (260, 110, 380, 230), reads=["TN45AB1234"])
-    after = V(45, 65, (260, 140, 380, 260), DOWN[1], reads=["TN45AB1234"])  # 2.5 s later
+    after = V(45, 65, (260, 140, 380, 260), DOWN[1], reads=["TN45AB1234"])
     _, db, pipe, _ = build([before, after])
     rows = db.list_events(db_q())
-    assert len(rows) == 1 and rows[0]["direction"] == "UNKNOWN" and rows[0]["merged_tracks"] == 2
-    assert pipe.stats.tracks_one_sided == 2
+    assert len(rows) == 1 and rows[0]["direction"] == "UNKNOWN"
+    assert rows[0]["merged_tracks"] == 2 and pipe.stats.tracks_one_sided == 2
 
 
-def test_one_sided_piece_takes_the_direction_of_the_real_crossing(rig):
+def test_legacy_no_region_infers_a_missed_crossing_for_review(rig):
     build, V = rig
-    # Lost briefly while stopping at the line, then re-acquired and driven through.
     stop = V(0, 20, DOWN[0], (260, 110, 380, 230), reads=["TN45AB1234"])
     go = V(40, 70, (260, 100, 380, 220), DOWN[1], reads=["TN45AB1234"])
     _, db, _, _ = build([stop, go])
     rows = db.list_events(db_q())
-    assert [(r["direction"], r["merged_tracks"]) for r in rows] == [("IN", 2)]
+    assert [(row["direction"], row["merged_tracks"]) for row in rows] == [("IN", 2)]
 
 
 def test_evidence_photo_is_the_closest_view(rig, monkeypatch):

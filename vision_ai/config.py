@@ -103,7 +103,7 @@ class TrackingSettings(_Section):
 
 class EventSettings(_Section):
     dedup_window_s: float = Field(30.0, ge=0.0, le=3600.0)
-    record_uncrossed: bool = False  # line mode: also log tracks that never crossed (as UNKNOWN)
+    record_uncrossed: bool = False  # legacy; ROI mode always requires a confirmed crossing
 
 
 class ProcessingSettings(_Section):
@@ -233,7 +233,29 @@ class CameraConfig(_Section):
     source: str = Field(min_length=1, max_length=500)
     mode: CameraMode = "line"
     line: LineConfig = Field(default_factory=LineConfig)
+    # Optional polygon in normalized frame coordinates. Empty keeps pre-region camera behavior.
+    region: list[tuple[float, float]] = Field(default_factory=list, max_length=64)
     enabled: bool = True
+
+    @field_validator("region")
+    @classmethod
+    def valid_region(cls, points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+        """A region is empty (legacy behavior) or a non-degenerate normalized polygon."""
+        if not points:
+            return points
+        if len(points) < 3:
+            raise ValueError("gate region needs at least three points")
+        if any(not 0.0 <= x <= 1.0 or not 0.0 <= y <= 1.0 for x, y in points):
+            raise ValueError("gate region points must be normalized between 0 and 1")
+        if len(set(points)) < 3:
+            raise ValueError("gate region needs at least three different points")
+        area2 = sum(
+            x1 * y2 - x2 * y1
+            for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1], strict=True)
+        )
+        if abs(area2) < 1e-9:
+            raise ValueError("gate region polygon must have a non-zero area")
+        return points
 
     @property
     def is_test(self) -> bool:

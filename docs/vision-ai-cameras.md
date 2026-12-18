@@ -64,20 +64,33 @@ camera never blocks the others.
 |---|---|---|
 | **Entry lane** (`in`) | The camera only sees the entry lane | Every vehicle is IN |
 | **Exit lane** (`out`) | The camera only sees the exit lane | Every vehicle is OUT |
-| **Virtual line** (`line`) | One camera sees both directions | IN or OUT from which way the vehicle crossed the line; UNKNOWN if it turned back or the path was unclear |
+| **Virtual line** (`line`) | One camera sees both directions, or the view includes public-road traffic | When a polygon is saved, record only stable tracked vehicles that stay inside it for 3 frames and cross the finite gate line; IN or OUT comes from crossing direction |
 
-### Drawing the virtual line
+### Drawing the gate polygon and virtual line
 
-In the camera editor, click two points on the snapshot. The arrow points to the **IN side**: a vehicle
-that starts on the other side and ends on the arrow's side is IN. Use *Entering vehicles end up on the*
-to flip it. Tips:
+In *Settings → Cameras*, edit the camera and select the **Both ways / virtual line** mode. On its
+snapshot, click **Draw gate region**, then click at least three points around the campus approach
+lane. Click **Finish region** when you are done. The green outline is the polygon. To start over,
+click **Reset region**; an empty polygon keeps the old camera behavior. Click **Save camera** to keep
+the polygon across restarts.
 
-- Put the line across the lane where every vehicle passes fully, not at the frame edge.
-- A vehicle must clearly cross (by the *margin*, default 2 % of the image) to count, so jitter on the
-  line does not create crossings. A vehicle that crosses and comes back is logged as UNKNOWN with the
-  reason, never silently dropped (if *Line mode: also log vehicles that did not cross* is on, vehicles
-  that never crossed are logged as UNKNOWN too).
-- Check the first few real passages in *History*; if IN and OUT are swapped, flip the side.
+With region drawing finished, click two points across the gate line. The yellow arrow points to the
+**IN side**. A vehicle that crosses toward the arrow is IN; crossing the other way is OUT. Use
+*Entering vehicles end up on the* to flip it.
+
+- Draw the polygon around the lane vehicles actually use. Keep the public road and side parking
+  outside the polygon. It is a filter for event decisions only: the full camera frame is still used
+  for vehicle detection and plate reading.
+- Set line endpoints across the entrance. The virtual line is a finite segment, so crossing its
+  extension beyond either endpoint is ignored.
+- With a polygon, the tracked road-contact point must stay inside it for three observed frames, and
+  the track must cross the line. A stationary vehicle, or one that turns back before crossing,
+  creates no event. Once a real crossing is confirmed, an unreadable plate still creates a review
+  event.
+- Without a polygon, existing camera settings keep their old behavior. The 2% line margin prevents
+  small tracking jitter from counting as a crossing. A track that crosses and returns is marked
+  UNKNOWN for review.
+- Check real passages in *History*; if IN and OUT are swapped, flip the side.
 
 ## Placing the camera
 

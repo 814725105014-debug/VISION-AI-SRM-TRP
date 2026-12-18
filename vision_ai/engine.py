@@ -99,7 +99,7 @@ class PipelineStats:
     tracks_started: int = 0
     tracks_noise: int = 0
     tracks_no_crossing: int = 0
-    tracks_one_sided: int = 0  # logged as UNKNOWN: probably crossed out of sight
+    tracks_one_sided: int = 0  # legacy no-region review events inferred near the line
     tracks_not_vehicle: int = 0  # the vehicle-type model saw no vehicle and no plate was read
     events: int = 0
     merged: int = 0
@@ -154,17 +154,34 @@ class CameraPipeline:
         )
         self.motion.threshold = s.detection.motion_threshold
         h, w = frame.shape[:2]
-        if (w, h) != self._frame_size or self.judge is None or self.judge.line != self.camera.line:
+        scaled_region = [(x * w, y * h) for x, y in self.camera.region]
+        if (
+            (w, h) != self._frame_size
+            or self.judge is None
+            or self.judge.line != self.camera.line
+            or self.judge.region != scaled_region
+        ):
             self._frame_size = (w, h)
             if self.camera.mode == "line":
                 old = self.judge
-                self.judge = LineJudge(self.camera.line, (w, h))
-                if old is not None:  # keep crossing history of live tracks
+                self.judge = LineJudge(self.camera.line, (w, h), self.camera.region)
+                if (
+                    old is not None
+                    and old.line == self.camera.line
+                    and old.region_normalized == self.camera.region
+                ):  # preserve live tracks on resize
                     self.judge._states = old._states  # pylint: disable=protected-access
 
     def set_camera(self, camera: CameraConfig) -> None:
+        previous = self.camera
+        if (
+            camera.mode != "line"
+            or previous.mode != "line"
+            or camera.line != previous.line
+            or camera.region != previous.region
+        ):
+            self.judge = None
         self.camera = camera
-        self.judge = None if camera.mode != "line" else self.judge
 
     # ---- main entry point ---------------------------------------------------------------------
     def process_frame(self, frame: np.ndarray, ts: float) -> list[dict]:  # noqa: PLR0912
@@ -467,8 +484,14 @@ class CameraPipeline:
         if self.camera.mode in ("in", "out"):
             return fixed_direction(self.camera.mode)
         if self.judge is None:
-            return DirectionDecision("UNKNOWN", s.events.record_uncrossed, "no line configured")
-        return self.judge.decide(t.track_id, record_uncrossed=s.events.record_uncrossed)
+            return DirectionDecision(
+                "UNKNOWN", s.events.record_uncrossed, "no line configured"
+            )
+        # The polygon opt-in is strict. With no polygon, keep old camera behavior unchanged.
+        return self.judge.decide(
+            t.track_id,
+            record_uncrossed=s.events.record_uncrossed if not self.camera.region else False,
+        )
 
     def _finalize(
         self, t: Track, st: TrackState, s: Settings, *, forced: bool = False
@@ -484,10 +507,15 @@ class CameraPipeline:
             decision.reason = (
                 f"in view for over {s.tracking.max_track_age_s:.0f}s; {decision.reason}"
             )
-        if not decision.passage and self.camera.mode == "line" and self.judge is not None:
+        if (
+            not decision.passage
+            and self.camera.mode == "line"
+            and not self.camera.region
+            and self.judge is not None
+        ):
             points = [((b[0] + b[2]) / 2, float(b[3])) for _, b in t.history]
             reason = self.judge.one_sided_reason(points)
-            if reason:  # probably crossed out of sight: record it for review, never as IN/OUT
+            if reason:  # preserve legacy review behavior only when no gate polygon is configured
                 self.stats.tracks_one_sided += 1
                 decision = DirectionDecision("UNKNOWN", True, reason, t.last_seen)
         if not decision.passage:
@@ -500,8 +528,9 @@ class CameraPipeline:
         vehicle_type, not_vehicle = refine_vehicle_type(
             t.label if t.labels else "unknown", self._classify(st)
         )
-        if not_vehicle and not st.reads:
-            # A pole or planter boxed as a "truck": not a passage. A plate read always counts.
+        if not_vehicle and not st.reads and not self.camera.region:
+            # In legacy mode, reject obvious false vehicle boxes. A confirmed ROI+line crossing is
+            # stronger evidence than the classifier: keep it for review even when OCR is blank.
             self.stats.tracks_not_vehicle += 1
             return None
         ts = decision.crossed_at or st.best_ts or t.first_seen
@@ -604,6 +633,12 @@ class CameraPipeline:
             items = list(self._overlay)
         h, w = frame.shape[:2]
         if self.camera.mode == "line":
+            if self.camera.region:
+                pts = np.array(
+                    [[round(x * w), round(y * h)] for x, y in self.camera.region],
+                    dtype=np.int32,
+                )
+                cv2.polylines(frame, [pts], True, (50, 210, 100), 2)
             ln = self.camera.line
             p1, p2 = (int(ln.x1 * w), int(ln.y1 * h)), (int(ln.x2 * w), int(ln.y2 * h))
             cv2.line(frame, p1, p2, (0, 200, 255), 2)

@@ -873,7 +873,7 @@ async function loadCameras(){
     h("button", {class: "btn", type: "button", "aria-pressed": String(c.id === activeCam), onclick: () => { activeCam = c.id; loadCameras(); setVideo(); }},
       c.name, h("small", {text: c.gate}), roleEl(c.mode))) : []));
   const cam = cameras.find((c) => c.id === activeCam);
-  $("#camMode").textContent = cam ? `${cam.gate} · ${{in: "Entry camera: every vehicle is IN", out: "Exit camera: every vehicle is OUT", line: "Virtual line: direction from crossing"}[cam.mode]}` : "";
+  $("#camMode").textContent = cam ? `${cam.gate} · ${{in: "Entry camera: every vehicle is IN", out: "Exit camera: every vehicle is OUT", line: "Virtual gate line: only crossings between the endpoints are recorded"}[cam.mode]}` : "";
   $("#fCam").replaceChildren(h("option", {value: ""}, "All"), ...gatesOf().map((g) => h("optgroup", {label: g}, cameras.filter((c) => c.gate === g).map((c) => h("option", {value: c.id}, `${c.name} (${ROLE[c.mode]})`)))));
   drawDash();
 }
@@ -1497,7 +1497,7 @@ const LABELS = {
   min_reads: "Matching reads needed", reject_conf: "Reject below confidence", require_valid_format: "Auto-accept only Indian formats",
   max_edit_distance: "Treat reads this close as one plate", high_thresh: "Track: strong detection", low_thresh: "Track: weak detection",
   match_iou: "Track: match IoU", min_hits: "Track: frames to confirm", max_lost_s: "Track: end after lost (s)", max_track_age_s: "Track: max age (s)",
-  min_track_s: "Track: minimum duration (s)", dedup_window_s: "Merge duplicates within (s)", record_uncrossed: "Line mode: also log vehicles that did not cross",
+  min_track_s: "Track: minimum duration (s)", dedup_window_s: "Merge duplicates within (s)", record_uncrossed: "Line mode: log non-crossers only when no region is set",
   max_fps: "Recognition rate with vehicles in view (frames/s)", idle_fps: "Recognition rate while the gate is empty (frames/s)",
   vehicle_type_model: "Vehicle-type model (autos, not-a-vehicle)", retention_days_images: "Keep images (days)", retention_days_events: "Keep events (days)",
   max_storage_gb: "Max evidence storage (GB)", jpeg_quality: "JPEG quality", session_hours: "Sign-in lasts (hours)",
@@ -1608,9 +1608,10 @@ async function setCameras(body){
 }
 function cameraForm(body, cam, preset){
   const isNew = !cam;
-  cam = cam || {id: "", name: "", gate: cameras[0]?.gate || "Main gate", mode: "in", enabled: true, line: {x1: .05, y1: .6, x2: .95, y2: .6, in_side: "left", margin: .02}, address: ""};
+  cam = cam || {id: "", name: "", gate: cameras[0]?.gate || "Main gate", mode: "in", enabled: true, line: {x1: .05, y1: .6, x2: .95, y2: .6, in_side: "left", margin: .02}, region: [], address: ""};
   if (isNew && preset){ Object.assign(cam, preset.cam || {}); cam.preset = preset; }
   const line = {...cam.line};
+  const region = (cam.region || []).map(([x, y]) => [x, y]);
   const id = h("input", {type: "text", value: cam.id, maxlength: "32", disabled: !isNew, placeholder: "made from the name", autocomplete: "off", spellcheck: "false"});
   id.oninput = () => { const v = slug(id.value); if (v !== id.value) id.value = v; };
   const name = h("input", {type: "text", value: cam.name, maxlength: "60", placeholder: "Entry 1"});
@@ -1662,7 +1663,7 @@ function cameraForm(body, cam, preset){
       default: return "";
     }
   }
-  const mode = h("select", {}, [["in", "Entry camera: every vehicle is IN"], ["out", "Exit camera: every vehicle is OUT"], ["line", "Both ways: one camera, virtual line"]].map(([v, t]) => h("option", {value: v, selected: v === cam.mode}, t)));
+  const mode = h("select", {}, [["in", "Entry camera: every vehicle is IN"], ["out", "Exit camera: every vehicle is OUT"], ["line", "Both ways: only crossings of the drawn gate line"]].map(([v, t]) => h("option", {value: v, selected: v === cam.mode}, t)));
   const enabled = h("input", {type: "checkbox", checked: cam.enabled});
   const msg = h("div", {class: "result", role: "status"});
   // line editor
@@ -1670,10 +1671,38 @@ function cameraForm(body, cam, preset){
   box.append(snap, cv);
   const side = h("select", {}, [["left", "Left of the arrow"], ["right", "Right of the arrow"]].map(([v, t]) => h("option", {value: v, selected: v === line.in_side}, t)));
   side.onchange = () => { line.in_side = side.value; draw(); };
-  let clicks = [];
+  let clicks = [], regionMode = false;
+  const regionStatus = h("span", {class: "muted", text: region.length ? `Gate region: ${region.length} points` : "No gate region (legacy behavior)"});
+  const drawRegionBtn = h("button", {class: "btn", type: "button", disabled: true, onclick: () => {
+    region.length = 0; regionMode = true; clicks = []; draw();
+    regionStatus.textContent = "Click at least three points around the gate area.";
+  }}, "Draw gate region");
+  const finishRegionBtn = h("button", {class: "btn", type: "button", onclick: () => {
+    regionMode = false; clicks = [];
+    regionStatus.textContent = region.length >= 3 ? `Gate region: ${region.length} points` : "Add at least three region points or reset the region.";
+  }}, "Finish region");
+  const resetRegionBtn = h("button", {class: "btn", type: "button", onclick: () => {
+    regionMode = false; region.length = 0; clicks = [];
+    regionStatus.textContent = "No gate region (legacy behavior)"; draw();
+  }}, "Reset region");
+  function imageRect(){
+    const W = cv.width, H = cv.height;
+    const iw0 = snap.naturalWidth || W, ih0 = snap.naturalHeight || H;
+    const scale = Math.min(W / iw0, H / ih0), iw = iw0 * scale, ih = ih0 * scale;
+    return {x: (W - iw) / 2, y: (H - ih) / 2, w: iw, h: ih};
+  }
   function draw(){
     const ctx = cv.getContext("2d"); ctx.clearRect(0, 0, cv.width, cv.height);
-    const W = cv.width, H = cv.height, p1 = [line.x1 * W, line.y1 * H], p2 = [line.x2 * W, line.y2 * H];
+    const {x, y, w, h} = imageRect();
+    if (region.length){
+      const points = region.map(([rx, ry]) => [x + rx * w, y + ry * h]);
+      ctx.beginPath(); ctx.moveTo(...points[0]);
+      for (const p of points.slice(1)) ctx.lineTo(...p);
+      if (points.length >= 3){ ctx.closePath(); ctx.fillStyle = "rgba(42, 190, 110, .18)"; ctx.fill(); }
+      ctx.lineWidth = 4; ctx.strokeStyle = "#2abe6e"; ctx.stroke();
+      for (const p of points){ ctx.beginPath(); ctx.arc(...p, 8, 0, 7); ctx.fillStyle = "#2abe6e"; ctx.fill(); }
+    }
+    const p1 = [x + line.x1 * w, y + line.y1 * h], p2 = [x + line.x2 * w, y + line.y2 * h];
     ctx.lineWidth = 6; ctx.strokeStyle = "#ffc400"; ctx.beginPath(); ctx.moveTo(...p1); ctx.lineTo(...p2); ctx.stroke();
     const mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2, dx = p2[0] - p1[0], dy = p2[1] - p1[1], n = Math.hypot(dx, dy) || 1;
     const s = line.in_side === "left" ? 1 : -1, nx = s * dy / n * 90, ny = -s * dx / n * 90;
@@ -1682,17 +1711,31 @@ function cameraForm(body, cam, preset){
     ctx.beginPath(); ctx.arc(...p1, 10, 0, 7); ctx.fill();
   }
   cv.addEventListener("click", (ev) => {
-    const r = cv.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
-    clicks.push([Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y))]);
-    if (clicks.length === 2){ [[line.x1, line.y1], [line.x2, line.y2]] = clicks; clicks = []; }
+    const r = cv.getBoundingClientRect(), rect = imageRect();
+    const px = (ev.clientX - r.left) * cv.width / r.width, py = (ev.clientY - r.top) * cv.height / r.height;
+    const x = (px - rect.x) / rect.w, y = (py - rect.y) / rect.h;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return; // ignore letterbox bars around the snapshot
+    if (regionMode){
+      if (region.length >= 64){ regionStatus.textContent = "A region can have at most 64 points."; return; }
+      region.push([x, y]); regionStatus.textContent = `Gate region: ${region.length} points`;
+    } else {
+      clicks.push([x, y]);
+      if (clicks.length === 2){ [[line.x1, line.y1], [line.x2, line.y2]] = clicks; clicks = []; }
+    }
     draw();
   });
   draw();
-  const noPic = h("div", {class: "offline", style: "display:flex;justify-content:flex-start;pointer-events:none;background:rgba(5,8,11,.6)", text: isNew ? "Save the camera first, then open it again to draw the line on its picture." : "No picture from this camera yet. You can still draw the line."});
+  const noPic = h("div", {class: "offline", style: "display:flex;justify-content:flex-start;pointer-events:none;background:rgba(5,8,11,.6)", text: isNew ? "Save the camera first, then reopen it when a real frame is available to draw the gate region." : "No camera frame yet. Connect the camera before drawing a gate region."});
   snap.hidden = true; box.append(noPic);
-  snap.onload = () => { snap.hidden = false; noPic.remove(); };
-  if (!isNew){ snap.src = `/api/cameras/${encodeURIComponent(cam.id)}/snapshot.jpg?t=${Date.now()}`; snap.onerror = () => snap.removeAttribute("src"); }
-  const lineSection = h("div", {class: "grid"}, h("p", {class: "hint", text: "Click two points on the picture to draw the line (the dot marks the first point). The arrow shows the IN side: a vehicle that ends up on that side has entered."}), box,
+  snap.onload = () => { snap.hidden = false; noPic.remove(); drawRegionBtn.disabled = false; draw(); };
+  if (!isNew){
+    snap.src = `/api/cameras/${encodeURIComponent(cam.id)}/snapshot.jpg?t=${Date.now()}`;
+    snap.onerror = () => { snap.removeAttribute("src"); drawRegionBtn.disabled = true; };
+  }
+  const lineSection = h("div", {class: "grid"},
+    h("p", {class: "hint", text: "Draw a polygon around the campus approach area, then draw a line across the gate. A vehicle must stay inside the polygon for at least three tracked frames and cross the line. Public-road traffic and vehicles that stop or turn back before crossing are ignored."}),
+    h("div", {class: "actions"}, drawRegionBtn, finishRegionBtn, resetRegionBtn, regionStatus), box,
+    h("p", {class: "hint", text: "When region drawing is off, click two points across the gate line. The yellow arrow shows the IN side. Only the finite segment between its endpoints counts."}),
     h("div", {class: "field"}, h("label", {text: "Entering vehicles end up on the"}), side));
   const toggleLine = () => { lineSection.hidden = mode.value !== "line"; };
   mode.onchange = toggleLine; toggleLine();
@@ -1705,7 +1748,8 @@ function cameraForm(body, cam, preset){
     } catch (e){ msg.className = "result bad"; msg.textContent = e.message; }
   }}, "Test connection");
   const save = h("button", {class: "btn primary", type: "button", onclick: async () => {
-    const payload = {id: isNew ? slug(id.value) : cam.id, name: name.value.trim() || id.value.trim() || "Camera", gate: gate.value.trim() || "Main gate", mode: mode.value, enabled: enabled.checked, line};
+    if (region.length > 0 && region.length < 3){ msg.className = "result bad"; msg.textContent = "A gate region needs at least three points. Add more points or reset it."; return; }
+    const payload = {id: isNew ? slug(id.value) : cam.id, name: name.value.trim() || id.value.trim() || "Camera", gate: gate.value.trim() || "Main gate", mode: mode.value, enabled: enabled.checked, line, region};
     if (address()) payload.source = address();
     else if (kind.value !== "keep"){ msg.className = "result bad"; msg.textContent = "Fill in the camera details first."; return; }
     try { const c = await api("/api/cameras", {method: "POST", body: payload}); toast(isNew ? `Camera saved (ID ${c.id})` : "Camera saved"); await loadCameras(); setCameras(body); }
