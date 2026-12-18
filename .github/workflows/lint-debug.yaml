@@ -1,0 +1,45 @@
+name: Lint debug
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/0806e2f9-vision-ai-srm-trp]
+    paths: ['.github/workflows/lint-debug.yaml']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  lint310:
+    name: Linters on Python 3.10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv (and Python 3.10)
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "latest"
+          python-version: "3.10"
+
+      - name: Install the project
+        run: make install
+
+      - name: Collect linter output
+        run: |
+          {
+            echo '## Linters on Python 3.10'
+            echo '```'
+            uv run python -VV
+            for target in "ruff check fast_alpr/ vision_ai/ test/ tests/" "uv run yamllint .github/ mkdocs.yml" "uv run pylint fast_alpr/ vision_ai/ test/ tests/" "uv run mypy fast_alpr/ vision_ai/ test/ tests/"; do
+              echo "----- $target"
+              if [ "${target#uv run }" = "$target" ]; then uv run $target 2>&1 || echo "EXIT=$?"; else $target 2>&1 || echo "EXIT=$?"; fi
+            done
+            echo '```'
+          } > lint.log 2>&1
+          head -c 60000 lint.log
+
+      - name: Post the log on the pull request
+        run: gh pr comment 7 --repo "$GITHUB_REPOSITORY" --body-file lint.log
+        env:
+          GH_TOKEN: ${{ github.token }}
