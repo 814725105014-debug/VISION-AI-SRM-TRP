@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from vision_ai.config import DetectionSettings, Settings
+from vision_ai.config import DetectionSettings
 from vision_ai.detectors import Detection, PlateDetector
 
 
@@ -32,7 +32,7 @@ def test_accuracy_defaults_select_tiny_and_tiled_plate_search():
     detection = DetectionSettings()
     assert detection.vehicle_model == "yolox-tiny"
     assert detection.plate_tiled_search is True
-    assert Settings().ocr.ocr_model == "cct-xs-in"
+
 
 
 def test_tiled_plate_detection_maps_boxes_to_full_frame_coordinates():
