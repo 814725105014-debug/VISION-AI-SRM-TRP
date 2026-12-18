@@ -87,6 +87,7 @@ def test_tracker_threshold_never_filters_out_a_detected_vehicle():
     s = Settings()
     # The tracker must be able to start a track from the lowest class threshold; otherwise a
     # detected bike is thrown away between the detector and the tracker (the 0.13 bug).
+    # pylint: disable-next=no-member  # nested settings are inferred as FieldInfo by pylint 4
     assert s.tracking.high_thresh <= s.detection.min_vehicle_conf
 
 
