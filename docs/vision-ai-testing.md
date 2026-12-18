@@ -18,6 +18,7 @@ tests run automatically when `models/` is installed and are skipped otherwise.
 | HTTP API and CLI | Integration | Everything needs login; sign-in, sign-out, throttling; CSRF header; roles; review keeps raw OCR and writes history; CSV beyond 1,000 rows and formula-injection safety; evidence route; delete is admin-only and audited; camera policy and no credentials in any response; camera test against a fake phone camera; live camera status and snapshot; settings validation; last admin protected; analytics; CLI refuses LAN without `--allow-lan`, without an admin, and on public IPs; CLI users and cameras | `tests/test_api.py` |
 | Camera input | Integration | Address shortcuts, a fake Android IP Webcam MJPEG server, dead camera, looping file, password redaction | `tests/test_source.py` |
 | Plate rules, prototype modules | Unit | Indian formats, look-alike repair, prototype locker and store (kept for the upgrade path) | `tests/test_plates.py`, `tests/test_locker.py`, `tests/test_store.py` |
+| Fast vehicles | Unit | Motion deblur, enlargement and frame stacking; a plate found inside a noisy reading; a rescue view never overrules a good plain reading; a reconstructed view needs three agreeing frames to be accepted; fast-track frame keeping and the stacked last look | `tests/test_rescue.py` |
 | Real models | End-to-end (needs `models/`) | Pinned hashes; the sample plate reads `5AU5341` with one confidence per character; a synthetic clip of the sample car crossing a line gives exactly one IN event, kept *pending* because it is not an Indian plate | `tests/test_real_models.py` |
 | fast_alpr | Unit | Upstream library | `test/` |
 
@@ -63,6 +64,21 @@ python -m vision_ai evaluate plates --labels labels.csv --images photos\
 ```
 
 gives plate detection precision and recall, exact OCR accuracy, character error rate and mean latency.
+
+### Fast vehicles and motion blur
+
+A plate that is small and smeared sideways (a vehicle crossing quickly) is the hardest case for the
+reader. `tools/validation/motion_eval.py` measures it on rendered plates, without needing footage:
+
+```powershell
+python tools\validation\motion_eval.py 24
+```
+
+It reads plates at 160/120/90/70 px with 0-9 px of motion blur, with the rescue views off and on,
+and prints what the gate would accept (numbers in
+[the 0.13 report](reports/VISION_AI_v0.13_Update.md)). On a real recording, the counters to watch in
+*Settings → System health* are `ocr_reads`, `ocr_skipped_small`, `stack_reads`, `fast_tracks` and the
+size of the review queue.
 
 ### Speed
 

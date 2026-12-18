@@ -17,7 +17,7 @@ from typing import Any, Protocol
 import cv2
 import numpy as np
 
-from vision_ai import models
+from vision_ai import deblur, models
 from vision_ai.imaging import (
     Box,
     boost_contrast,
@@ -28,7 +28,7 @@ from vision_ai.imaging import (
     sharpness,
     split_rows,
 )
-from vision_ai.plates import correct_indian, is_valid_indian, normalize
+from vision_ai.plates import correct_indian, find_indian, is_valid_indian, normalize
 
 log = logging.getLogger("vision_ai.detectors")
 
@@ -237,15 +237,79 @@ class PlateRead:
     min_char_conf: float
     det_conf: float = 0.0
     sharpness: float = 0.0
-    mode: str = "single"  # single | two_row | two_row_ext | enhanced
+    mode: str = "single"  # see PLAIN_MODES and the rescue modes below
     valid: bool = False
     ts: float = 0.0
     extras: dict = field(default_factory=dict)
 
+    @property
+    def rescue(self) -> bool:
+        """True when the reading came from a fast-vehicle rescue view (enlarged, deblurred,
+        thresholded or a stack of frames) rather than the crop as the camera saw it."""
+        return "rescue" in self.extras
+
+
+# Readings taken from the crop as detected (possibly enhanced for low light or split in rows).
+PLAIN_MODES = frozenset({"single", "enhanced", "two_row", "two_row_ext"})
+# A reading below this chance-averaged confidence is worth a second, stronger look. It is
+# deliberately above the auto-accept level (0.80 by default): the second look is for the vehicles
+# a reviewer would otherwise have to check by hand, which includes every fast one.
+WEAK_READ_CONF = 0.75
+# A plain reading at or above this confidence is never overruled by a rescue view, even on a crop
+# that looks smeared.
+STRONG_READ_CONF = 0.90
+
+
+def _reading_score(r: PlateRead) -> tuple[bool, float]:
+    """Order readings: an Indian-format match first, then confidence weighted by the weakest
+    character (one unsure character makes the whole number doubtful)."""
+    return (r.valid, r.confidence * (0.5 + 0.5 * r.min_char_conf))
+
+
+def _weak(r: PlateRead) -> bool:
+    return not r.valid or r.confidence < WEAK_READ_CONF
+
+
+def _best_of(candidates: list[PlateRead], *, smeared: bool = False) -> PlateRead:
+    """The reading to return: the plain crop decides, a rescue view may only replace it.
+
+    A rescue view (enlarged, deblurred, thresholded, stacked) is allowed to *rescue* a weak
+    reading, never to overrule a strong one. Letting every view compete on confidence alone raised
+    the number of confident wrong numbers on rendered plates from 20 to 29 out of 320 crops, by
+    replacing correct readings of the camera's own view with plausible reconstructions
+    (docs/reports/VISION_AI_v0.13_Update.md).
+
+    The one exception is a crop that *looks* smeared (`smeared`): there the plain model can be
+    confidently wrong about a blurred number, so a rescue view that scores better may win - but
+    only against a plain reading that is not strong (`STRONG_READ_CONF`).
+    """
+    plain = [c for c in candidates if not c.rescue]
+    best_plain = max(plain, key=_reading_score) if plain else None
+    rescue = [c for c in candidates if c.rescue]
+    if best_plain is not None:
+        trusted = not _weak(best_plain) and not (
+            smeared and best_plain.confidence < STRONG_READ_CONF
+        )
+        if trusted:
+            return best_plain
+    if not rescue:
+        return best_plain if best_plain is not None else max(candidates, key=_reading_score)
+    best_rescue = max(rescue, key=_reading_score)
+    if best_plain is None or _reading_score(best_rescue) > _reading_score(best_plain):
+        return best_rescue
+    return best_plain
+
 
 class PlateReader:
     """fast-plate-ocr (MIT) recognizer plus plate-image handling: low-light enhancement,
-    blur measurement and a two-row reading for squarish (motorcycle) plates."""
+    blur measurement, a two-row reading for squarish (motorcycle) plates, and the fast-vehicle
+    rescue views in `vision_ai.deblur` (deblurred, enlarged and thresholded crops, plus a stack of
+    several frames).
+
+    Every variant of one crop is read in a single batch call, and a reading is only kept when it
+    beats the plain one on Indian-format match and confidence, so a rescue view can help a fast,
+    blurred plate without ever making a good reading worse.
+    """
 
     def __init__(
         self,
@@ -296,13 +360,24 @@ class PlateReader:
         two_row_split: bool = True,
         two_row_max_aspect: float = 2.2,
         extended_img: np.ndarray | None = None,
+        rescue_variants: bool = True,
+        deblur_max_px: int = deblur.MAX_DEBLUR_PX,
+        upscale_min_width: int = deblur.DEFAULT_UPSCALE_WIDTH,
+        retry_when_weak: bool = True,
     ) -> PlateRead | None:
         """Read one plate crop. Tries the variants that make sense for this crop and returns the
         best-scoring reading (Indian-format matches first, then confidence).
 
         `extended_img` is the same plate with more room below it. The plate detector often boxes
         only the top row of a two-row (motorcycle) plate; when no variant gives a valid Indian
-        number, the extended crop is also read as two rows."""
+        number, the extended crop is also read as two rows.
+
+        `rescue_variants` adds the views a fast-moving vehicle needs (see `vision_ai.deblur`): an
+        enlarged copy of a small crop, a deblurred copy when the characters are smeared sideways,
+        and - only when the plain reading came out weak - a second, stronger set (2x enlarged,
+        deblurred, thresholded). `retry_when_weak` switches that second set on; it is the only
+        part that costs two or three extra OCR images per attempt.
+        """
         if plate_img is None or plate_img.size == 0 or min(plate_img.shape[:2]) < 4:
             return None
         sharp = sharpness(plate_img)
@@ -314,6 +389,7 @@ class PlateReader:
         if low_light_enhance and brightness(plate_img) < low_light_brightness:
             variants.append(("enhanced", [enhance_low_light(plate_img)]))
         h, w = plate_img.shape[:2]
+        smeared = rescue_variants and deblur.looks_smeared(plate_img)
         if two_row_split and h > 0 and w / h <= two_row_max_aspect:
             top, bottom = split_rows(plate_img)
             variants.append(("two_row", [top, bottom]))
@@ -326,9 +402,64 @@ class PlateReader:
             )
         if not candidates:
             return None
-        return max(
-            candidates, key=lambda r: (r.valid, r.confidence * (0.5 + 0.5 * r.min_char_conf))
-        )
+        best = _best_of(candidates, smeared=smeared)
+        if rescue_variants and retry_when_weak and _weak(best):
+            stronger = self._rescue_second_pass(plate_img, deblur_max_px, upscale_min_width)
+            if stronger:
+                candidates += self._candidates(stronger, det_conf, sharp, indian_repair)
+                best = _best_of(candidates, smeared=smeared)
+        return best
+
+    def read_stacked(
+        self,
+        crops: list[np.ndarray],
+        *,
+        det_conf: float = 0.0,
+        **options,
+    ) -> PlateRead | None:
+        """Read several frames of one plate together (a fast vehicle's last look).
+
+        `crops` are the same plate from consecutive frames, in time order. They are aligned to
+        sub-pixel accuracy and averaged at twice the size (`vision_ai.deblur.stack`), which is the
+        only rescue view that adds information: noise and JPEG artefacts average out, and the
+        characters of a small plate become big enough to read. The stack is then read exactly like
+        any other crop, so the reader still judges it on confidence.
+        """
+        stacked = deblur.stack(crops)
+        if stacked is None:
+            return None
+        read = self.read(stacked, det_conf=det_conf, **options)
+        if read is not None:
+            # A stack is a reconstruction like any other rescue view: it may support a plate the
+            # camera read clearly, but it is never a "clear view" by itself (recognition.decide).
+            read.mode = "stack"
+            read.extras["rescue"] = "stack"
+            read.extras["stacked"] = len(crops)
+        return read
+
+    @staticmethod
+    def _rescue_second_pass(
+        img: np.ndarray, deblur_max_px: int, upscale_min_width: int
+    ) -> list[tuple[str, list[np.ndarray]]]:
+        """Stronger rescue views, only when the plain attempts gave a weak or invalid reading.
+
+        The deblur ladder: the crop is restored with each smear length in turn (3, 5, 7, 9 px by
+        default) and the reader keeps whichever reading it trusts. Trying the lengths is the only
+        reliable way to find the right one, and on rendered blurred plates it is what turns a
+        plate nobody can read into a number (90 px plate, 7 px smear: 0 -> 10 of 24 exact; see
+        docs/reports/VISION_AI_v0.13_Update.md). A thresholded copy of the crop comes last, for
+        plates whose characters and background are almost equally bright.
+        """
+        out: list[tuple[str, list[np.ndarray]]] = []
+        width = img.shape[1]
+        if width < upscale_min_width:
+            bigger, _ = deblur.upscale(img, upscale_min_width)
+            if bigger is not img:
+                out.append(("upscaled2x", [bigger]))
+        for length, restored in deblur.deblur_variants(img, max_px=deblur_max_px):
+            out.append((f"deblur{length}", [restored]))
+        out.append(("threshold", [deblur.binarize(img)]))
+        return out
 
     def _candidates(
         self,
@@ -351,19 +482,34 @@ class PlateReader:
             if not raw or not confs:
                 continue
             norm = normalize(raw)
-            corrected = correct_indian(norm) if indian_repair else norm
+            corrected = norm
+            extras: dict = {}
+            if mode not in PLAIN_MODES:
+                extras["rescue"] = mode
+            if indian_repair:
+                found = find_indian(norm)
+                if found is not None:
+                    corrected, start, end = found
+                    # The registration was cut out of a longer, noisy reading: keep the per
+                    # character confidences of the same characters.
+                    if len(norm) == len(raw) and len(confs) == len(raw):
+                        confs = confs[start:end]
+                    extras["extracted"] = norm
+                else:
+                    corrected = correct_indian(norm)
             candidates.append(
                 PlateRead(
                     raw=raw,
                     normalized=norm,
                     corrected=corrected,
                     char_confs=[round(c, 4) for c in confs],
-                    confidence=float(np.mean(confs)),
-                    min_char_conf=float(min(confs)),
+                    confidence=float(np.mean(confs)) if confs else 0.0,
+                    min_char_conf=float(min(confs)) if confs else 0.0,
                     det_conf=det_conf,
                     sharpness=sharp,
                     mode=mode,
                     valid=is_valid_indian(corrected),
+                    extras=extras,
                 )
             )
         return candidates
@@ -474,7 +620,7 @@ def load_models(
         vehicle=vehicle,
         plate=plate,
         reader=reader,
-        version=f"{version};rules=in-v3",
+        version=f"{version};rules=in-v4",
         vehicle_type=vtype,
     )
 

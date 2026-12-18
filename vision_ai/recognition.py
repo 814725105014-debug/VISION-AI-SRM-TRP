@@ -14,6 +14,10 @@ from dataclasses import dataclass
 from vision_ai.config import RecognitionSettings
 from vision_ai.voting import VoteResult
 
+# Frames of reconstructed views that must agree before their number is trusted on its own
+# (measured; see the comment in decide()).
+RECONSTRUCTED_FRAMES = 3
+
 
 @dataclass
 class Decision:
@@ -44,6 +48,18 @@ def decide(v: VoteResult, cfg: RecognitionSettings) -> Decision:
         problems.append(f"readings disagree (agreement {v.agreement:.2f})")
     if v.support < cfg.min_reads:
         problems.append(f"only {v.support} matching reading(s), need {cfg.min_reads}")
+    if cfg.require_clear_view and not v.support_plain and v.rescue_frames < RECONSTRUCTED_FRAMES:
+        # Every reading of this number came from a reconstructed view (enlarged, deblurred,
+        # thresholded or stacked): a best guess at pixels the camera never recorded. Three frames
+        # of reconstructions that agree are accepted - an enhancement would have to invent the
+        # same wrong number three times, a fraction of a second apart. One or two are not: on
+        # rendered blurred plates, two agreeing frames accepted 26 wrong numbers per 240 crops
+        # against 24 for the camera's own readings, three frames 24 while keeping every extra
+        # right one (docs/reports/VISION_AI_v0.13_Update.md).
+        problems.append(
+            f"only {v.rescue_frames} frame(s) of a reconstructed view agree, "
+            f"need {RECONSTRUCTED_FRAMES}"
+        )
     if problems:
         return Decision("pending", problems)
     return Decision("accepted", ["all recognition thresholds met"])

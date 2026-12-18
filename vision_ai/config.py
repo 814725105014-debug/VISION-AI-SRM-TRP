@@ -66,6 +66,21 @@ class OcrSettings(_Section):
     indian_repair: bool = True
     max_reads_per_track: int = Field(12, ge=1, le=100)  # OCR budget per vehicle
     settle_reads: int = Field(5, ge=1, le=50)  # stop reading once this many reads agree
+    # Fast vehicles (two or three frames, plate small and smeared sideways): the crop is also
+    # read enlarged, deblurred and thresholded, and several frames can be stacked into one last
+    # look (vision_ai/deblur.py). A rescue reading must clear the same recognition thresholds as
+    # any other, so this can add accepted plates but never lowers the bar.
+    rescue_variants: bool = True
+    deblur_max_px: int = Field(15, ge=3, le=60)  # longest smear (pixels) worth undoing
+    upscale_min_width: int = Field(160, ge=64, le=1000)  # crop width the reader likes
+    # A second, stronger set of rescue views when the plain reading is invalid or below 0.75.
+    # On rendered motion-blurred plates this is what turns an unreadable plate into a number
+    # (90 px plate, 7 px smear: 0 -> 10 of 24 exact). It costs 4-5 extra OCR images per weak
+    # reading, and never runs for a plate the camera read clearly
+    # (docs/reports/VISION_AI_v0.13_Update.md).
+    retry_when_weak: bool = True
+    # Frames of one passage averaged into a final look when no plate was read (0 = off).
+    frame_stack_reads: int = Field(4, ge=0, le=8)
 
     def read_options(self) -> dict:
         """The keyword arguments of PlateReader.read that come from these settings."""
@@ -76,6 +91,10 @@ class OcrSettings(_Section):
             "low_light_brightness": self.low_light_brightness,
             "two_row_split": self.two_row_split,
             "two_row_max_aspect": self.two_row_max_aspect,
+            "rescue_variants": self.rescue_variants,
+            "deblur_max_px": self.deblur_max_px,
+            "upscale_min_width": self.upscale_min_width,
+            "retry_when_weak": self.retry_when_weak,
         }
 
 
@@ -88,6 +107,10 @@ class RecognitionSettings(_Section):
     min_reads: int = Field(2, ge=1, le=50)
     reject_conf: float = Field(0.35, ge=0.0, le=1.0)
     require_valid_format: bool = True  # auto-accept only plates matching an Indian layout
+    # A reading of a reconstructed crop (enlarged, deblurred, thresholded, stacked) is a guess at
+    # pixels the camera did not record. It supports a plate the camera itself read clearly, and
+    # three frames of reconstructions that agree can be accepted; fewer cannot.
+    require_clear_view: bool = True
     max_edit_distance: int = Field(1, ge=0, le=3)  # reads this close are treated as one plate
 
 
@@ -99,6 +122,10 @@ class TrackingSettings(_Section):
     max_lost_s: float = Field(1.5, ge=0.1, le=30.0)
     max_track_age_s: float = Field(120.0, ge=5.0, le=3600.0)
     min_track_s: float = Field(0.4, ge=0.0, le=30.0)
+    # A vehicle that moves its own width in under a second is "fast": it will be in view for a
+    # couple of frames only, so its plate is read more often per frame and its frames are kept
+    # for a stacked last look (vision_ai/engine.py, vision_ai/deblur.py).
+    fast_motion_widths_per_s: float = Field(1.0, ge=0.1, le=20.0)
 
 
 class EventSettings(_Section):
@@ -113,6 +140,11 @@ class ProcessingSettings(_Section):
     # Rate while the gate is empty (no vehicle seen or tracked). A vehicle that appears is picked
     # up within 1/idle_fps seconds and from then on processed at max_fps.
     idle_fps: float = Field(3.0, ge=0.5, le=60.0)
+    # A fast vehicle crosses in well under a second: while one is in view without a settled plate,
+    # frames are processed at least this often (at most as often as the camera sends them), so it
+    # gets more than two chances to be read.
+    fast_motion_boost: bool = True
+    fast_motion_fps: float = Field(15.0, ge=0.5, le=60.0)
 
 
 class StorageSettings(_Section):

@@ -59,6 +59,8 @@ class VoteResult:
     valid: bool = False
     best: PlateRead | None = None  # highest-weight reading in the winning group
     candidates: list[dict] = field(default_factory=list)  # top groups, for review
+    support_plain: int = 0  # readings in the winning group from the crop as the camera saw it
+    rescue_frames: int = 0  # distinct frames that only a reconstructed view (rescue) read
 
 
 def vote(reads: list[PlateRead], max_edit: int = 1, indian_repair: bool = True) -> VoteResult:
@@ -137,4 +139,6 @@ def vote(reads: list[PlateRead], max_edit: int = 1, indian_repair: bool = True) 
         valid=valid,
         best=best,
         candidates=candidates,
+        support_plain=sum(1 for r in win if not r.rescue),
+        rescue_frames=len({r.ts for r in win if r.rescue and r.ts}),
     )

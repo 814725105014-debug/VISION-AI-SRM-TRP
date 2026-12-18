@@ -7,6 +7,10 @@ sequence of frames and timestamps. The live system calls it from a camera thread
 evaluation tools test the same code that runs at the gate.
 """
 
+# The pipeline is one readable file by design: it is the sequence of steps a gate performs, and
+# splitting it would scatter that sequence across modules. It is kept a little over pylint's
+# 1000-line default rather than reorganised.
+# pylint: disable=too-many-lines
 from __future__ import annotations
 
 import contextlib
@@ -90,6 +94,8 @@ class TrackState:
     plate_rel: tuple[float, float, float, float] | None = None  # plate box inside vehicle box
     tilt_tries: int = 0  # second looks for a tilted plate (vision_ai/tilt.py)
     tilt_width: int = 0  # vehicle width at the last second look
+    fast: bool = False  # moving its own width in under a second (see _is_fast)
+    small_crops: list[np.ndarray] = field(default_factory=list)  # frames kept for a stack read
 
 
 @dataclass
@@ -108,6 +114,9 @@ class PipelineStats:
     ocr_skipped_blur: int = 0
     tilt_reads: int = 0  # plates read only after turning the picture (vision_ai/tilt.py)
     ocr_skipped_edge: int = 0  # plate cut off by the edge of the picture
+    fast_tracks: int = 0  # vehicles moving their own width in under a second
+    stack_crops: int = 0  # too-small plate crops kept for a stacked last look
+    stack_reads: int = 0  # passages rescued by stacking several frames (vision_ai/deblur.py)
     last_error: str = ""
 
 
@@ -287,6 +296,9 @@ class CameraPipeline:
         assigned = _assign_plates(tracks, plates)
         for t in tracks:
             st = self.states[t.track_id]
+            if not st.fast and _is_fast(t, s.tracking.fast_motion_widths_per_s):
+                st.fast = True
+                self.stats.fast_tracks += 1
             p = assigned.get(t.track_id)
             if p is None:
                 hit = self._tilt_read(frame, t, st, s)
@@ -310,6 +322,7 @@ class CameraPipeline:
                 min_width *= TWO_ROW_WIDTH_FACTOR  # two-row shape: narrower for the same text size
             if width < min_width:
                 self.stats.ocr_skipped_small += 1
+                self._keep_for_stack(frame, st, p.box, s)
                 self._fallback_evidence(frame, t, st, ts, s)
                 continue
             plate_img = crop(frame, p.box, 0.04, 0.08)
@@ -319,6 +332,51 @@ class CameraPipeline:
             read = self._ocr(frame, plate_img, p, s)
             if read is not None:
                 self._use_read(frame, t, st, ts, read, p.box, s)
+
+    def _keep_for_stack(self, frame: np.ndarray, st: TrackState, box: Box, s: Settings) -> None:
+        """Keep the crop of a plate that is too small to read on its own.
+
+        A fast vehicle is often still far away when it is first seen and only becomes large
+        enough to read in its last frame or two - or not at all. The frames it did appear in are
+        kept here and averaged into one bigger, cleaner picture when the passage ends
+        (`_stacked_read`, `vision_ai.deblur.stack`). Nothing is read here, so this costs no OCR
+        time while the vehicle is in view, and the number of kept frames is capped by
+        `ocr.frame_stack_reads`.
+        """
+        limit = s.ocr.frame_stack_reads
+        if limit < 2 or not st.fast or len(st.small_crops) >= limit:
+            return
+        img = crop(frame, box, 0.04, 0.08)
+        if img is None or min(img.shape[:2]) < 8:
+            return
+        st.small_crops.append(img)
+        self.stats.stack_crops += 1
+
+    def _stacked_read(self, t: Track, st: TrackState, s: Settings) -> None:
+        """One last look at a passage that ended without a settled plate: average the frames.
+
+        Averaging aligned frames is the only rescue that adds information (noise and JPEG
+        artefacts cancel, and the plate is enlarged 2x), so it runs once per passage, at the end,
+        when nothing else worked. Readers without `read_stacked` (test doubles, custom readers)
+        are simply skipped.
+        """
+        crops = st.small_crops
+        st.small_crops = []
+        read_stacked = getattr(self.bundle.reader, "read_stacked", None)
+        if read_stacked is None or len(crops) < 2 or s.ocr.frame_stack_reads < 2:
+            return
+        with self.timer.stage("ocr_stack"):
+            read = read_stacked(
+                crops[: s.ocr.frame_stack_reads],
+                det_conf=max(st.plate_det_confs, default=0.0),
+                **s.ocr.read_options(),
+            )
+        if read is None:
+            return
+        read.ts = t.last_seen
+        st.reads.append(read)
+        self.stats.stack_reads += 1
+        st.consensus = vote(st.reads, s.recognition.max_edit_distance, s.ocr.indian_repair).plate
 
     def _tilt_read(
         self, frame: np.ndarray, t: Track, st: TrackState, s: Settings
@@ -494,6 +552,8 @@ class CameraPipeline:
             self.stats.tracks_no_crossing += 1
             return None
 
+        if st.small_crops and not st.settled:
+            self._stacked_read(t, st, s)
         v = vote(st.reads, s.recognition.max_edit_distance, s.ocr.indian_repair)
         verdict = decide(v, s.recognition)
         best = v.best
@@ -647,8 +707,19 @@ class CameraPipeline:
             )
         return frame
 
+    @property
+    def needs_more_frames(self) -> bool:
+        """A fast vehicle is in view whose plate is not settled yet.
+
+        The live loop then stops throttling the camera down to `processing.max_fps`
+        (`fast_motion_fps`): a vehicle that crosses in half a second would otherwise be processed
+        two or three times and never read.
+        """
+        return any(st.fast and not st.settled for st in self.states.values())
+
     def diagnostics(self) -> dict:
         return {
+            "needs_more_frames": self.needs_more_frames,
             "stages_ms": self.timer.summary(),
             "event_latency_ms": self.event_latency.summary(),
             "counters": self.stats.__dict__.copy(),
@@ -662,6 +733,18 @@ def public_event(e: dict) -> dict:
     for kind in ("frame", "plate", "vehicle"):
         out[f"has_{kind}_image"] = bool(e.get(f"{kind}_image"))
     return out
+
+
+def _is_fast(t: Track, widths_per_s: float) -> bool:
+    """True when the vehicle moves its own width in under 1 / widths_per_s seconds.
+
+    The speed is the smoothed centre velocity the tracker already keeps, measured against the
+    vehicle's own width in the picture: a small car far away and a bus near the camera count the
+    same. A vehicle standing at the barrier has no speed and is never fast.
+    """
+    width = max(t.box[2] - t.box[0], 1.0)
+    speed = float(np.hypot(t.velocity[0], t.velocity[1]))
+    return speed > widths_per_s * width
 
 
 def _assign_plates(tracks: list[Track], plates: list[Detection]) -> dict[int, Detection]:
@@ -783,6 +866,9 @@ class CameraWorker:
                 self.processing_fps = (len(stamps) - 1) / max(stamps[-1] - stamps[0], 1e-6)
             proc = self.engine.get_settings().processing
             rate = proc.max_fps if self.pipeline.busy else min(proc.idle_fps, proc.max_fps)
+            if proc.fast_motion_boost and self.pipeline.needs_more_frames:
+                # A fast vehicle gets every frame the camera can give, up to fast_motion_fps.
+                rate = max(rate, proc.fast_motion_fps)
             self._stop.wait(max(0.0, 1.0 / rate - (done - started)))
 
     def frame_with_overlay(self) -> np.ndarray | None:
