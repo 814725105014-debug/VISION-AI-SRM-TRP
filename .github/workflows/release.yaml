@@ -2,6 +2,12 @@ name: Release
 on:
   push:
     tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to finish uploading, or new tag to publish
+        required: true
+        type: string
 jobs:
   test:
     uses: ./.github/workflows/test.yaml
@@ -55,13 +61,17 @@ jobs:
       - name: Create GitHub Release
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          tag: ${{ github.ref_name }}
+          tag: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          gh release create "$tag" \
-              --repo="$GITHUB_REPOSITORY" \
-              --title="${GITHUB_REPOSITORY#*/} ${tag#v}" \
-              --generate-notes \
-              dist/*
+          if gh release view "$tag" --repo="$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$tag" dist/* --repo="$GITHUB_REPOSITORY" --clobber
+          else
+              gh release create "$tag" \
+                  --repo="$GITHUB_REPOSITORY" \
+                  --title="${GITHUB_REPOSITORY#*/} ${tag#v}" \
+                  --generate-notes \
+                  dist/*
+          fi
 
   update_docs:
     name: Update documentation
