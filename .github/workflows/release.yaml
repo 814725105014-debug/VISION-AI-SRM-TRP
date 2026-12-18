@@ -52,22 +52,32 @@ jobs:
           name: dist
           path: dist/
 
+      # The Windows installer workflow publishes to the same release, so either one may create
+      # it first: create it only when it is missing, then upload (--clobber) in both cases.
       - name: Create GitHub Release
         env:
           GITHUB_TOKEN: ${{ github.token }}
           tag: ${{ github.ref_name }}
         run: |
-          gh release create "$tag" \
-              --repo="$GITHUB_REPOSITORY" \
-              --title="${GITHUB_REPOSITORY#*/} ${tag#v}" \
-              --generate-notes \
-              dist/*
+          if gh release view "$tag" --repo="$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber --repo="$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" \
+                --repo="$GITHUB_REPOSITORY" \
+                --title="${GITHUB_REPOSITORY#*/} ${tag#v}" \
+                --generate-notes \
+                dist/*
+          fi
 
   update_docs:
     name: Update documentation
     needs:
       - github-release
     runs-on: ubuntu-latest
+
+    # mike pushes the built site to the docs-site branch.
+    permissions:
+      contents: write
 
     steps:
       - uses: actions/checkout@v4

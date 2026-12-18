@@ -93,10 +93,16 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: VISION-AI-Setup
+      # The Release workflow publishes the wheel/sdist to the same release and may get there
+      # first: create the release only when it is missing, then attach the installer.
       - name: Create GitHub release with installer
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" VISION-AI-Setup-*.exe VISION-AI-Setup-*.exe.sha256 \
-            --title "VISION AI $GITHUB_REF_NAME" \
-            --generate-notes
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" VISION-AI-Setup-*.exe VISION-AI-Setup-*.exe.sha256 --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" VISION-AI-Setup-*.exe VISION-AI-Setup-*.exe.sha256 \
+              --title "VISION AI $GITHUB_REF_NAME" \
+              --generate-notes
+          fi
