@@ -19,7 +19,7 @@ loaded from disk.
 `fast_alpr` (this repository's base, MIT) is kept unchanged.
 
 Every event stores the exact model set used, for example
-`yolox-nano@c789161e;yolo-v9-t-384-plate@888397b9;cct-xs-in@<hash>;rules=in-v3`, so results can be
+`yolox-nano@c789161e;yolo-v9-t-384-plate@888397b9;cct-xs-in@<hash>;rules=in-v4`, so results can be
 compared after a model change.
 
 ## What the models can and cannot do

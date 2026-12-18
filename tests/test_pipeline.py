@@ -67,6 +67,16 @@ def test_driving_the_other_way_is_out(rig):
     assert [e["direction"] for e in events] == ["OUT"]
 
 
+def test_a_fast_vehicle_is_still_read_and_counted_as_fast(rig):
+    build, V = rig
+    # 290 px in half a second at 10 FPS: about 2.4 vehicle widths per second, so only six frames.
+    quick = V(0, 5, *DOWN, reads=["TN45AB1234"])
+    events, _, pipe, _ = build([quick])
+    assert pipe.stats.fast_tracks >= 1  # recognised as a fast vehicle (frame keeping, fps boost)
+    assert len(events) == 1
+    assert (events[0]["plate"], events[0]["status"]) == ("TN45AB1234", "accepted")
+
+
 def test_one_character_ocr_noise_does_not_split_the_vehicle(rig):
     build, V = rig
     reads = ["TN45AB1234", "TN45A81234", "TN45AB1234", "TN45AB1Z34", "TN45AB1234"]

@@ -352,7 +352,7 @@ def test_two_row_plate_is_read_from_extended_crop_when_box_holds_only_top_row():
     reader, calls = _stub_reader(
         [[("TN37", [0.9] * 4)], [("TN37", [0.9] * 4), ("LR9978", [0.9] * 6)]]
     )
-    r = reader.read(top_only, extended_img=extended)
+    r = reader.read(top_only, extended_img=extended, rescue_variants=False)
     assert r is not None and (r.corrected, r.mode, r.valid) == ("TN37LR9978", "two_row_ext", True)
     assert calls == [1, 2]
 
@@ -362,7 +362,7 @@ def test_extended_crop_is_not_read_when_the_plate_is_already_valid():
 
     img = np.full((20, 80, 3), 200, np.uint8)
     reader, calls = _stub_reader([[("TN45AB1234", [0.9] * 10)]])
-    r = reader.read(img, extended_img=np.full((48, 120, 3), 200, np.uint8))
+    r = reader.read(img, extended_img=np.full((48, 120, 3), 200, np.uint8), rescue_variants=False)
     assert r is not None and (r.corrected, r.mode) == ("TN45AB1234", "single")
     assert calls == [1]  # no extra OCR cost for normal plates
 

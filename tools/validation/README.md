@@ -13,6 +13,7 @@ two run together on a small PC):
 |---|---|---|
 | `plates_eval.py [N]` | Plate detection + OCR (cct-xs and cct-s) under 17 conditions | `python plates_eval.py 30` |
 | `tworow_recheck.py` | Default reader incl. the extended two-row read, selected conditions | `python tworow_recheck.py` |
+| `motion_eval.py [N]` | Plate reading of fast vehicles: plate widths 160-70 px × smears 0-9 px, plain vs rescued reader, stacked frames, what the gate would accept (numbers in `docs/reports/VISION_AI_v0.13_Update.md`) | `python motion_eval.py 24` |
 | `tracking_eval.py` | 15 scripted scenes: direction, stops, reversing, close vehicles, dropouts, long waits | `python tracking_eval.py` |
 | `live_perf.py` | Live engine on a looping 1280x720 video camera: fps, latency, CPU, RAM | `python live_perf.py 120 yolox-nano cct-s-v2-global 8 1 default` |
 | `reconnect_eval.py` | Camera drop and recovery against a fake IP Webcam stream | `python reconnect_eval.py` |

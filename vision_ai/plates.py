@@ -128,6 +128,43 @@ def _series_ok(series: str) -> bool:
     return all(ch in SERIES_LETTERS for ch in series)
 
 
+# The shortest real registration is 8 characters (DL1C1234); the longest standard one is 11
+# (MH12ABC1234). A window outside this range cannot be a registration.
+MIN_PLATE_LEN = 8
+MAX_PLATE_LEN = 11
+
+
+def find_indian(text: str) -> tuple[str, int, int] | None:
+    """The best Indian registration inside a noisy OCR string: (plate, start, end) or None.
+
+    The reader sometimes returns extra characters - the border of the plate frame, a dealer's
+    sticker above the plate, or a watermark burned into the picture ("IND TN45AB1234 2024"). Such
+    a reading used to be stored whole, so the vehicle looked unreadable even though the number was
+    there. Windows are tried longest first (a longer registration is the better answer), and
+    look-alike characters are repaired inside each window (wrong position type only).
+    """
+    text = normalize(text)
+    for length in range(min(MAX_PLATE_LEN, len(text)), MIN_PLATE_LEN - 1, -1):
+        for start in range(len(text) - length + 1):
+            window = text[start : start + length]
+            if is_valid_indian(window):
+                return window, start, start + length
+            repaired = correct_indian(window)
+            if is_valid_indian(repaired):
+                return repaired, start, start + length
+    return None
+
+
+def extract_indian(text: str) -> str:
+    """The registration found inside `text`, or "" when there is none.
+
+    Deliberately returns nothing rather than a guess: the caller keeps showing the rough reading
+    to a reviewer, and only a real registration is allowed to become an accepted plate.
+    """
+    found = find_indian(text)
+    return "" if found is None else found[0]
+
+
 def format_plate(text: str) -> str:
     """Human-friendly spacing, e.g. TN45AB1234 -> TN 45 AB 1234. Unknown layouts pass through."""
     text = normalize(text)
