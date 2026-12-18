@@ -251,6 +251,7 @@ def main() -> int:
                 "pipeline_2_frames",
                 "pipeline_3_frames",
                 "pipeline_2f_strict",
+                "pipeline_vote",
             )
             for mode in modes:
                 right = wrong = 0
@@ -282,6 +283,23 @@ def main() -> int:
                             ),
                             "",
                         )
+                    elif mode == "pipeline_vote":
+                        # The real decision path: vote() over three frames, then decide() with
+                        # the recognition thresholds (distinct frames, per-character agreement,
+                        # look-alike folding).
+                        from vision_ai.config import Settings
+                        from vision_ai.recognition import decide
+                        from vision_ai.voting import vote
+
+                        reads = []
+                        for k, shot in enumerate(shots[:3]):
+                            read = reader.read(shot, det_conf=0.9)
+                            if read is not None:
+                                read.ts = float(k)
+                                reads.append(read)
+                        result = vote(reads, Settings().recognition.max_edit_distance)
+                        verdict = decide(result, Settings().recognition)
+                        text = result.plate if verdict.status == "accepted" else ""
                     else:
                         # The v0.13 rule: a clear reading decides; frames of reconstructed views
                         # must agree (recognition.decide). `frames_needed` and the confidence floor
@@ -356,6 +374,7 @@ def main() -> int:
             "pipeline_2_frames",
             "pipeline_3_frames",
             "pipeline_2f_strict",
+            "pipeline_vote",
         )
     }
     print("\nacceptance over", len(accept_results), "conditions:")

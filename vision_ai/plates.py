@@ -75,6 +75,19 @@ def normalize(text: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", text.upper())
 
 
+# The characters a plate reader mixes up. Used only to compare two readings, never to build the
+# number shown: "TN45AB1234" and "TN45A81234" are one plate, "DL1C1234" and "0L1C1234" too.
+_CONFUSABLE = str.maketrans(
+    {"O": "0", "Q": "0", "D": "0", "I": "1", "L": "1", "Z": "2", "S": "5", "B": "8", "G": "6"}
+)
+
+
+def confusable_key(text: str) -> str:
+    """The reading with every look-alike character folded, so two reads of one plate compare
+    equal. Never shown to a person: use it to match readings, dedup events and vote."""
+    return normalize(text).translate(_CONFUSABLE)
+
+
 def _repair(text: str, kinds: str) -> str:
     out = []
     for ch, kind in zip(text, kinds, strict=True):

@@ -144,3 +144,54 @@ def test_excel_file_round_trip(tmp_path):
     assert rows[0] == ["Plate", "Time", "OK"]
     assert rows[1][0] == "TN 45 &lt;AB&gt; &amp; 1234"  # stored escaped, as Excel expects
     assert abs(float(rows[1][1]) - 46371.395833) < 1e-5  # an Excel date, not text
+
+
+# ---- the ways one vehicle used to be logged twice (v0.13.1) ------------------------------------
+def test_a_broken_track_with_one_reading_is_one_passage():
+    """The usual duplicate: the track breaks, the second piece has no plate, two events."""
+    db = _gate_db()
+    now = time.time()
+    first = _event("front", "TN45AB1234", status="accepted", first_seen=now - 6, last_seen=now - 4)
+    _merge(db, "front", first)
+    # the same vehicle, four tenths of a second later, read nothing
+    second = _event(
+        "front", "", status="pending", first_seen=now - 3.6, last_seen=now - 1, ts=now - 2
+    )
+    merged = _merge(db, "front", second)
+    assert merged is not None  # folded into the event that has the number
+    assert merged["plate_candidate"] == "TN45AB1234"
+    assert len(db.recent_events(["front"], 0)) == 1
+
+
+def test_two_blank_pieces_are_merged_only_when_they_touch():
+    db = _gate_db()
+    now = time.time()
+    _merge(db, "front", _event("front", "", first_seen=now - 6, last_seen=now - 4))
+    touching = _event("front", "", first_seen=now - 3.5, last_seen=now - 2)
+    assert _merge(db, "front", touching) is not None  # one broken track
+    far = _event("front", "", first_seen=now + 40, last_seen=now + 42)
+    assert _merge(db, "front", far) is None  # another vehicle, minutes later
+
+
+def test_readings_that_differ_only_by_look_alike_characters_are_one_vehicle():
+    db = _gate_db()
+    now = time.time()
+    _merge(db, "front", _event("front", "TN45AB1234", first_seen=now - 4, last_seen=now - 2))
+    # the second piece read B as 8: the same plate, not a second vehicle
+    same = _event("front", "TN45A81234", first_seen=now - 1.5, last_seen=now)
+    merged = _merge(db, "front", same)
+    assert merged is not None
+    assert len(db.recent_events(["front"], 0)) == 1
+
+
+def test_merge_gap_zero_keeps_blank_tracks_apart_when_asked_to():
+    db = _gate_db()
+    now = time.time()
+    settings = Settings()
+    settings.events.merge_gap_s = 0.0
+    db.save_settings(settings)
+    _merge(db, "front", _event("front", "TN45AB1234", first_seen=now - 4, last_seen=now - 2))
+    blank = _event("front", "", first_seen=now - 1.5, last_seen=now)
+    with dedup.LOCK:
+        merged = dedup.merge_duplicate(db, db.get_camera("front"), blank, db.load_settings())
+    assert merged is None

@@ -2495,7 +2495,7 @@ wheels = [
 
 [[package]]
 name = "vision-ai"
-version = "0.13.0"
+version = "0.13.1"
 source = { editable = "." }
 default-groups = ["dev", "docs", "test"]
 dependencies = [

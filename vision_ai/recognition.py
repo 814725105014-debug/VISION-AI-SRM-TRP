@@ -48,6 +48,15 @@ def decide(v: VoteResult, cfg: RecognitionSettings) -> Decision:
         problems.append(f"readings disagree (agreement {v.agreement:.2f})")
     if v.support < cfg.min_reads:
         problems.append(f"only {v.support} matching reading(s), need {cfg.min_reads}")
+    if v.frames < cfg.min_reads:
+        # Two views of the *same* frame (plain and enhanced, or plain and deblurred) are one look
+        # at the vehicle. Counting them as two agreeing readings was the way a single blurred
+        # frame produced a confident, wrong number on its own.
+        problems.append(f"seen in only {v.frames} frame(s), need {cfg.min_reads}")
+    if v.ambiguous:
+        problems.append(
+            f"readings disagree on a character (weakest position {v.min_share:.2f} of its vote)"
+        )
     if cfg.require_clear_view and not v.support_plain and v.rescue_frames < RECONSTRUCTED_FRAMES:
         # Every reading of this number came from a reconstructed view (enlarged, deblurred,
         # thresholded or stacked): a best guess at pixels the camera never recorded. Three frames

@@ -1,5 +1,8 @@
 # VISION AI 0.13: plates of fast vehicles (motion blur)
 
+> **Superseded by [v0.13.1](VISION_AI_v0.13.1_Update.md)**, which keeps these readings and stops
+the duplicates and invented numbers that came with them.
+
 A vehicle that crosses the gate quickly was often not read, or was read as a rough number that a
 reviewer had to correct. This release attacks exactly that: the reader now gets several views of
 the crop a fast vehicle leaves behind, and the gate looks at more frames of it.

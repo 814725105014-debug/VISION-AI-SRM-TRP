@@ -130,6 +130,10 @@ class TrackingSettings(_Section):
 
 class EventSettings(_Section):
     dedup_window_s: float = Field(30.0, ge=0.0, le=3600.0)
+    # Two pieces of one passage on the same camera are one vehicle when their tracks touch within
+    # this gap - also when only one of the two had a plate (a broken track, the usual way one car
+    # is logged twice). 0 switches that off: only matching numbers are merged then.
+    merge_gap_s: float = Field(3.0, ge=0.0, le=60.0)
     record_uncrossed: bool = False  # line mode: also log tracks that never crossed (as UNKNOWN)
 
 

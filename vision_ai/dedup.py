@@ -2,7 +2,8 @@
 
 The same vehicle can produce two events in two ways:
 
-- on one camera its track broke in two (occlusion, missed frames);
+- on one camera its track broke in two (occlusion, missed frames) - often the two pieces read the
+  plate differently, or only one of them reads it at all;
 - two cameras of the same gate saw it (a front and a rear camera on one lane, or two cameras
   covering a wide lane).
 
@@ -23,7 +24,7 @@ from collections.abc import Callable
 from vision_ai.config import CameraConfig, Settings
 from vision_ai.db import Database
 from vision_ai.direction import ONE_SIDED_REASON
-from vision_ai.voting import similar
+from vision_ai.voting import same_plate
 
 STATUS_RANK = {"rejected": 0, "pending": 1, "accepted": 2, "confirmed": 3, "corrected": 3}
 LOCK = threading.Lock()
@@ -61,25 +62,35 @@ def gate_cameras(db: Database, camera: CameraConfig) -> list[str]:
     ]
 
 
+def _touching(other: dict, event: dict, gap: float) -> bool:
+    """The two events cover one continuous passage: their track times touch or overlap."""
+    return (
+        event["first_seen"] - gap <= other["last_seen"]
+        and other["first_seen"] - gap <= event["last_seen"]
+    )
+
+
 def _is_duplicate(other: dict, event: dict, same_camera: bool, s: Settings) -> bool:
     if other["status"] in ("confirmed", "corrected"):  # a person already checked that one
         return False
+    mine, theirs = event["plate_candidate"], other["plate_candidate"]
+    same_direction = other["direction"] == event["direction"]
     if same_camera:
-        one_sided = is_one_sided(other) or is_one_sided(event)
-        if other["direction"] != event["direction"] and not one_sided:
+        if not same_direction and not (is_one_sided(other) or is_one_sided(event)):
             return False
+        if not (mine and theirs):
+            # Only one of the two pieces has a number: one track that broke in two. Merging them
+            # is what stops a fast or partly hidden vehicle from being logged twice, once with its
+            # plate and once as "no plate" (or twice with nothing).
+            return _touching(other, event, s.events.merge_gap_s)
     else:
-        if other["direction"] != event["direction"]:
+        if not same_direction or not mine or not theirs:
+            return False  # another camera needs both numbers, and the same direction
+        if other["status"] == "accepted" and event["status"] == "accepted" and mine != theirs:
             return False
-        if (
-            other["status"] == "accepted"
-            and event["status"] == "accepted"
-            and other["plate_candidate"] != event["plate_candidate"]
-        ):
-            return False
-    return similar(
-        other["plate_candidate"], event["plate_candidate"], s.recognition.max_edit_distance
-    )
+    # One plate, two events: the same number, or numbers that differ only by the look-alike
+    # characters the reader mixes up (B/8, O/0, S/5, ...).
+    return same_plate(theirs, mine, s.recognition.max_edit_distance)
 
 
 def merge_duplicate(
@@ -93,7 +104,7 @@ def merge_duplicate(
     """Fold `event` into an earlier event of the same vehicle and return the updated one, or
     None when it is a new vehicle. Call it holding LOCK, together with the insert."""
     window = s.events.dedup_window_s
-    if window <= 0 or not event["plate_candidate"]:
+    if window <= 0:
         return None
     others = db.recent_events(gate_cameras(db, camera), event["first_seen"] - window)
     # this camera's own events first: a broken track is the likelier explanation

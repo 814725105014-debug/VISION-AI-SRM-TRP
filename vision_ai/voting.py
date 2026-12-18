@@ -12,7 +12,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from vision_ai.detectors import PlateRead
-from vision_ai.plates import correct_indian, is_valid_indian
+from vision_ai.plates import confusable_key, correct_indian, is_valid_indian
 
 
 def levenshtein(a: str, b: str) -> int:
@@ -35,8 +35,21 @@ def similar(a: str, b: str, max_edit: int = 1) -> bool:
     )
 
 
+def same_plate(a: str, b: str, max_edit: int = 1) -> bool:
+    """Two readings of one plate: close, and not told apart by a look-alike character.
+
+    `TN45AB1234` and `TN45A81234` are one plate; so are `TN45AB1234` and `TN45AB123A`. Two
+    different numbers stay different even when the reader swaps B/8 or O/0 all over them.
+    """
+    return similar(confusable_key(a), confusable_key(b), max_edit)
+
+
 # No Indian registration is shorter than this; shorter readings are partial (cut-off) reads.
 MIN_FULL_READ_LEN = 6
+# A character position needs this share of its vote to be trusted. Below it the readings disagree
+# about one character (say 4 or A) and no majority exists, so the number is for a reviewer, never
+# auto-accepted.
+POSITION_MAJORITY = 0.60
 
 
 def read_weight(r: PlateRead) -> float:
@@ -61,6 +74,9 @@ class VoteResult:
     candidates: list[dict] = field(default_factory=list)  # top groups, for review
     support_plain: int = 0  # readings in the winning group from the crop as the camera saw it
     rescue_frames: int = 0  # distinct frames that only a reconstructed view (rescue) read
+    frames: int = 0  # distinct frames that support the winning number (not readings)
+    min_share: float = 1.0  # weakest character position's share of its own vote
+    ambiguous: bool = False  # a position is split between characters: not a number to trust
 
 
 def vote(reads: list[PlateRead], max_edit: int = 1, indian_repair: bool = True) -> VoteResult:
@@ -74,7 +90,7 @@ def vote(reads: list[PlateRead], max_edit: int = 1, indian_repair: bool = True) 
     groups: list[list[PlateRead]] = []
     for r in ordered:
         for g in groups:
-            if similar(r.corrected, g[0].corrected, max_edit):
+            if same_plate(r.corrected, g[0].corrected, max_edit):
                 g.append(r)
                 break
         else:
@@ -90,23 +106,32 @@ def vote(reads: list[PlateRead], max_edit: int = 1, indian_repair: bool = True) 
         lengths[len(r.corrected)] += read_weight(r)
     length = max(lengths, key=lengths.__getitem__)
     same_len = [r for r in win if len(r.corrected) == length]
-    chars, confs = [], []
+    chars, confs, shares = [], [], []
     for pos in range(length):
-        tally: dict[str, float] = defaultdict(float)
+        tally: dict[str, float] = defaultdict(float)  # folded character -> vote weight
+        seen: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
         conf_sum: dict[str, float] = defaultdict(float)
         count: dict[str, int] = defaultdict(int)
         for r in same_len:
             ch = r.corrected[pos]
             c = r.char_confs[pos] if pos < len(r.char_confs) else r.confidence
-            tally[ch] += read_weight(r) * max(c, 1e-3)
-            conf_sum[ch] += c
-            count[ch] += 1
-        ch = max(tally, key=tally.__getitem__)
+            key = confusable_key(ch)
+            weight = read_weight(r) * max(c, 1e-3)
+            tally[key] += weight
+            seen[key][ch] += weight
+            conf_sum[key] += c
+            count[key] += 1
+        top = max(tally, key=tally.__getitem__)
+        # B and 8 are one guess at this position, not a disagreement: show whichever character
+        # the readings actually used more often (the plate layout repairs it if it must be a
+        # digit). Two *unrelated* characters (4 and B) stay a split, and the number is for review.
+        ch = max(seen[top], key=seen[top].__getitem__) if seen[top] else top
         chars.append(ch)
         # Confidence of a position = mean confidence of the winning character, scaled by how much
         # of the vote it got (a 50/50 split is not a confident character).
-        share = tally[ch] / sum(tally.values())
-        confs.append(round(conf_sum[ch] / count[ch] * share, 4))
+        share = tally[top] / sum(tally.values())
+        shares.append(share)
+        confs.append(round(conf_sum[top] / count[top] * share, 4))
     plate = "".join(chars)
     if indian_repair:
         plate = correct_indian(plate)
@@ -141,4 +166,9 @@ def vote(reads: list[PlateRead], max_edit: int = 1, indian_repair: bool = True) 
         candidates=candidates,
         support_plain=sum(1 for r in win if not r.rescue),
         rescue_frames=len({r.ts for r in win if r.rescue and r.ts}),
+        # Distinct frames, not readings: the same frame read twice (plain and enhanced) is one
+        # look at the vehicle, and must not count as two readings that agree.
+        frames=len({r.ts for r in win if r.ts}) or len(win),
+        min_share=round(min(shares), 4) if shares else 1.0,
+        ambiguous=bool(shares) and min(shares) < POSITION_MAJORITY,
     )
