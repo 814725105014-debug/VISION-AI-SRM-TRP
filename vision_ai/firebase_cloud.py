@@ -4,6 +4,7 @@ No Firebase Admin/service-account key is used. Firebase signs users in; the Supa
 verifies Firebase ID tokens and writes only allowlisted event metadata. Tokens stay in process
 memory and are never written to SQLite or logs.
 """
+# pylint: disable=line-too-long, broad-exception-caught  # safe sync failures must not stop local work.
 
 from __future__ import annotations
 

@@ -9,6 +9,7 @@ Security model (see docs/vision-ai-security.md):
   browser never receives a camera's credentials;
 - images are served by event id + kind, never by a path from the client.
 """
+# pylint: disable=too-many-lines  # HTTP routes and their auth policies are deliberately co-located.
 # pylint: disable=import-outside-toplevel  # heavy/optional modules load only when needed
 
 import asyncio
@@ -302,6 +303,8 @@ def create_app(  # noqa: PLR0915 - route definitions share the app's closures
                 throttle.failure(*keys)
                 db.audit(body.username, "login_failed", {}, client)
                 raise HTTPException(401, "Wrong username or password.")
+        if user is None:
+            raise HTTPException(401, "Account could not be provisioned; contact an administrator.")
         throttle.success(*keys)
         token, hashed = new_token()
         ttl = engine.settings.security.session_hours * 3600

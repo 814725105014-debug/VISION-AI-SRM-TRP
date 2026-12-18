@@ -1,4 +1,5 @@
 """Outbox behavior: only reviewed real metadata is queued; deletions propagate as tombstones."""
+# pylint: disable=use-implicit-booleaness-not-comparison  # explicit empty-queue assertion.
 
 from __future__ import annotations
 

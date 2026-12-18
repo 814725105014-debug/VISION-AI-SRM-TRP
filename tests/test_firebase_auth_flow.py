@@ -1,4 +1,5 @@
 """The desktop login uses Firebase identity and maps only the configured UID to admin."""
+# pylint: disable=unused-argument  # fixture-compatible fake interfaces.
 
 from __future__ import annotations
 

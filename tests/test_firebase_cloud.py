@@ -1,4 +1,5 @@
 """Firebase sign-in, token handling and Supabase metadata sync tests."""
+# pylint: disable=protected-access, unused-argument  # inspect private state in focused unit tests.
 
 from __future__ import annotations
 

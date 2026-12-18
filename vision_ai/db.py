@@ -5,6 +5,7 @@
 - Numbered migrations in `MIGRATIONS`, recorded in `schema_migrations`. Each runs in a transaction.
 - One connection guarded by a lock (the app writes from a handful of threads, never heavily).
 """
+# pylint: disable=too-many-lines  # schema migrations and database operations are kept together.
 
 from __future__ import annotations
 
