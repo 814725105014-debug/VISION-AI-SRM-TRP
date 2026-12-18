@@ -87,7 +87,7 @@ def motion_kernel(length: int, angle: float = 0.0, thickness: int = 1) -> np.nda
     """A straight-line blur kernel of `length` pixels, turned by `angle` degrees, summing to 1."""
     length = max(1, int(length))
     size = length if thickness <= 1 else length + 2
-    kernel = np.zeros((size, size), np.float32)
+    kernel: np.ndarray = np.zeros((size, size), np.float32)
     mid = size // 2
     cv2.line(kernel, (mid - length // 2, mid), (mid + length // 2, mid), 1.0, thickness)
     if abs(angle) > 1e-6:
@@ -117,7 +117,7 @@ def wiener_deblur(
     h, w = channel.shape
     if kh > h or kw > w:  # kernel larger than the crop: nothing sensible to do
         return img.copy()
-    spectrum = np.zeros((h, w), np.float32)
+    spectrum: np.ndarray = np.zeros((h, w), np.float32)
     spectrum[:kh, :kw] = kernel
     # Centre the kernel, otherwise the restored picture is shifted by half its length.
     spectrum = np.roll(spectrum, (-(kh // 2), -(kw // 2)), axis=(0, 1))
