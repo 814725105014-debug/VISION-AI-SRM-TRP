@@ -104,9 +104,11 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           tag="$RELEASE_TAG"
-          if ! gh release view "$tag" >/dev/null 2>&1; then
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$tag" \
+              --repo "$GITHUB_REPOSITORY" \
               --title "VISION AI ${tag#v}" \
               --generate-notes
           fi
-          gh release upload "$tag" VISION-AI-Setup-*.exe VISION-AI-Setup-*.exe.sha256 --clobber
+          gh release upload "$tag" VISION-AI-Setup-*.exe VISION-AI-Setup-*.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" --clobber
