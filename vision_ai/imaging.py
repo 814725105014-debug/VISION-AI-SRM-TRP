@@ -99,6 +99,33 @@ def boost_contrast(img: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
 
+def deblur_crop(img: np.ndarray, amount: float = 0.6) -> np.ndarray:
+    """Sharpen a blurred (fast-moving) plate crop: an unsharp mask, worked at twice the size
+    for small crops so the characters have enough pixels for the OCR model."""
+    h, w = img.shape[:2]
+    if min(h, w) < 80:
+        img = cv2.resize(img, (w * 2, h * 2), interpolation=cv2.INTER_CUBIC)
+    soft = cv2.GaussianBlur(img, (0, 0), sigmaX=1.4, sigmaY=1.4)
+    return cv2.addWeighted(img, 1.0 + amount, soft, -amount, 0)
+
+
+def suppress_glare(img: np.ndarray, knee: float = 0.72, ceiling: float = 0.88) -> np.ndarray:
+    """Night / IR headlight glare: squeeze the bright end of the range into a lower ceiling so
+    the bloom around the lamp keeps its shading instead of being a flat white patch, then lift
+    the local contrast with CLAHE and sharpen."""
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
+    u = gray.astype(np.float32) / 255.0
+    u = np.where(u > knee, knee + (u - knee) * (ceiling - knee) / (1.0 - knee), u)
+    comp = np.clip(u * 255.0, 0, 255).astype(np.uint8)
+    h, w = comp.shape[:2]
+    if min(h, w) < 100:
+        comp = cv2.resize(comp, (w * 2, h * 2), interpolation=cv2.INTER_CUBIC)
+    comp = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4)).apply(comp)
+    soft = cv2.GaussianBlur(comp, (0, 0), sigmaX=1.2, sigmaY=1.2)
+    out = cv2.addWeighted(comp, 1.5, soft, -0.5, 0)
+    return cv2.cvtColor(out, cv2.COLOR_GRAY2BGR) if img.ndim == 3 else out
+
+
 def split_rows(img: np.ndarray, overlap: float = 0.08) -> tuple[np.ndarray, np.ndarray]:
     """Top and bottom halves of a two-row plate, with a little overlap so characters on the
     boundary are not cut in half."""

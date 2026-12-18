@@ -23,10 +23,12 @@ from vision_ai.imaging import (
     boost_contrast,
     brightness,
     crop,
+    deblur_crop,
     enhance_low_light,
     has_glare,
     sharpness,
     split_rows,
+    suppress_glare,
 )
 from vision_ai.plates import correct_indian, is_valid_indian, normalize
 
@@ -292,6 +294,8 @@ class PlateReader:
         indian_repair: bool = True,
         low_light_enhance: bool = True,
         contrast_boost: bool = False,
+        deblur: bool = False,
+        deblur_sharpness: float = 60.0,
         low_light_brightness: float = 70.0,
         two_row_split: bool = True,
         two_row_max_aspect: float = 2.2,
@@ -306,11 +310,16 @@ class PlateReader:
         if plate_img is None or plate_img.size == 0 or min(plate_img.shape[:2]) < 4:
             return None
         sharp = sharpness(plate_img)
-        if contrast_boost and has_glare(plate_img):
+        glary = bool(contrast_boost and has_glare(plate_img))
+        if glary:
             plate_img = boost_contrast(plate_img)
             if extended_img is not None and extended_img.size:
                 extended_img = boost_contrast(extended_img)
         variants: list[tuple[str, list[np.ndarray]]] = [("single", [plate_img])]
+        if glary:  # headlight glare at night / IR: compress the hot spot before reading
+            variants.append(("glare", [suppress_glare(plate_img)]))
+        if deblur and sharp < deblur_sharpness:  # fast-moving vehicle: sharpen the blur
+            variants.append(("sharpened", [deblur_crop(plate_img)]))
         if low_light_enhance and brightness(plate_img) < low_light_brightness:
             variants.append(("enhanced", [enhance_low_light(plate_img)]))
         h, w = plate_img.shape[:2]

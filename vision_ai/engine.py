@@ -69,6 +69,9 @@ TWO_ROW_SHAPE_MAX_ASPECT = 2.8
 TWO_ROW_WIDTH_FACTOR = 0.6
 # Replace the evidence photo when the vehicle has grown by this factor since it was taken.
 CLOSER_EVIDENCE_GROWTH = 1.25
+# A track whose box area grows (or shrinks) by this factor from start to end is seen from the
+# front (coming towards the camera) or from the rear (driving away).
+VIEW_GROWTH = 1.15
 TILT_MAX_TRIES = 3  # second looks for a tilted plate per vehicle
 
 
@@ -455,7 +458,8 @@ class CameraPipeline:
         area = box_area(t.int_box)
         if st.fallback_area and at_edge(t.int_box, frame.shape):
             return  # keep the earlier photo, where the whole vehicle is in view
-        if area > st.fallback_area * 1.15:
+        # A vehicle is always photographed, also when no plate was read (edge or not).
+        if not st.fallback_area or area > st.fallback_area * 1.15:
             st.fallback_area = area
             st.best_ts = ts
             q = s.storage.jpeg_quality
@@ -516,6 +520,7 @@ class CameraPipeline:
             "direction": decision.direction,
             "direction_reason": decision.reason,
             "vehicle_type": vehicle_type,
+            "view": _view(t),
             "vehicle_confidence": round(t.best_conf, 4),
             # `plate` holds only trusted registrations; uncertain reads stay in plate_candidate
             "plate": v.plate if verdict.status == "accepted" else "",
@@ -680,6 +685,23 @@ def _assign_plates(tracks: list[Track], plates: list[Detection]) -> dict[int, De
             owner = min(owners, key=rank)
             assigned[owner.track_id] = cand
     return assigned
+
+
+def _view(t: Track) -> str:
+    """Front or rear view from the vehicle size over the track: growing = coming towards the
+    camera (front plate), shrinking = driving away (rear plate). Empty when the size is steady."""
+    if len(t.history) < 3:
+        return ""
+    n = max(1, len(t.history) // 4)
+    first = sum(box_area(b) for _, b in t.history[:n]) / n
+    last = sum(box_area(b) for _, b in t.history[-n:]) / n
+    if first <= 0 or last <= 0:
+        return ""
+    if last >= first * VIEW_GROWTH:
+        return "front"
+    if last <= first / VIEW_GROWTH:
+        return "rear"
+    return ""
 
 
 def _extended_plate_crop(frame: np.ndarray, box: Box) -> np.ndarray | None:

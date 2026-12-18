@@ -52,6 +52,9 @@ class OcrSettings(_Section):
     low_light_enhance: bool = True
     # Gentle CLAHE on plate crops with headlight or sun glare, before reading.
     contrast_boost: bool = True
+    # Fast-moving vehicles: also read a sharpened copy when the crop is blurred.
+    deblur: bool = True
+    deblur_sharpness: float = Field(60.0, ge=0.0, le=5000.0)  # below this Laplacian variance
     low_light_brightness: float = Field(70.0, ge=0.0, le=255.0)
     two_row_split: bool = True  # also read squarish plates as two stacked rows
     two_row_max_aspect: float = Field(2.2, ge=1.0, le=4.0)
@@ -73,6 +76,8 @@ class OcrSettings(_Section):
             "indian_repair": self.indian_repair,
             "low_light_enhance": self.low_light_enhance,
             "contrast_boost": self.contrast_boost,
+            "deblur": self.deblur,
+            "deblur_sharpness": self.deblur_sharpness,
             "low_light_brightness": self.low_light_brightness,
             "two_row_split": self.two_row_split,
             "two_row_max_aspect": self.two_row_max_aspect,
@@ -95,24 +100,25 @@ class TrackingSettings(_Section):
     high_thresh: float = Field(0.50, ge=0.05, le=0.99)
     low_thresh: float = Field(0.20, ge=0.01, le=0.95)
     match_iou: float = Field(0.25, ge=0.05, le=0.95)
-    min_hits: int = Field(3, ge=1, le=30)
+    min_hits: int = Field(2, ge=1, le=30)
     max_lost_s: float = Field(1.5, ge=0.1, le=30.0)
     max_track_age_s: float = Field(120.0, ge=5.0, le=3600.0)
-    min_track_s: float = Field(0.4, ge=0.0, le=30.0)
+    min_track_s: float = Field(0.2, ge=0.0, le=30.0)
 
 
 class EventSettings(_Section):
-    dedup_window_s: float = Field(30.0, ge=0.0, le=3600.0)
+    # Front and rear readings of one passage are merged within this window.
+    dedup_window_s: float = Field(60.0, ge=0.0, le=3600.0)
     record_uncrossed: bool = False  # line mode: also log tracks that never crossed (as UNKNOWN)
 
 
 class ProcessingSettings(_Section):
     # Recognition rate while vehicles are in view. The live video is not affected: it always
     # shows every camera frame.
-    max_fps: float = Field(8.0, ge=0.5, le=60.0)
+    max_fps: float = Field(12.0, ge=0.5, le=60.0)
     # Rate while the gate is empty (no vehicle seen or tracked). A vehicle that appears is picked
     # up within 1/idle_fps seconds and from then on processed at max_fps.
-    idle_fps: float = Field(3.0, ge=0.5, le=60.0)
+    idle_fps: float = Field(8.0, ge=0.5, le=60.0)
 
 
 class StorageSettings(_Section):

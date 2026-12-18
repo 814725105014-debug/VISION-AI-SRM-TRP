@@ -248,6 +248,14 @@ MIGRATIONS: list[tuple[int, str, str]] = [
         CREATE INDEX idx_firebase_sync_retry ON firebase_sync(last_attempt_at, local_updated_at);
         """,
     ),
+    (
+        8,
+        "front or rear view of each vehicle",
+        # "front" (vehicle coming towards the camera), "rear" (driving away) or empty.
+        """
+        ALTER TABLE events ADD COLUMN view TEXT NOT NULL DEFAULT '';
+        """,
+    ),
 ]
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -262,6 +270,7 @@ EVENT_FIELDS = [
     "direction",
     "direction_reason",
     "vehicle_type",
+    "view",
     "vehicle_confidence",
     "plate",
     "plate_raw",

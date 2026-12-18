@@ -61,6 +61,14 @@ def gate_cameras(db: Database, camera: CameraConfig) -> list[str]:
     ]
 
 
+def _same_plate(a: str, b: str, max_edit: int) -> bool:
+    if similar(a, b, max_edit):
+        return True
+    # One reading lost its state code (e.g. "48AD4766" for "TN48AD4766"): the same vehicle.
+    short, long = (a, b) if len(a) <= len(b) else (b, a)
+    return len(short) >= 8 and short in long
+
+
 def _is_duplicate(other: dict, event: dict, same_camera: bool, s: Settings) -> bool:
     if other["status"] in ("confirmed", "corrected"):  # a person already checked that one
         return False
@@ -77,7 +85,7 @@ def _is_duplicate(other: dict, event: dict, same_camera: bool, s: Settings) -> b
             and other["plate_candidate"] != event["plate_candidate"]
         ):
             return False
-    return similar(
+    return _same_plate(
         other["plate_candidate"], event["plate_candidate"], s.recognition.max_edit_distance
     )
 

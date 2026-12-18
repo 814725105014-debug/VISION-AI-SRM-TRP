@@ -80,6 +80,15 @@ def test_other_gates_directions_and_trusted_different_plates_stay_apart():
     assert _merge(db, "clip", _event("clip", "TN45AB1234", test=1)) is None
 
 
+def test_reading_that_lost_the_state_code_is_the_same_vehicle():
+    db = _gate_db()
+    assert _merge(db, "front", _event("front", "TN48AD4766", status="accepted", test=0)) is None
+    # the second piece of the same track read the plate without "TN"
+    merged = _merge(db, "front", _event("front", "48AD4766", test=0))
+    assert merged is not None and merged["plate_candidate"] == "TN48AD4766"
+    assert len(db.recent_events(["front"], 0)) == 1
+
+
 def test_cameras_finishing_the_same_vehicle_at_once_still_give_one_event():
     db = _gate_db()
     barrier = threading.Barrier(2)

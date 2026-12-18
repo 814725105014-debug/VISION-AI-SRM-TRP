@@ -346,6 +346,23 @@ def test_not_a_vehicle_without_a_plate_is_not_logged(rig, monkeypatch):
     assert len(events) == 1
 
 
+def test_view_is_front_when_growing_and_rear_when_shrinking(rig):
+    build, V = rig
+    near = (200, 140, 440, 440)
+    far = (260, 40, 380, 160)
+    events, *_ = build([V(0, 30, far, near, reads=["TN45AB1234"])], mode="in")
+    assert events[0]["view"] == "front"  # coming towards the camera
+    events, *_ = build([V(0, 30, near, far, reads=["TN45AB1234"])], mode="out")
+    assert events[0]["view"] == "rear"  # driving away
+
+
+def test_vehicle_without_a_plate_still_has_a_photo(rig):
+    build, V = rig
+    events, _, _, ev = build([V(0, 30, *DOWN, reads=[""], show_plate=False)], mode="in")
+    assert len(events) == 1 and events[0]["plate"] == ""
+    assert events[0]["vehicle_image"] and ev.resolve(events[0]["vehicle_image"]) is not None
+
+
 def test_fast_growing_close_vehicle_stays_one_vehicle(rig):
     build, V = rig
     # Comes close to the camera quickly: the box grows several-fold in a second.

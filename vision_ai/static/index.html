@@ -10,8 +10,8 @@
 /* VISION AI gate console. Dark control-room look by default (a gate PC runs day and night);
    light theme with the theme button. System fonts only: the gate PC may be offline. */
 :root{
-  --bg:#0a1120; --surface:#111b2e; --surface-2:#172338; --surface-3:#1e2c45; --ink:#e8eef7; --muted:#97a6bb; --line:#24344f;
-  --side:#070d19; --side-ink:#c9d4e3; --side-muted:#7c8ba1; --side-active:#16243c;
+  --bg:#0d1015; --surface:#151a22; --surface-2:#1c232d; --surface-3:#252e3a; --ink:#e9edf2; --muted:#93a0b0; --line:#27303c;
+  --side:#090b0f; --side-ink:#c8d0da; --side-muted:#7b8795; --side-active:#1a222d;
   --blue:#4f9cf7; --blue-ink:#04101f; --blue-soft:rgba(79,156,247,.14);
   --green:#3ddc97; --green-bg:rgba(61,220,151,.13); --amber:#fbbf24; --amber-bg:rgba(251,191,36,.13);
   --red:#ff7b72; --red-bg:rgba(255,123,114,.13); --focus:#9cc6ff; --shadow:0 1px 0 rgba(255,255,255,.03) inset;
@@ -21,11 +21,11 @@
   --plate-bg:#fff; --plate-ink:#111; --plate-edge:#111;
   --display:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
-  --r:10px; --side-w:236px;
+  --r:8px; --side-w:236px;
   color-scheme:dark;
 }
 :root[data-theme="light"]{
-  --bg:#eef2f7; --surface:#fff; --surface-2:#f4f6fa; --surface-3:#e9eef5; --ink:#0e1a2b; --muted:#536176; --line:#dce3ec;
+  --bg:#f1f2f4; --surface:#fff; --surface-2:#f5f6f8; --surface-3:#e9ebef; --ink:#141a21; --muted:#56616e; --line:#dde1e7;
   --blue:#1b6fc2; --blue-ink:#fff; --blue-soft:#e6f0fb;
   --green:#147a4a; --green-bg:#e2f5eb; --amber:#8a5300; --amber-bg:#fdf1dc; --red:#b42318; --red-bg:#fde7e5;
   --focus:#1b6fc2; --shadow:0 1px 2px rgba(14,26,43,.06),0 4px 14px rgba(14,26,43,.04);
@@ -758,6 +758,8 @@ function vehEl(e){
 }
 const dirEl = (d, long) => h("span", {class: `dir ${d}`, text: d === "UNKNOWN" ? (long ? "UNKNOWN" : "?") : d, title: d === "UNKNOWN" ? "Direction unknown" : d});
 const typeName = (t) => (t || "unknown").replace("_", "-");
+const VIEW_TEXT = {front: "Front view", rear: "Rear view"};
+const viewText = (e) => VIEW_TEXT[e.view] || "";
 const pct = (x) => x == null ? "—" : `${Math.round(x * 100)}%`;
 function when(ts){
   const d = new Date(ts * 1000), now = new Date();
@@ -914,7 +916,7 @@ function lastCard(e, isNew){
     h("div", {class: "info"},
       h("div", {class: "row"}, dirEl(e.direction, true), h("span", {class: "when", text: when(e.ts)}), stat(e)),
       e.vehicle ? h("div", {class: "row"}, vehEl(e), e.vehicle.note ? h("span", {class: "muted", text: e.vehicle.note}) : null) : null,
-      h("div", {class: "row muted", text: `${camLabel(e.camera_id)} · ${typeName(e.vehicle_type)} (detected) · OCR ${pct(e.ocr_confidence)}`})),
+      h("div", {class: "row muted", text: `${camLabel(e.camera_id)} · ${typeName(e.vehicle_type)} (detected)${viewText(e) ? ` · ${viewText(e)}` : ""} · OCR ${pct(e.ocr_confidence)}`})),
     photo);
 }
 function ago(ts){
@@ -1242,7 +1244,7 @@ async function openDetail(id){
   const body = $("#detailBody");
   const pic = (kind, label) => (e[`has_${kind}_image`] ? h("a", {href: img(e, kind), target: "_blank", rel: "noopener", "aria-label": `Open ${label}`}, h("img", {src: img(e, kind), alt: label})) : h("div", {class: "empty", text: `No ${label}`}));
   const kv = [["Time", new Date(e.ts * 1000).toLocaleString()], ["Direction", `${e.direction} (${e.direction_reason || "—"})`],
-    ["Vehicle", `${typeName(e.vehicle_type)} (${pct(e.vehicle_confidence)})`], ["Trusted plate", e.plate || "— (not confirmed)"],
+    ["Vehicle", `${typeName(e.vehicle_type)} (${pct(e.vehicle_confidence)})`], ["View", viewText(e) || "—"], ["Trusted plate", e.plate || "— (not confirmed)"],
     ["Best candidate", e.plate_candidate || "—"],
     ["Registered vehicle", !e.vehicle ? "Not on the list" : `${e.vehicle.match === "possible" ? "Possible match (reading not confirmed): " : ""}${CATS[e.vehicle.category]}${e.vehicle.owner ? ` · ${e.vehicle.owner}` : ""}${e.vehicle.note ? ` · ${e.vehicle.note}` : ""}`], ["Raw OCR", e.plate_raw || "—"], ["Status", `${STATUS_TEXT[e.status]}: ${e.status_reason}`],
     ["OCR confidence", `${pct(e.ocr_confidence)} (weakest character ${pct(e.min_char_confidence)})`],

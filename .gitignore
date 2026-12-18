@@ -246,3 +246,4 @@ __pycache__/
 # Local credentials written by the gate client (cloud/gate_client/credentials*.json)
 cloud/gate_client/credentials.json
 cloud/gate_client/credentials*.json
+.footage/
