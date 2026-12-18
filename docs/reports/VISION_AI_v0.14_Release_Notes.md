@@ -68,9 +68,14 @@ reviewed-event metadata sync to Supabase (no media uploads). See
 - The suite also passes against a **clean wheel install** (sdist + wheel built with `python -m build`,
   installed into an empty virtual environment with `[dashboard,onnx]`): 328 passed, 2 path-only
   failures caused by running the tests outside the repository.
-- ruff (check + format), mypy and pylint (10.00/10) are clean on `fast_alpr vision_ai test tests`.
-- **Not measured:** detection and plate accuracy on real gate footage (no footage here), and the
-  Windows installer itself (built by CI). Run
+- ruff (check + format), mypy and pylint (10.00/10) are clean on `fast_alpr vision_ai test tests`
+  with the versions pinned in `uv.lock`.
+- **CI on the tag:** the *Release* workflow built the wheel and sdist and attached them to this
+  release (tests green on Python 3.10–3.13) and deployed the docs site; the *Windows installer*
+  workflow built `VISION-AI-Setup-0.14.0.exe`, installed it silently on a Windows runner, checked
+  the start-menu shortcut and that onnxruntime/OpenCV/pystray import, and attached it with its
+  `.sha256`.
+- **Not measured:** detection and plate accuracy on real gate footage (no footage here). Run
   `python tools/validation/speed_eval.py --video <clip> --truth <csv> --compare` and
   `python -m vision_ai evaluate classes --truth <csv> --db <db>` on the gate PC.
 
