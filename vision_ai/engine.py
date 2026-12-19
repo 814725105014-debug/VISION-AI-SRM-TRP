@@ -7,6 +7,8 @@ sequence of frames and timestamps. The live system calls it from a camera thread
 evaluation tools test the same code that runs at the gate.
 """
 
+# pylint: disable=too-many-lines  # the whole gate pipeline is kept together.
+
 from __future__ import annotations
 
 import contextlib

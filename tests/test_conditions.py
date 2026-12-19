@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import cv2
 import numpy as np
 
 from vision_ai import __version__
@@ -70,8 +71,6 @@ def test_boost_is_on_by_default_and_passed_to_the_reader():
 
 
 def test_deblur_variant_is_used_only_for_blurred_crops():
-    import cv2
-
     sharp = plate(0.0)
     soft = cv2.GaussianBlur(sharp, (0, 0), 2.5)
     r = Recorder()
