@@ -4,7 +4,7 @@
 
 ## ⬇️ Download for Windows
 
-**Latest published installer: [VISION-AI-Setup-0.14.1.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.1/VISION-AI-Setup-0.14.1.exe)** (Windows 10/11, 64-bit). Version 0.14.2 (faster gate, deblur, night glare, front/rear view, better duplicate merge) is released on the [releases page](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases); its setup file is built by the release workflow.
+**Latest published installer: [VISION-AI-Setup-0.14.2.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.2/VISION-AI-Setup-0.14.2.exe)** (Windows 10/11, 64-bit). Version 0.14.2 (faster gate, deblur, night glare, front/rear view, better duplicate merge) is released on the [releases page](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases).
 
 Double-click it. On a PC without VISION AI it **installs** it; on a PC that already has it, it
 **updates** that copy in place and keeps every recorded vehicle, photo, camera, user and setting.

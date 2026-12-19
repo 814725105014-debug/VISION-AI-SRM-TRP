@@ -57,11 +57,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           tag: ${{ github.ref_name }}
         run: |
-          gh release create "$tag" \
+          if ! gh release view "$tag" --repo="$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" \
               --repo="$GITHUB_REPOSITORY" \
               --title="${GITHUB_REPOSITORY#*/} ${tag#v}" \
-              --generate-notes \
-              dist/*
+              --generate-notes
+          fi
+          gh release upload "$tag" dist/* \
+              --repo="$GITHUB_REPOSITORY" --clobber
 
   update_docs:
     name: Update documentation

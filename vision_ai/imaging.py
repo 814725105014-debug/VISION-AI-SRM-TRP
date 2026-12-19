@@ -124,7 +124,7 @@ def suppress_glare(img: np.ndarray, knee: float = 0.72, ceiling: float = 0.88) -
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
     u = gray.astype(np.float32) / 255.0
     u = np.where(u > knee, knee + (u - knee) * (ceiling - knee) / (1.0 - knee), u)
-    comp = np.clip(u * 255.0, 0, 255).astype(np.uint8)
+    comp: np.ndarray = np.clip(u * 255.0, 0, 255).astype(np.uint8)
     h, w = comp.shape[:2]
     if min(h, w) < 100:
         comp = cv2.resize(comp, (w * 2, h * 2), interpolation=cv2.INTER_CUBIC)
