@@ -37,7 +37,7 @@ the existing test suite (287 passed, 1 skipped).
 
 - Each event now stores `view`: `front` when the vehicle box grows over the track (coming
   towards the camera, front plate), `rear` when it shrinks (driving away, rear plate), empty when
-  the size is steady. New database migration 8 adds the `events.view` column.
+  the size is steady. New database migration 9 adds the `events.view` column.
 - The dashboard shows the view in the latest-vehicle card and in the event details.
 
 ### 5. Better duplicate merge (front + back plate verification)
