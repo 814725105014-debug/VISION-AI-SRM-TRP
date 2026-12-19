@@ -4,7 +4,7 @@
 
 ## ⬇️ Download for Windows
 
-**Latest published installer: [VISION-AI-Setup-0.12.1.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe)** (97 MB, Windows 10/11, 64-bit). Version 0.12.2 is in development; no 0.12.2 installer has been released.
+**Branch test build: VISION AI 0.14.3 (pre-release).** Download the [branch test release](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/tag/v0.14.3-test). Use `VISION-AI-Update-0.14.3.exe` to update an existing installation in place, or `VISION-AI-Setup-0.14.3.exe` for a new installation (the setup installer can also update an existing copy). This is for testing the open branch, not a stable release.
 
 Double-click it. On a PC without VISION AI it **installs** it; on a PC that already has it, it
 **updates** that copy in place and keeps every recorded vehicle, photo, camera, user and setting.
@@ -22,7 +22,9 @@ The newest version is at the top. To see which version a PC runs: **Settings →
 
 | Version | Date | What changed | Setup file | Details |
 |---|---|---|---|---|
-| **0.14.1** | 2026-12-16 | Firebase staff accounts with verified-email sign-in and installation roles; blur-aware OCR enhancement for soft plate crops; shared device settings clarified | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.1/VISION-AI-Setup-0.14.1.exe) | [report](docs/reports/VISION_AI_v0.14.1_Update.md) |
+| **0.14.3 (branch test build)** | 2026-12-16 | Indian plate OCR scan with ranked preprocessing alternatives and model manifest; tiled small-plate search; higher-capacity vehicle detector | [Pre-release installers](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/tag/v0.14.3-test) | [report](docs/reports/VISION_AI_v0.14.3_Update.md) |
+| 0.14.2 | 2026-12-16 | Latest stable release on main | [Release](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/tag/v0.14.2) | |
+| 0.14.1 | 2026-12-16 | Firebase staff accounts with verified-email sign-in and installation roles; blur-aware OCR enhancement for soft plate crops; shared device settings clarified | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.1/VISION-AI-Setup-0.14.1.exe) | [report](docs/reports/VISION_AI_v0.14.1_Update.md) |
 | 0.12.2 | 2026-12-16 | Firebase Authentication for the fixed verified admin UID; reviewed-event metadata sync to Supabase with offline queue, without media uploads | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.12.2/VISION-AI-Setup-0.12.2.exe) | [report](docs/reports/VISION_AI_v0.12.2_Update.md) |
 | 0.12.1 (latest published) | 2026-12-17 | Opening VISION AI twice while it loads brings the first window forward instead of an error; the log names the version | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |
 | 0.12.0 | 2026-12-17 | VISION AI in its own program window (not a browser); closing it keeps recording; sign-in with Firebase e-mail accounts, approved and given roles by the administrator | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.0.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |

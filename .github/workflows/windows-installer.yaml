@@ -27,13 +27,17 @@ jobs:
       - name: Install NSIS
         run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
 
-      - name: Build
-        run: installer/build_windows.sh
+      - name: Build setup and in-place update installers
+        run: |
+          installer/build_windows.sh
+          installer/build_update.sh
 
       - uses: actions/upload-artifact@v4
         with:
-          name: VISION-AI-Setup
-          path: dist/VISION-AI-Setup-*.exe*
+          name: VISION-AI-0.14.3-test-build
+          path: |
+            dist/VISION-AI-Setup-*.exe*
+            dist/VISION-AI-Update-*.exe*
           retention-days: 30
 
   test:
@@ -45,7 +49,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: VISION-AI-Setup
+          name: VISION-AI-0.14.3-test-build
 
       - name: Silent install
         shell: pwsh
@@ -78,6 +82,35 @@ jobs:
           $page = Invoke-WebRequest http://127.0.0.1:8000/
           if ($page.Content -notmatch 'Sign in with your verified Firebase email') { throw "Firebase sign-in page did not load" }
 
+      - name: Upgrade an existing 0.14.2 installation in place
+        shell: pwsh
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\VISION AI"
+          $data = "$env:LOCALAPPDATA\VISION AI\data"
+          Stop-Process -Name 'VISION AI' -Force -ErrorAction SilentlyContinue
+          Start-Process -Wait -FilePath "$app\Uninstall VISION AI.exe" -ArgumentList '/S'
+          $oldSetup = Join-Path $env:RUNNER_TEMP 'VISION-AI-Setup-0.14.2.exe'
+          Invoke-WebRequest -Uri 'https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.2/VISION-AI-Setup-0.14.2.exe' -OutFile $oldSetup
+          Start-Process -Wait -FilePath $oldSetup -ArgumentList '/S'
+          & "$app\python\python.exe" -c "import importlib.metadata; assert importlib.metadata.version('vision-ai') == '0.14.2'"
+          if ($LASTEXITCODE -ne 0) { throw "could not install the 0.14.2 baseline" }
+          New-Item -ItemType Directory -Force -Path $data | Out-Null
+          $sentinel = Join-Path $data 'update-sentinel.txt'
+          Set-Content -Path $sentinel -Value 'data survives the 0.14.3 update'
+          $update = Get-ChildItem VISION-AI-Update-0.14.3.exe | Select-Object -First 1
+          Start-Process -Wait -FilePath $update.FullName -ArgumentList '/S'
+          if (-not (Test-Path $sentinel)) { throw "update deleted application data" }
+          & "$app\python\python.exe" -c "import importlib.metadata; assert importlib.metadata.version('vision-ai') == '0.14.3'"
+          if ($LASTEXITCODE -ne 0) { throw "update package version is wrong" }
+          $py = "$app\python\VISION AI.exe"
+          Start-Process -FilePath $py -ArgumentList '-m', 'vision_ai.desktop', '--no-browser'
+          $up = $false
+          for ($i = 0; $i -lt 90; $i++) {
+            try { $h = Invoke-RestMethod http://127.0.0.1:8000/api/health; $up = $true; break } catch { Start-Sleep 2 }
+          }
+          if (-not $up) { throw "updated app did not start" }
+          if (-not $h.firebase_auth_required -or -not $h.firebase_configured) { throw "updated Firebase config is missing" }
+
       - name: Uninstall
         shell: pwsh
         run: |
@@ -97,7 +130,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: VISION-AI-Setup
+          name: VISION-AI-0.14.3-test-build
       - name: Create GitHub release with installer
         env:
           GH_TOKEN: ${{ github.token }}
@@ -107,8 +140,11 @@ jobs:
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$tag" \
               --repo "$GITHUB_REPOSITORY" \
-              --title "VISION AI ${tag#v}" \
+              --title "VISION AI ${tag#v} — branch test" \
+              --prerelease \
               --generate-notes
           fi
-          gh release upload "$tag" VISION-AI-Setup-*.exe VISION-AI-Setup-*.exe.sha256 \
+          gh release upload "$tag" \
+            VISION-AI-Setup-*.exe VISION-AI-Setup-*.exe.sha256 \
+            VISION-AI-Update-*.exe VISION-AI-Update-*.exe.sha256 \
             --repo "$GITHUB_REPOSITORY" --clobber
