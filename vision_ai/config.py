@@ -22,7 +22,7 @@ class _Section(BaseModel):
 
 class DetectionSettings(_Section):
     vehicle_model: Literal["yolox-nano", "yolox-tiny"] = "yolox-nano"
-    vehicle_conf: float = Field(0.35, ge=0.05, le=0.95)
+    vehicle_conf: float = Field(0.30, ge=0.05, le=0.95)
     vehicle_iou: float = Field(0.45, ge=0.1, le=0.9)
     # COCO labels the vehicle detector may report. "bicycle" is off by default (no plates).
     vehicle_classes: list[str] = Field(
@@ -35,7 +35,7 @@ class DetectionSettings(_Section):
     plate_conf: float = Field(0.40, ge=0.05, le=0.95)
     provider: Provider = "auto"
     motion_gate: bool = True  # skip inference when nothing moves and no vehicle is tracked
-    motion_threshold: float = Field(0.004, ge=0.0, le=0.2)  # share of changed pixels
+    motion_threshold: float = Field(0.0015, ge=0.0, le=0.2)  # share of changed pixels
     # Plates outside every vehicle box still start a track (the vehicle detector can miss bikes).
     plate_only_tracks: bool = True
 
@@ -89,9 +89,11 @@ class OcrSettings(_Section):
 class RecognitionSettings(_Section):
     accept_conf: float = Field(0.80, ge=0.0, le=1.0)
     min_char_conf: float = Field(0.50, ge=0.0, le=1.0)
-    # Share of the reads that must agree. 0.70 since v0.8: on test footage the only wrong
-    # auto-accepts had 0.65-0.66 agreement (docs/reports/VISION_AI_v0.8_Model_Update.md).
-    min_agreement: float = Field(0.70, ge=0.0, le=1.0)
+    # Share of the reads that must agree. 0.75 since v0.14.3: 0.70 let a two-row plate with a
+    # dropped character (TN46Y4987 for TN46CY4987) auto-accept at 0.73 agreement on the gate
+    # montage. Earlier, the only wrong auto-accepts at the old 0.70 default had 0.65-0.66
+    # agreement (docs/reports/VISION_AI_v0.8_Model_Update.md).
+    min_agreement: float = Field(0.75, ge=0.0, le=1.0)
     min_reads: int = Field(2, ge=1, le=50)
     reject_conf: float = Field(0.35, ge=0.0, le=1.0)
     require_valid_format: bool = True  # auto-accept only plates matching an Indian layout
@@ -99,7 +101,7 @@ class RecognitionSettings(_Section):
 
 
 class TrackingSettings(_Section):
-    high_thresh: float = Field(0.50, ge=0.05, le=0.99)
+    high_thresh: float = Field(0.45, ge=0.05, le=0.99)
     low_thresh: float = Field(0.20, ge=0.01, le=0.95)
     match_iou: float = Field(0.25, ge=0.05, le=0.95)
     min_hits: int = Field(2, ge=1, le=30)

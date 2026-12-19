@@ -48,6 +48,7 @@ from vision_ai.imaging import (
     at_edge,
     box_area,
     box_center,
+    clear_photo,
     contains,
     crop,
     downscale,
@@ -95,6 +96,7 @@ class TrackState:
     plate_rel: tuple[float, float, float, float] | None = None  # plate box inside vehicle box
     tilt_tries: int = 0  # second looks for a tilted plate (vision_ai/tilt.py)
     tilt_width: int = 0  # vehicle width at the last second look
+    crop_tries: int = 0  # second plate searches inside the vehicle box (enlarged)
 
 
 @dataclass
@@ -113,6 +115,7 @@ class PipelineStats:
     ocr_skipped_blur: int = 0
     tilt_reads: int = 0  # plates read only after turning the picture (vision_ai/tilt.py)
     ocr_skipped_edge: int = 0  # plate cut off by the edge of the picture
+    crop_plates: int = 0  # plates found only by the enlarged search inside the vehicle box
     last_error: str = ""
 
 
@@ -294,6 +297,8 @@ class CameraPipeline:
             st = self.states[t.track_id]
             p = assigned.get(t.track_id)
             if p is None:
+                p = self._crop_plate(frame, t, st, s)
+            if p is None:
                 hit = self._tilt_read(frame, t, st, s)
                 if hit is not None:
                     st.ocr_attempts += 1
@@ -324,6 +329,39 @@ class CameraPipeline:
             read = self._ocr(frame, plate_img, p, s)
             if read is not None:
                 self._use_read(frame, t, st, ts, read, p.box, s)
+
+    def _crop_plate(
+        self, frame: np.ndarray, t: Track, st: TrackState, s: Settings
+    ) -> Detection | None:
+        """Second plate search inside the vehicle box, enlarged. The full-frame plate detector
+        works at 384 px, so a plate on a vehicle that is still far away can be only a few pixels
+        wide there and is missed. The detector must offer `predict_in_crop`; test doubles that
+        do not are skipped. At most `ocr.max_reads_per_track` tries per vehicle."""
+        finder = getattr(self.bundle.plate, "predict_in_crop", None)
+        if (
+            finder is None
+            or st.settled
+            or not t.confirmed
+            or st.crop_tries >= s.ocr.max_reads_per_track
+            or at_edge(t.int_box, frame.shape)
+        ):
+            return None
+        vx1, vy1, vx2, vy2 = t.int_box
+        vw, vh = vx2 - vx1, vy2 - vy1
+        region = (
+            int(vx1 - 0.08 * vw),
+            int(vy1 - 0.04 * vh),
+            int(vx2 + 0.08 * vw),
+            int(vy2 + 0.04 * vh),
+        )
+        st.crop_tries += 1
+        with self.timer.stage("plate_crop"):
+            found = finder(frame, region)
+        inside = [d for d in found if contains(t.int_box, box_center(d.box))]
+        if not inside:
+            return None
+        self.stats.crop_plates += 1
+        return max(inside, key=lambda d: d.confidence)
 
     def _tilt_read(
         self, frame: np.ndarray, t: Track, st: TrackState, s: Settings
@@ -403,9 +441,9 @@ class CameraPipeline:
         """Store the full frame, plate and vehicle photos, and where the plate sits inside the
         vehicle box (used to re-crop the plate in closer photos without running detection)."""
         q = s.storage.jpeg_quality
-        st.frame_jpeg = to_jpeg(downscale(frame, 1920), q)
-        st.plate_jpeg = to_jpeg(crop(frame, plate_box, 0.25, 0.6), q)
-        st.vehicle_jpeg = to_jpeg(crop(frame, t.int_box, 0.05, 0.05), q)
+        st.frame_jpeg = _photo_jpeg(downscale(frame, 1920), q)
+        st.plate_jpeg = _photo_jpeg(crop(frame, plate_box, 0.25, 0.6), q, min_width=160)
+        st.vehicle_jpeg = _photo_jpeg(crop(frame, t.int_box, 0.05, 0.05), q, min_width=320)
         vx1, vy1, vx2, vy2 = t.int_box
         vw, vh = max(1, vx2 - vx1), max(1, vy2 - vy1)
         st.evidence_vehicle_w = vw
@@ -465,8 +503,8 @@ class CameraPipeline:
             st.fallback_area = area
             st.best_ts = ts
             q = s.storage.jpeg_quality
-            st.frame_jpeg = to_jpeg(downscale(frame, 1920), q)
-            st.vehicle_jpeg = to_jpeg(crop(frame, t.int_box, 0.05, 0.05), q)
+            st.frame_jpeg = _photo_jpeg(downscale(frame, 1920), q)
+            st.vehicle_jpeg = _photo_jpeg(crop(frame, t.int_box, 0.05, 0.05), q, min_width=320)
 
     # ---- events ------------------------------------------------------------------------------
     def _decide_direction(self, t: Track, s: Settings) -> DirectionDecision:
@@ -704,6 +742,13 @@ def _view(t: Track) -> str:
     if last <= first / VIEW_GROWTH:
         return "rear"
     return ""
+
+
+def _photo_jpeg(img: np.ndarray | None, quality: int, min_width: int = 0) -> bytes | None:
+    """JPEG of a clearer evidence photo (see `imaging.clear_photo`)."""
+    if img is None or img.size == 0:
+        return None
+    return to_jpeg(clear_photo(img, min_width), quality)
 
 
 def _extended_plate_crop(frame: np.ndarray, box: Box) -> np.ndarray | None:

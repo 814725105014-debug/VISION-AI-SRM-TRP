@@ -227,6 +227,25 @@ class PlateDetector:
                 out.append(Detection(box, float(d.confidence), "plate"))
         return out
 
+    def predict_in_crop(self, frame: np.ndarray, region: Box) -> list[Detection]:
+        """Search for plates inside one region of the frame (a vehicle box), enlarged so a small
+        plate has enough pixels for the detector. Boxes are returned in frame coordinates."""
+        h, w = frame.shape[:2]
+        x1, y1, x2, y2 = (
+            max(0, int(region[0])),
+            max(0, int(region[1])),
+            min(w, int(region[2])),
+            min(h, int(region[3])),
+        )
+        if x2 - x1 < 24 or y2 - y1 < 24:
+            return []
+        out = []
+        for d in self.predict(frame[y1:y2, x1:x2]):
+            box = (x1 + d.box[0], y1 + d.box[1], x1 + d.box[2], y1 + d.box[3])
+            if box[2] > box[0] and box[3] > box[1]:
+                out.append(Detection(box, d.confidence, "plate"))
+        return out
+
 
 @dataclass
 class PlateRead:

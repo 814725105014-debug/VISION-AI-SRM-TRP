@@ -134,6 +134,39 @@ def suppress_glare(img: np.ndarray, knee: float = 0.72, ceiling: float = 0.88) -
     return cv2.cvtColor(out, cv2.COLOR_GRAY2BGR) if img.ndim == 3 else out
 
 
+def clear_photo(img: np.ndarray, min_width: int = 0) -> np.ndarray:
+    """Make a saved evidence photo easier to look at: upscale a small crop, lift a dark scene,
+    compress blown-out headlight glare and sharpen a soft picture."""
+    out = img
+    h, w = out.shape[:2]
+    if min_width and 0 < w < min_width:
+        scale = min(4.0, min_width / w)
+        out = cv2.resize(out, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_LANCZOS4)
+    gray = cv2.cvtColor(out, cv2.COLOR_BGR2GRAY) if out.ndim == 3 else out
+    if float(gray.mean()) < 90.0:  # dark scene: lift the shadows without blowing the bright part
+        if out.ndim == 3:
+            lab = cv2.cvtColor(out, cv2.COLOR_BGR2LAB)
+            l_chan, a_chan, b_chan = cv2.split(lab)
+            l_chan = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8)).apply(l_chan)
+            out = cv2.cvtColor(cv2.merge((l_chan, a_chan, b_chan)), cv2.COLOR_LAB2BGR)
+        else:
+            out = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8)).apply(out)
+    if has_glare(out, 0.03):
+        if out.ndim == 3:
+            lab = cv2.cvtColor(out, cv2.COLOR_BGR2LAB)
+            l_chan, a_chan, b_chan = cv2.split(lab)
+            u = l_chan.astype(np.float32) / 255.0
+            u = np.where(u > 0.72, 0.72 + (u - 0.72) * (0.9 - 0.72) / 0.28, u)
+            l_chan = np.clip(u * 255.0, 0, 255).astype(np.uint8)
+            out = cv2.cvtColor(cv2.merge((l_chan, a_chan, b_chan)), cv2.COLOR_LAB2BGR)
+        else:
+            out = suppress_glare(out)
+    if sharpness(out) < 80.0:  # soft photo: gentle unsharp mask, not a fake detail
+        soft = cv2.GaussianBlur(out, (0, 0), sigmaX=1.2, sigmaY=1.2)
+        out = cv2.addWeighted(out, 1.45, soft, -0.45, 0)
+    return out
+
+
 def split_rows(img: np.ndarray, overlap: float = 0.08) -> tuple[np.ndarray, np.ndarray]:
     """Top and bottom halves of a two-row plate, with a little overlap so characters on the
     boundary are not cut in half."""
@@ -174,5 +207,5 @@ class MotionGate:
         prev, self._prev = self._prev, gray
         if prev is None or prev.shape != gray.shape:
             return True
-        changed = np.count_nonzero(cv2.absdiff(gray, prev) > 18)
+        changed = np.count_nonzero(cv2.absdiff(gray, prev) > 12)
         return bool(changed / gray.size >= self.threshold)

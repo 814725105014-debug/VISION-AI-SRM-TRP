@@ -130,11 +130,11 @@ def test_update_moves_old_default_plate_reader_to_the_indian_one(tmp_path):
     old.recognition.min_agreement = 0.6  # the old (v0.7) default
     db.save_settings(old)
     with db.tx() as conn:
-        conn.execute("DELETE FROM schema_migrations WHERE version = 4")
+        conn.execute("DELETE FROM schema_migrations WHERE version IN (4, 10)")
     db.close()
     s = Database(path).load_settings()
     assert (s.ocr.ocr_model, s.ocr.min_plate_width_px) == ("cct-xs-in", 70)
-    assert s.recognition.min_agreement == 0.7
+    assert s.recognition.min_agreement == 0.75  # moved 0.60 -> 0.70 by migration 4, -> 0.75 by 10
 
 
 def test_update_marks_earlier_video_camera_events_as_tests(tmp_path):

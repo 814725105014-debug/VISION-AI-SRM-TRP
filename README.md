@@ -4,7 +4,7 @@
 
 ## ⬇️ Download for Windows
 
-**Latest published installer: [VISION-AI-Setup-0.14.2.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.2/VISION-AI-Setup-0.14.2.exe)** (Windows 10/11, 64-bit). Version 0.14.2 (faster gate, deblur, night glare, front/rear view, better duplicate merge) is released on the [releases page](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases).
+**Latest published installer: [VISION-AI-Setup-0.14.2.exe](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.2/VISION-AI-Setup-0.14.2.exe)** (Windows 10/11, 64-bit). Version 0.14.3 (second plate search inside each vehicle box, clearer evidence photos, more sensitive motion and vehicle detection, stricter agreement) is on the [releases page](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases).
 
 Double-click it. On a PC without VISION AI it **installs** it; on a PC that already has it, it
 **updates** that copy in place and keeps every recorded vehicle, photo, camera, user and setting.
@@ -22,7 +22,8 @@ The newest version is at the top. To see which version a PC runs: **Settings →
 
 | Version | Date | What changed | Setup file | Details |
 |---|---|---|---|---|
-| **0.14.2** | 2026-12-18 | Faster gate processing (12 fps busy / 8 fps idle), keep short fast tracks, deblur variant for fast vehicles, night IR headlight glare boost, front/rear view of each vehicle, duplicate merge when the state code is lost, vehicle photo always saved when no plate is read, calmer console colours | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.2/VISION-AI-Setup-0.14.2.exe) | [report](docs/reports/VISION_AI_v0.14.2_Update.md) |
+| **0.14.3** | 2026-12-19 | Second plate search inside each vehicle box (small and far plates are found), clearer evidence photos (small crops enlarged, dark scenes lifted, glare reduced, soft photos sharpened), more sensitive motion gate and vehicle detector, agreement 0.75 before auto-accept | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.3/VISION-AI-Setup-0.14.3.exe) | [report](docs/reports/VISION_AI_v0.14.3_Update.md) |
+| 0.14.2 | 2026-12-18 | Faster gate processing (12 fps busy / 8 fps idle), keep short fast tracks, deblur variant for fast vehicles, night IR headlight glare boost, front/rear view of each vehicle, duplicate merge when the state code is lost, vehicle photo always saved when no plate is read, calmer console colours | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.2/VISION-AI-Setup-0.14.2.exe) | [report](docs/reports/VISION_AI_v0.14.2_Update.md) |
 | 0.14.1 | 2026-12-16 | Firebase staff accounts with verified-email sign-in and installation roles; blur-aware OCR enhancement for soft plate crops; shared device settings clarified | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.14.1/VISION-AI-Setup-0.14.1.exe) | [report](docs/reports/VISION_AI_v0.14.1_Update.md) |
 | 0.12.2 | 2026-12-16 | Firebase Authentication for the fixed verified admin UID; reviewed-event metadata sync to Supabase with offline queue, without media uploads | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/releases/download/v0.12.2/VISION-AI-Setup-0.12.2.exe) | [report](docs/reports/VISION_AI_v0.12.2_Update.md) |
 | 0.12.1 (latest published) | 2026-12-17 | Opening VISION AI twice while it loads brings the first window forward instead of an error; the log names the version | [Setup](https://github.com/814725105014-debug/VISION-AI-SRM-TRP/raw/downloads/VISION-AI-Setup-0.12.1.exe) | [report](docs/reports/VISION_AI_v0.12_Update.md) |

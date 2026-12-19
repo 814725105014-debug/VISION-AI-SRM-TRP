@@ -266,6 +266,23 @@ MIGRATIONS: list[tuple[int, str, str]] = [
         ALTER TABLE events ADD COLUMN view TEXT NOT NULL DEFAULT '';
         """,
     ),
+    (
+        10,
+        "safer defaults for gate accuracy",
+        # v0.14.3 defaults: the motion gate and the vehicle detector are more sensitive (fewer
+        # missed vehicles), and four reads out of five must agree before a plate auto-accepts.
+        # Only values still at the old defaults move; values someone changed are kept.
+        """
+        UPDATE settings SET value = json_set(value, '$.recognition.min_agreement', 0.75)
+        WHERE key = 'app' AND json_extract(value, '$.recognition.min_agreement') = 0.7;
+        UPDATE settings SET value = json_set(value, '$.detection.motion_threshold', 0.0015)
+        WHERE key = 'app' AND json_extract(value, '$.detection.motion_threshold') = 0.004;
+        UPDATE settings SET value = json_set(value, '$.detection.vehicle_conf', 0.3)
+        WHERE key = 'app' AND json_extract(value, '$.detection.vehicle_conf') = 0.35;
+        UPDATE settings SET value = json_set(value, '$.tracking.high_thresh', 0.45)
+        WHERE key = 'app' AND json_extract(value, '$.tracking.high_thresh') = 0.5;
+        """,
+    ),
 ]
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
